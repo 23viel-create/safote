@@ -1,0 +1,43 @@
+# Safote — Engineering & Cognitive Rules
+
+Mobile-first, offline-first PWA for language acquisition. First pair: Hebrew → English (`he-en`).
+Details: `docs/architecture.md`. Current progress: `docs/status.md`.
+
+**Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
+
+Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
+
+## 4-layer architecture boundaries
+
+| Layer | May contain | Must never contain |
+| --- | --- | --- |
+| `src/platform/` | The ONLY code that touches browser/device/network APIs: IndexedDB/SQLite, audio playback, mic/VAD, optional STT, optional AI provider, Capacitor runtime check | Domain rules, React |
+| `src/engine/` | 100% pure, language-agnostic TypeScript: FSRS + FIRe, RT/CVRT/reading-speed/MLR metrics, deterministic lexical coverage verifier, session pacing | React, DOM/browser APIs, hardcoded English/Hebrew strings or rules |
+| `src/languages/<pairId>/` | Research-driven `LanguagePack`: directionality, speed unit (`wpm`/`cpm`), tokenizer/lemmatizer hook, transfer-trap taxonomy, cognitive thresholds, static seed content | Engine logic, platform calls |
+| `src/features/` | React screens & hooks, consuming `src/platform`, `src/engine` and the active `LanguagePack` only | Direct `localStorage`/`IndexedDB`/Capacitor calls |
+
+- `src/components/` holds shared presentational React and follows the `features` rules.
+- Storage/media interfaces MUST be async wherever the native equivalent is async.
+- Every domain record is scoped by `pairId`. Adding a language pair must not require a DB migration or an engine change.
+
+## Non-negotiable cognitive-research & UX rules (NEVER violate)
+
+1. **No gamification.** NO XP, streaks, leaderboards, badges, or generic multiple-choice drills. Progress is measured strictly via 3 North Star metrics:
+   - Unseen reading speed delta (gated by ≥80% comprehension)
+   - Semantic RT & CVRT delta
+   - Spoken MLR / mid-clause pauses (>0.25s)
+2. **Balance effort.** Support both `'full'` (15m active + receptive loop) and `'receptive_only'` (low-energy, audio-assisted fluency reading) sessions. Never force peak cognitive effort on a tired day.
+3. **Offline-first, zero required AI keys.** The core app MUST run 100% locally with static seed packs and `aiService = null`. Runtime AI is strictly optional (future BYOK or proxy).
+4. **NO Web Speech API** (`window.speechSynthesis`) for HVPT or synced fluency reading. Training audio MUST be pre-recorded/cached assets with phrase timestamps and `preservesPitch = true` (1.0x and 1.12x playback).
+5. **STT is not a judge.** Optional `SpeechToTextService` may ONLY do soft keyword/concept matching in guided dialogues — NEVER pronunciation accuracy scoring.
+6. **NEVER use RSVP** (single-word center flashing). Reading always uses full-text phrase-cued display with a gentle directional pacer.
+7. **Strict bidi isolation.** App UI follows L1 (`dir="rtl"` for Hebrew). ALL target-language text, reading passages, orthographic slots and inputs MUST be wrapped in `<TargetText>`, which enforces the active pack's `lang`, `dir` and `unicode-bidi: isolate`.
+8. **Orthographic/spelling inputs** MUST set `autoComplete="off"`, `autoCorrect="off"`, `autoCapitalize="off"`, `spellCheck={false}`.
+9. **Local timing only.** All RT, IKI and CVRT measurements MUST use `performance.now()` locally, never network latency. (Timestamps are captured in `features`/`platform` and passed into the pure engine.)
+10. **FIRe cap.** Implicit reading credit MUST stay below 85% of an explicit "Good" FSRS step. The `automated` stage can ONLY be updated from active tasks, never passive reading.
+11. **Verified passages only.** Generated passages MUST pass the deterministic lexical coverage verifier before display, using thresholds from the active `LanguagePack` (`he-en`: 98–100% for fluency, 95–98% for i+1).
+
+## Conventions
+
+- `*Pct` fields are 0–100. `LanguagePack.thresholds` ratios (coverage, accuracy, comprehension, CVRT) are 0–1. Convert explicitly when comparing.
+- `*Ms` fields are milliseconds; `*Iso` fields are ISO 8601 strings.

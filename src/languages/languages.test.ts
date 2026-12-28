@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_PAIR_ID, getLanguagePack, listLanguagePacks } from './index'
+
+describe('language registry', () => {
+  it('resolves the default he-en pack with its research thresholds', () => {
+    const pack = getLanguagePack(DEFAULT_PAIR_ID)
+    expect(pack).toMatchObject({
+      pairId: 'he-en',
+      l1Dir: 'rtl',
+      l2Dir: 'ltr',
+      readingSpeedUnit: 'wpm',
+      thresholds: {
+        fluencyCoverageMin: 0.98,
+        fluencyCoverageMax: 1,
+        iPlusOneCoverageMin: 0.95,
+        iPlusOneCoverageMax: 0.98,
+        automatedRtMaxMs: 780,
+        automatedCvrtMax: 0.25,
+        automatedAccuracyMin: 0.92,
+        comprehensionGateMin: 0.8,
+      },
+    })
+    expect(listLanguagePacks()).toContain(pack)
+  })
+
+  it('throws on an unknown pair', () => {
+    expect(() => getLanguagePack('xx-yy')).toThrow('xx-yy')
+  })
+})
+
+describe('he-en tokenizer', () => {
+  const { tokenize } = getLanguagePack('he-en')
+
+  it('lowercases words and drops punctuation', () => {
+    expect(tokenize('Hello, world! It works.')).toEqual(['hello', 'world', 'it', 'works'])
+  })
+
+  it('keeps contractions, hyphenated words and numbers whole', () => {
+    expect(tokenize("Don’t panic: it's a well-known 1,000.5 km 'trip'.")).toEqual([
+      "don't", 'panic', "it's", 'a', 'well-known', '1,000.5', 'km', 'trip',
+    ])
+  })
+
+  it('returns no tokens for blank or punctuation-only text', () => {
+    expect(tokenize('')).toEqual([])
+    expect(tokenize(' … — !')).toEqual([])
+  })
+})

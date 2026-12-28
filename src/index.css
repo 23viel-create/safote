@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Hebrew', Arial, sans-serif;
+  --color-page: #e6ecef;
+  --color-surface: #fafcfc;
+  --color-tint: #e3eff0;
+  --color-line: #d3dde0;
+  --color-ink: #17282e;
+  --color-muted: #53666d;
+  --color-accent: #1c6470;
+  --color-alert: #a8442a;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--color-page);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  label,
+  a {
+    touch-action: manipulation;
+  }
+
+  /* Below 16px, iOS zooms the page when an input is focused. */
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
+  }
+}
+
+/* Safe-area padding for notches and the home indicator. */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility px-safe {
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+}
+
+@utility touch-target {
+  min-width: 3rem;
+  min-height: 3rem;
+}
