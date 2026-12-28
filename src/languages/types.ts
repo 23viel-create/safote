@@ -1,4 +1,4 @@
-import type { LexicalUnit, ReadingPassage } from '../engine/types'
+import type { LexicalUnit, ProbePassage, ReadingPassage } from '../engine/types'
 
 /** Static teaching content for one unit; learner state stays in `LexicalUnit`. */
 export interface UnitLearningMetadata {
@@ -25,6 +25,17 @@ export interface HvptPack {
   audioUrl(word: string, speakerId: string): string
 }
 
+/** Two-way judgement of a word's meaning, for measuring speed of access. */
+export interface SemanticProbeItem {
+  id: string
+  /** Items that share the same two categories. */
+  contrastId: string
+  text: string
+  /** Concepts in L1 that classify the word without translating it. */
+  categories: readonly [string, string]
+  answer: 0 | 1
+}
+
 export interface SeedPack {
   /** Starter units, as they should look to a learner beginning at `now`. */
   createUnits(now: Date): LexicalUnit[]
@@ -32,6 +43,13 @@ export interface SeedPack {
   catalog: Readonly<Record<string, UnitLearningMetadata>>
   passages: readonly ReadingPassage[]
   hvpt: HvptPack
+  /** Reserved for probes; practice must never show them. */
+  probePassages: readonly ProbePassage[]
+  semanticProbeItems: readonly SemanticProbeItem[]
+  /** Units checked by the onboarding diagnostic. */
+  diagnosticUnitIds: readonly string[]
+  /** Lemmas a starting learner is presumed to know. */
+  baselineLemmas: ReadonlySet<string>
   /** `placeholder` means the audio is only timing cues, not speech. */
   audioSource: 'edge-tts' | 'placeholder'
 }

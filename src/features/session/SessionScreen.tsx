@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ScreenHeader } from '../../components/ScreenHeader'
 import { PrimaryButton } from '../../components/buttons'
 import type { SessionMode } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
@@ -52,7 +53,7 @@ function blocksFor({ mode, focus }: Launch): Block[] {
 }
 
 export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () => void }) {
-  const { units, passages, seed, logSession } = useLearner()
+  const { units, passages, seed, hvptAccuracy, logSession } = useLearner()
   const [blocks] = useState(() => blocksFor(launch))
   const [blockIndex, setBlockIndex] = useState(0)
   /** The story read in this session, or chosen for a single exercise. */
@@ -82,14 +83,11 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
 
   return (
     <>
-      <header className="flex items-center justify-between gap-3 py-3">
-        <h1 className="font-bold">{TITLES[block]}</h1>
-        {block !== 'done' && (
-          <button type="button" onClick={onExit} className="touch-target text-sm text-accent">
-            יציאה
-          </button>
-        )}
-      </header>
+      <ScreenHeader
+        title={TITLES[block]}
+        closeLabel="יציאה"
+        onClose={block === 'done' ? undefined : onExit}
+      />
 
       <main className="flex flex-1 flex-col pb-5">
         {(block === 'micro' || block === 'warmup') && (
@@ -98,6 +96,7 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
               buildDrillSteps(
                 units,
                 seed.hvpt,
+                hvptAccuracy,
                 block === 'micro' ? MICRO_PLAN : WARMUP_PLAN,
                 new Date(),
               )
@@ -108,7 +107,7 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
         {block === 'focus' && launch.focus && !isPassageBlock(launch.focus) && (
           <DrillRunner
             createSteps={() =>
-              buildFocusedSteps(launch.focus as DrillKind, units, seed.hvpt, new Date())
+              buildFocusedSteps(launch.focus as DrillKind, units, seed.hvpt, hvptAccuracy, new Date())
             }
             onFinish={() => advance(`focus:${launch.focus}`)}
           />

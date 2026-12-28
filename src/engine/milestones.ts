@@ -1,3 +1,4 @@
+import { countsForReading } from './probe'
 import type {
   DailySessionLog,
   LanguagePack,
@@ -55,12 +56,9 @@ const shareOfDrop = (start: number, value: number, target: number) =>
   value <= target ? 1 : start <= target ? 0 : shareOfWay(start, value, target)
 
 /** Best score over all probes, so a weak week never lowers progress. */
-function bestProbeScore(
-  probes: readonly WeeklyTransferProbe[],
-  score: (probe: WeeklyTransferProbe, baseline: WeeklyTransferProbe) => number,
-): number {
-  const baseline = probes[0]
-  return baseline ? Math.max(...probes.map((probe) => score(probe, baseline))) : 0
+function bestScore<T>(results: readonly T[], score: (result: T, baseline: T) => number): number {
+  const baseline = results[0]
+  return baseline === undefined ? 0 : Math.max(...results.map((r) => score(r, baseline)))
 }
 
 function progressAt(
@@ -74,46 +72,39 @@ function progressAt(
     (unit) => unit.firstAutomatedIso !== null && Date.parse(unit.firstAutomatedIso) <= timeMs,
   ).length
   const probes = probesInOrder.filter((probe) => Date.parse(probe.dateIso) <= timeMs)
-  const understoodProbes = probes.filter(
-    (probe) =>
-      probe.comprehensionRatio >= thresholds.comprehensionGateMin && probe.unseenReadingSpeed > 0,
+  // Gains are relative to the first probe that measured the skill, so a probe without a
+  // usable measurement can neither set the baseline nor score.
+  const readingSpeeds = probes.flatMap((probe) =>
+    countsForReading(probe, thresholds) ? probe.unseenReadingSpeed : [],
   )
-  // Gains are relative to the first probe, so one without speech cannot be the baseline.
-  const spokenProbes = probes.filter((probe) => probe.meanLengthOfRun > 0)
+  const semantic = probes.flatMap(({ semanticMeanRtMs: rtMs, semanticCvrt: cvrt }) =>
+    rtMs !== null && cvrt !== null ? { rtMs, cvrt } : [],
+  )
+  const spoken = probes.flatMap(({ meanLengthOfRun: run, midClausePausesPerMin: pauses }) =>
+    run !== null && pauses !== null && run > 0 ? { run, pauses } : [],
+  )
 
   return {
     core_lexical_automatization: clamp01(automatedCount / targets.automatedUnits),
-    fluent_unseen_reading: bestProbeScore(understoodProbes, (probe, baseline) =>
-      shareOfWay(
-        baseline.unseenReadingSpeed,
-        probe.unseenReadingSpeed,
-        baseline.unseenReadingSpeed * (1 + targets.readingSpeedGain),
-      ),
+    fluent_unseen_reading: bestScore(readingSpeeds, (speed, baseline) =>
+      shareOfWay(baseline, speed, baseline * (1 + targets.readingSpeedGain)),
     ),
     // Speed and stability must improve together, so both are scored on the same probe.
-    stable_rapid_processing: bestProbeScore(
-      probes,
-      (probe, baseline) =>
-        (shareOfDrop(
-          baseline.semanticMeanRtMs,
-          probe.semanticMeanRtMs,
-          thresholds.automatedRtMaxMs,
-        ) +
-          shareOfDrop(baseline.semanticCvrt, probe.semanticCvrt, thresholds.automatedCvrtMax)) /
+    stable_rapid_processing: bestScore(
+      semantic,
+      ({ rtMs, cvrt }, baseline) =>
+        (shareOfDrop(baseline.rtMs, rtMs, thresholds.automatedRtMaxMs) +
+          shareOfDrop(baseline.cvrt, cvrt, thresholds.automatedCvrtMax)) /
         2,
     ),
-    connected_spoken_fluency: bestProbeScore(
-      spokenProbes,
-      (probe, baseline) =>
-        (shareOfWay(
-          baseline.meanLengthOfRun,
-          probe.meanLengthOfRun,
-          baseline.meanLengthOfRun * (1 + targets.meanLengthOfRunGain),
-        ) +
+    connected_spoken_fluency: bestScore(
+      spoken,
+      ({ run, pauses }, baseline) =>
+        (shareOfWay(baseline.run, run, baseline.run * (1 + targets.meanLengthOfRunGain)) +
           shareOfWay(
-            baseline.midClausePausesPerMin,
-            probe.midClausePausesPerMin,
-            baseline.midClausePausesPerMin * (1 - targets.midClausePauseReduction),
+            baseline.pauses,
+            pauses,
+            baseline.pauses * (1 - targets.midClausePauseReduction),
           )) /
         2,
     ),

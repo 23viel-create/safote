@@ -1,24 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { TargetText } from '../../components/TargetText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
-import type { ReadingPassage } from '../../engine/types'
 import type { AudioRecording } from '../../platform'
 import { MicProblem } from '../shared/MicProblem'
 import type { Recorder } from '../shared/useRecorder'
 
 export interface RoundTake {
   elapsedSec: number
+  /** Whether recording was attempted; it can still fail and leave `recording` empty. */
+  isRecorded: boolean
   /** `null` when the round was spoken without a recording. */
   recording: AudioRecording | null
 }
 
 interface SpeakingRoundProps {
-  round: number
+  title: string
   seconds: number
   hint: string
-  passage: ReadingPassage
+  /** The task, in L1. */
+  prompt: string
+  /** Brief L2 keywords, if any. */
+  cues?: readonly string[]
   recorder: Recorder
   onFinish: (take: RoundTake) => void
+  skipLabel?: string
   onSkip: () => void
 }
 
@@ -26,12 +31,14 @@ const formatClock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
 export function SpeakingRound({
-  round,
+  title,
   seconds,
   hint,
-  passage,
+  prompt,
+  cues = [],
   recorder,
   onFinish,
+  skipLabel = 'לדלג על הדיבור',
   onSkip,
 }: SpeakingRoundProps) {
   const [phase, setPhase] = useState<'ready' | 'speaking' | 'done'>('ready')
@@ -52,7 +59,7 @@ export function SpeakingRound({
     setPhase('done')
     const elapsedSec = Math.min(seconds, (performance.now() - startedAtRef.current) / 1000)
     const recording = isRecordedRef.current ? await recorder.stop() : null
-    onFinish({ elapsedSec, recording })
+    onFinish({ elapsedSec, isRecorded: isRecordedRef.current, recording })
   }
   const finishRef = useRef(finish)
   useEffect(() => {
@@ -74,13 +81,13 @@ export function SpeakingRound({
   return (
     <section className="flex flex-1 flex-col gap-5">
       <div>
-        <h2 className="text-xl font-bold">סבב {round} מתוך 3</h2>
+        <h2 className="text-xl font-bold">{title}</h2>
         <p className="mt-1 text-muted">{hint}</p>
       </div>
-      <p className="font-semibold">{passage.speakingPromptL1}</p>
+      <p className="font-semibold">{prompt}</p>
       <TargetText as="div">
         <ul className="flex flex-wrap gap-2">
-          {passage.speakingCues.map((cue) => (
+          {cues.map((cue) => (
             <li key={cue} className="rounded-full bg-tint px-4 py-2 text-lg">
               {cue}
             </li>
@@ -112,7 +119,7 @@ export function SpeakingRound({
               </SecondaryButton>
             )}
             <SecondaryButton className="flex-1" onClick={onSkip}>
-              לדלג על הדיבור
+              {skipLabel}
             </SecondaryButton>
           </div>
         </>

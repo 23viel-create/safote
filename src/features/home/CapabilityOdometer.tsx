@@ -1,4 +1,5 @@
 import { useActivePack } from '../../components/ActivePackContext'
+import { countsForReading } from '../../engine/probe'
 import { type MilestoneId, computeMilestones } from '../../engine/milestones'
 import { useLearner } from '../learner/LearnerContext'
 
@@ -22,17 +23,23 @@ export function CapabilityOdometer() {
     now: new Date(),
   })
 
+  const isMeasured: Record<MilestoneId, boolean> = {
+    core_lexical_automatization: true,
+    fluent_unseen_reading: probes.some((probe) => countsForReading(probe, thresholds)),
+    stable_rapid_processing: probes.some((probe) => probe.semanticCvrt !== null),
+    connected_spoken_fluency: probes.some((probe) => probe.meanLengthOfRun !== null),
+  }
+
   return (
     <section aria-label="התקדמות">
       <ul className="grid grid-cols-2 gap-x-5 gap-y-3">
         {milestones.map(({ id, progress }) => {
-          const isMeasured = id === 'core_lexical_automatization' || probes.length > 0
           const percent = Math.floor(progress * 100)
           return (
             <li key={id}>
               <p className="flex items-baseline justify-between gap-2 text-sm">
                 {LABELS[id]}
-                <span className="text-muted">{isMeasured ? `${percent}%` : 'בהמשך'}</span>
+                <span className="text-muted">{isMeasured[id] ? `${percent}%` : 'בהמשך'}</span>
               </p>
               <div
                 role="progressbar"

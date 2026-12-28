@@ -179,12 +179,24 @@ export const webSpeechToText: SpeechToTextService = {
   stop: unavailable('Speech-to-text'),
 }
 
+/** The depth lets a reload return to the first screen from any level. */
+interface HistoryEntry {
+  depth: number
+  state: unknown
+}
+
+const currentEntry = () => window.history.state as HistoryEntry | null
+
 export const webNavigation: NavigationService = {
   restart: () => {
-    if (window.history.state !== null) window.history.back()
+    const depth = currentEntry()?.depth ?? 0
+    if (depth > 0) window.history.go(-depth)
   },
-  current: () => window.history.state,
-  push: (state) => window.history.pushState(state, ''),
+  current: () => currentEntry()?.state ?? null,
+  push: (state) => {
+    const entry: HistoryEntry = { depth: (currentEntry()?.depth ?? 0) + 1, state }
+    window.history.pushState(entry, '')
+  },
   back: () => window.history.back(),
   subscribe(listener) {
     window.addEventListener('popstate', listener)

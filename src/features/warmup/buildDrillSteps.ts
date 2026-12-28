@@ -1,3 +1,4 @@
+import { type HvptAccuracy, selectContrasts } from '../../engine/hvpt'
 import { selectMicroSessionUnits } from '../../engine/planner'
 import type { LexicalUnit } from '../../engine/types'
 import type { HvptPack } from '../../languages'
@@ -30,14 +31,15 @@ export const WARMUP_PLAN: DrillPlan = { maxUnits: 14, maxIntros: 3, hvptTrials: 
 const pick = <T>(items: readonly T[], random: () => number): T =>
   items[Math.floor(random() * items.length)]!
 
-export function buildHvptTrials(hvpt: HvptPack, count: number, random: () => number): HvptTrial[] {
+/** Weaker sound pairs come up more often, and the voice changes on every trial. */
+export function buildHvptTrials(
+  hvpt: HvptPack,
+  accuracy: HvptAccuracy,
+  count: number,
+  random: () => number,
+): HvptTrial[] {
   const trials: HvptTrial[] = []
-  let remaining = [...hvpt.pairs]
-  while (trials.length < count) {
-    // Every pair appears once before any repeats, and the voice always changes.
-    if (remaining.length === 0) remaining = [...hvpt.pairs]
-    const pair = pick(remaining, random)
-    remaining = remaining.filter((candidate) => candidate !== pair)
+  for (const pair of selectContrasts(hvpt.pairs, accuracy, count, random)) {
     const previous = trials.at(-1)?.speakerId
     trials.push({
       contrastId: pair.id,
@@ -56,6 +58,7 @@ export function buildHvptTrials(hvpt: HvptPack, count: number, random: () => num
 export function buildDrillSteps(
   units: readonly LexicalUnit[],
   hvpt: HvptPack,
+  accuracy: HvptAccuracy,
   plan: DrillPlan,
   now: Date,
   random: () => number = Math.random,
@@ -72,7 +75,7 @@ export function buildDrillSteps(
   return [
     ...newUnits.map((unit): DrillStep => ({ kind: 'intro', unitId: unit.id })),
     ...readyUnits.map(drill),
-    ...buildHvptTrials(hvpt, plan.hvptTrials, random).map(
+    ...buildHvptTrials(hvpt, accuracy, plan.hvptTrials, random).map(
       (trial): DrillStep => ({ kind: 'hvpt', trial }),
     ),
     ...newUnits.map(drill),
@@ -84,11 +87,12 @@ export function buildFocusedSteps(
   kind: DrillKind,
   units: readonly LexicalUnit[],
   hvpt: HvptPack,
+  accuracy: HvptAccuracy,
   now: Date,
 ): DrillStep[] {
   const count = 10
   if (kind === 'hvpt') {
-    return buildHvptTrials(hvpt, count, Math.random).map((trial) => ({ kind, trial }))
+    return buildHvptTrials(hvpt, accuracy, count, Math.random).map((trial) => ({ kind, trial }))
   }
   const maxIntros = kind === 'intro' ? count : 0
   return selectMicroSessionUnits(units, now, units.length, maxIntros)

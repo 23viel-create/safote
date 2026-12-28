@@ -10,7 +10,9 @@ import {
 } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { type HvptAccuracy, recordHvptAnswer } from '../../engine/hvpt'
+import type { PassageExposures } from '../../engine/probeSchedule'
 import type {
+  CustomPassage,
   DailySessionLog,
   LanguagePack,
   LexicalUnit,
@@ -30,12 +32,21 @@ interface LearnerData {
   hvptAccuracy: HvptAccuracy
   /** Chosen pace of the silent-reading pacer, in the pack's `readingSpeedUnit`. */
   pacerSpeed: number
+  /** When each probe passage was last shown. */
+  probeExposures: PassageExposures
+  /** Verified texts generated for this learner, newest first. */
+  customPassages: readonly CustomPassage[]
+  /** The first-run diagnostic was completed or skipped. */
+  isOnboarded: boolean
   /** `null` unless the user has saved a key of their own. */
   ai: AIService | null
 }
 
 const AI_KEY_SETTING = 'geminiApiKey'
 const pacerSpeedSetting = (pairId: string) => `${pairId}:pacerSpeed`
+const exposuresSetting = (pairId: string) => `${pairId}:probeExposures`
+const customPassagesSetting = (pairId: string) => `${pairId}:customPassages`
+const onboardedSetting = (pairId: string) => `${pairId}:isOnboarded`
 
 export interface Learner extends LearnerData {
   seed: SeedPack
@@ -45,6 +56,10 @@ export interface Learner extends LearnerData {
   updateUnit(id: string, update: (unit: LexicalUnit) => LexicalUnit): void
   recordHvpt(contrastId: string, isCorrect: boolean): void
   setPacerSpeed(speed: number): void
+  saveProbe(probe: WeeklyTransferProbe): void
+  markProbePassageShown(passageId: string, now: Date): void
+  addCustomPassage(passage: CustomPassage): void
+  completeOnboarding(): void
   /** Saves the key on this device only; `null` deletes it. */
   setAiKey(key: string | null): void
   logSession(mode: SessionMode, completedBlocks: string[], startedAt: Date): void
@@ -64,14 +79,29 @@ async function loadLearner(
 ): Promise<LearnerData> {
   await storageService.init()
   await seedLearner(storageService, pairId, seed, new Date())
-  const [units, passages, probes, sessionLogs, hvptAccuracy, pacerSpeed, aiKey] = await Promise.all([
+  const { settings } = storageService
+  const [
+    units,
+    passages,
+    probes,
+    sessionLogs,
+    hvptAccuracy,
+    pacerSpeed,
+    probeExposures,
+    customPassages,
+    isOnboarded,
+    aiKey,
+  ] = await Promise.all([
     storageService.lexicalUnits.list(pairId),
     storageService.passages.list(pairId),
     storageService.probes.list(pairId),
     storageService.sessionLogs.list(pairId),
     storageService.hvptAccuracy.get(pairId),
-    storageService.settings.get<number>(pacerSpeedSetting(pairId)),
-    storageService.settings.get<string>(AI_KEY_SETTING),
+    settings.get<number>(pacerSpeedSetting(pairId)),
+    settings.get<PassageExposures>(exposuresSetting(pairId)),
+    settings.get<CustomPassage[]>(customPassagesSetting(pairId)),
+    settings.get<boolean>(onboardedSetting(pairId)),
+    settings.get<string>(AI_KEY_SETTING),
   ])
   return {
     units,
@@ -80,6 +110,10 @@ async function loadLearner(
     sessionLogs,
     hvptAccuracy,
     pacerSpeed: pacerSpeed ?? initial,
+    probeExposures: probeExposures ?? {},
+    customPassages: customPassages ?? [],
+    // Someone who already practiced before the diagnostic existed is not a first-time user.
+    isOnboarded: isOnboarded ?? (probes.length > 0 || sessionLogs.length > 0),
     ai: createAIService(aiKey ?? null),
   }
 }
@@ -159,6 +193,39 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
     [pairId, persist],
   )
 
+  const saveProbe = useCallback<Learner['saveProbe']>(
+    (probe) => {
+      setData((previous) => previous && { ...previous, probes: [...previous.probes, probe] })
+      persist(storageService.probes.put(probe))
+    },
+    [persist],
+  )
+
+  const probeExposures = data?.probeExposures
+  const markProbePassageShown = useCallback<Learner['markProbePassageShown']>(
+    (passageId, now) => {
+      const next = { ...probeExposures, [passageId]: now.toISOString() }
+      setData((previous) => previous && { ...previous, probeExposures: next })
+      persist(storageService.settings.set(exposuresSetting(pairId), next))
+    },
+    [pairId, persist, probeExposures],
+  )
+
+  const customPassages = data?.customPassages
+  const addCustomPassage = useCallback<Learner['addCustomPassage']>(
+    (passage) => {
+      const next = [passage, ...(customPassages ?? [])]
+      setData((previous) => previous && { ...previous, customPassages: next })
+      persist(storageService.settings.set(customPassagesSetting(pairId), next))
+    },
+    [pairId, persist, customPassages],
+  )
+
+  const completeOnboarding = useCallback(() => {
+    setData((previous) => previous && { ...previous, isOnboarded: true })
+    persist(storageService.settings.set(onboardedSetting(pairId), true))
+  }, [pairId, persist])
+
   const setAiKey = useCallback<Learner['setAiKey']>(
     (key) => {
       setData((previous) => previous && { ...previous, ai: createAIService(key) })
@@ -194,10 +261,27 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
         updateUnit,
         recordHvpt,
         setPacerSpeed,
+        saveProbe,
+        markProbePassageShown,
+        addCustomPassage,
+        completeOnboarding,
         setAiKey,
         logSession,
       },
-    [data, seed, hasSaveError, updateUnit, recordHvpt, setPacerSpeed, setAiKey, logSession],
+    [
+      data,
+      seed,
+      hasSaveError,
+      updateUnit,
+      recordHvpt,
+      setPacerSpeed,
+      saveProbe,
+      markProbePassageShown,
+      addCustomPassage,
+      completeOnboarding,
+      setAiKey,
+      logSession,
+    ],
   )
 
   if (hasFailed) return failure

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCorrections } from './geminiAi'
+import { parseCorrections, parsePassage } from './geminiAi'
 
 const item = (said: string) => ({ said, better: 'depend on', explanationL1: 'הסבר' })
 const reply = (body: unknown) => ({
@@ -26,4 +26,11 @@ describe('parseCorrections', () => {
       expect(() => parseCorrections(response)).toThrow()
     }
   })
+})
+
+it('parsePassage returns the text and throws on anything else', () => {
+  expect(parsePassage(reply({ text: 'A story.' }))).toBe('A story.')
+  for (const response of [null, {}, reply({}), reply({ text: 3 })]) {
+    expect(() => parsePassage(response)).toThrow()
+  }
 })

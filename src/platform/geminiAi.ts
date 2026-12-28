@@ -1,3 +1,4 @@
+import type { PassageRequest } from '../engine/passagePipeline'
 import { decodeToMono, encodeWav } from './pcm'
 import {
   type AIService,
@@ -10,7 +11,7 @@ const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 const MODEL = 'gemini-3.8-flash'
 const TIMEOUT_MS = 20_000
 
-const RESPONSE_SCHEMA = {
+const CORRECTIONS_SCHEMA = {
   type: 'object',
   properties: {
     corrections: {
@@ -30,7 +31,39 @@ const RESPONSE_SCHEMA = {
   required: ['corrections'],
 }
 
-const buildPrompt = ({ l1Code, l2Code, topic, focusTraps }: SpeakingContext) =>
+const PASSAGE_SCHEMA = {
+  type: 'object',
+  properties: { text: { type: 'string' } },
+  required: ['text'],
+}
+
+function buildPassagePrompt(request: PassageRequest, l2Code: string): string {
+  const rules =
+    'Return only the running text: no title, no headings, no lists, no names of people or places.'
+  switch (request.kind) {
+    case 'draft':
+      return [
+        `Write a short, true-to-life text in "${l2Code}" for a language learner about: ${request.topic}.`,
+        `Use ${request.minUnits + 15} to ${request.maxUnits - 15} words in short, natural sentences.`,
+        request.targetBand === 'fluency'
+          ? 'Use only the most common everyday words, at beginner level.'
+          : 'Use common everyday words, plus three or four slightly less common ones.',
+        rules,
+      ].join(' ')
+    case 'replace_words':
+      return [
+        'In the text below, replace these words with much more common ones, rephrasing where needed:',
+        `${request.unknownLemmas.join(', ')}. Change nothing else. ${rules}`,
+        `\n\n${request.text}`,
+      ].join(' ')
+    case 'add_new_words':
+      return `In the text below, replace three or four common words with slightly less common ones. Change nothing else. ${rules}\n\n${request.text}`
+    case 'fix_length':
+      return `Rewrite the text below so that it has ${request.minUnits + 15} to ${request.maxUnits - 15} words, keeping its simple vocabulary. ${rules}\n\n${request.text}`
+  }
+}
+
+const buildFeedbackPrompt = ({ l1Code, l2Code, topic, focusTraps }: SpeakingContext) =>
   [
     `A learner whose first language is "${l1Code}" speaks "${l2Code}" about: ${topic}.`,
     `Report at most ${MAX_TRANSFER_CORRECTIONS} errors caused by transfer from the first language:`,
@@ -68,6 +101,12 @@ function outputText(response: unknown): string {
     .join('')
 }
 
+export function parsePassage(response: unknown): string {
+  const parsed: unknown = JSON.parse(outputText(response))
+  if (!isRecord(parsed) || typeof parsed.text !== 'string') throw new Error('Unexpected AI response')
+  return parsed.text
+}
+
 /** Never trusts the model: checks every field and enforces the limit again. */
 export function parseCorrections(response: unknown): TransferCorrection[] {
   const parsed: unknown = JSON.parse(outputText(response))
@@ -86,31 +125,40 @@ export function parseCorrections(response: unknown): TransferCorrection[] {
 }
 
 export function createGeminiService(apiKey: string): AIService {
+  const request = async (input: object[], schema: object): Promise<unknown> => {
+    const response = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({
+        model: MODEL,
+        // Otherwise the provider keeps the learner's data for days or weeks.
+        store: false,
+        input,
+        response_format: { type: 'text', mime_type: 'application/json', schema },
+      }),
+    })
+    if (!response.ok) throw new Error(`AI request failed with status ${response.status}`)
+    return response.json()
+  }
+
   return {
     async getMini432Feedback(audio, context) {
       // Not every recording format is accepted (Safari's MP4 is not), but WAV always is.
       const wav = encodeWav(await decodeToMono(audio))
-      const response = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        body: JSON.stringify({
-          model: MODEL,
-          // Otherwise the provider keeps the learner's voice for days or weeks.
-          store: false,
-          input: [
-            { type: 'text', text: buildPrompt(context) },
-            { type: 'audio', data: toBase64(wav), mime_type: 'audio/wav' },
-          ],
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema: RESPONSE_SCHEMA,
-          },
-        }),
-      })
-      if (!response.ok) throw new Error(`AI request failed with status ${response.status}`)
-      return parseCorrections(await response.json())
+      const response = await request(
+        [
+          { type: 'text', text: buildFeedbackPrompt(context) },
+          { type: 'audio', data: toBase64(wav), mime_type: 'audio/wav' },
+        ],
+        CORRECTIONS_SCHEMA,
+      )
+      return parseCorrections(response)
+    },
+
+    async generatePassageDraft(passageRequest, l2Code) {
+      const text = buildPassagePrompt(passageRequest, l2Code)
+      return parsePassage(await request([{ type: 'text', text }], PASSAGE_SCHEMA))
     },
   }
 }

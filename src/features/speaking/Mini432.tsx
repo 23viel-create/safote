@@ -51,10 +51,11 @@ export function Mini432({ passage, onFinish, onSkip }: Mini432Props) {
   return (
     <SpeakingRound
       key={roundIndex}
-      round={roundIndex + 1}
+      title={`סבב ${roundIndex + 1} מתוך ${ROUNDS.length}`}
       seconds={round.seconds}
       hint={round.hint}
-      passage={passage}
+      prompt={passage.speakingPromptL1}
+      cues={passage.speakingCues}
       recorder={recorder}
       onFinish={addTake}
       onSkip={onSkip}

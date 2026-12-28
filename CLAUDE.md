@@ -31,20 +31,22 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 3. **Offline-first, zero required AI keys.** The core app MUST run 100% locally with static seed packs and `aiService = null`. Runtime AI is strictly optional (future BYOK or proxy).
 4. **NO Web Speech API** (`window.speechSynthesis`) for HVPT or synced fluency reading. Training audio MUST be pre-recorded/cached assets with phrase timestamps and `preservesPitch = true` (1.0x and 1.12x playback).
 5. **STT is not a judge.** Optional `SpeechToTextService` may ONLY do soft keyword/concept matching in guided dialogues — NEVER pronunciation accuracy scoring.
-6. **NEVER use RSVP** (single-word center flashing). Reading always uses full-text phrase-cued display with a gentle directional pacer.
+6. **NEVER use RSVP** (single-word center flashing). Reading always uses full-text phrase-cued display with a gentle directional pacer. The one exception is a probe passage: plain full text without a pacer, because it measures unassisted reading.
 7. **Strict bidi isolation.** App UI follows L1 (`dir="rtl"` for Hebrew). ALL target-language text, reading passages, orthographic slots and inputs MUST be wrapped in `<TargetText>`, which enforces the active pack's `lang`, `dir` and `unicode-bidi: isolate`.
 8. **Orthographic/spelling inputs** MUST set `autoComplete="off"`, `autoCorrect="off"`, `autoCapitalize="off"`, `spellCheck={false}`.
 9. **Local timing only.** All RT, IKI and CVRT measurements MUST use `performance.now()` locally, never network latency. (Timestamps are captured in `features`/`platform` and passed into the pure engine.)
 10. **FIRe cap.** Implicit reading credit MUST stay below 85% of an explicit "Good" FSRS step, cumulatively between active reviews (rereading never compounds). The `automated` stage can ONLY be updated from active tasks, never passive reading.
 11. **Verified passages only.** Generated passages MUST pass the deterministic lexical coverage verifier before display, using thresholds from the active `LanguagePack` (`he-en`: `[0.98, 1]` for fluency, `[0.95, 0.98)` for i+1).
 
-12. **Errorless Intro gate.** NO `target_i_plus_1` unit may enter active testing or drills before passing Errorless Intro (`introducedAtIso !== null`). The engine enforces it: `applyActiveReview` throws otherwise. An intro never records a review, outcome or RT.
+12. **Errorless Intro gate.** NO `target_i_plus_1` unit may enter active testing or drills before passing Errorless Intro (`introducedAtIso !== null`). The engine enforces it: `applyActiveReview` throws otherwise. An intro never records a review, outcome or RT. The onboarding diagnostic may check such units, but only to place them: it records no review either.
 13. **RT purity.** Only correct responses contribute RT samples, and only semantic decisions feed `recentRtMs`; typing time may inform the FSRS rating but is never compared to `automatedRtMaxMs`.
 
 ## Conventions
 
 - Training clips come from the active `SeedPack` (`src/languages/<pairId>/seed/`), never from runtime TTS.
 - `prosodyMarkup` puts asterisks around each stressed SYLLABLE (`de*ci*ded`) and renders only through `<StressedText>`.
+- Probe passages and probe words (`seedProbes.ts`) are for measuring only and must never appear in practice. Reading speed counts only on an unseen passage with comprehension passed (`countsForReading`); a metric that was not measured is `null`, never 0.
+- Generated text reaches the UI only through `generateVerifiedPassage`; never render `generatePassageDraft` output directly.
 - Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key.
 - Screens above Home are history entries (`navigationService`); anything to save on leaving must be saved on unmount, because the system's Back action skips exit buttons.
 - L1 strings that contain target-language words mark them with braces (`{affect}`) and render through `<MixedText>`.

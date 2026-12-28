@@ -50,6 +50,8 @@ const probe = (pairId: string, weekNumber: number): WeeklyTransferProbe => ({
   pairId,
   weekNumber,
   dateIso: '2026-01-04T08:00:00.000Z',
+  passageId: 'p',
+  isPassageUnseen: true,
   unseenReadingSpeed: 140,
   readingSpeedUnit: 'wpm',
   comprehensionRatio: 0.85,

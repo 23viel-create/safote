@@ -1,4 +1,6 @@
 import { useActivePack } from '../../components/ActivePackContext'
+import { PrimaryButton } from '../../components/buttons'
+import { getProbeStatus } from '../../engine/probeSchedule'
 import { useLearner } from '../learner/LearnerContext'
 import type { Launch } from '../session/SessionScreen'
 import { CapabilityOdometer } from './CapabilityOdometer'
@@ -37,12 +39,23 @@ const FOCUSED: { focus: NonNullable<Launch['focus']>; title: string }[] = [
 
 interface HomeScreenProps {
   onLaunch: (launch: Launch) => void
+  /** Opens the diagnostic, or the weekly probe once there is a baseline. */
+  onMeasure: () => void
+  onOpenDashboard: () => void
+  onOpenCustomPassages: () => void
   onOpenSettings: () => void
 }
 
-export function HomeScreen({ onLaunch, onOpenSettings }: HomeScreenProps) {
+export function HomeScreen({
+  onLaunch,
+  onMeasure,
+  onOpenDashboard,
+  onOpenCustomPassages,
+  onOpenSettings,
+}: HomeScreenProps) {
   const pack = useActivePack()
-  const { seed, hasSaveError, ai } = useLearner()
+  const { seed, hasSaveError, ai, probes } = useLearner()
+  const { kind, isDue } = getProbeStatus(probes, new Date())
 
   return (
     <>
@@ -56,7 +69,32 @@ export function HomeScreen({ onLaunch, onOpenSettings }: HomeScreenProps) {
       </header>
 
       <main className="flex flex-1 flex-col gap-7 pb-6">
-        <CapabilityOdometer />
+        <div>
+          <CapabilityOdometer />
+          <button
+            type="button"
+            onClick={onOpenDashboard}
+            className="touch-target mt-1 -mb-3 text-sm text-accent"
+          >
+            ההתקדמות שלי
+          </button>
+        </div>
+
+        {isDue && (
+          <section className="rounded-2xl bg-tint p-5">
+            <h2 className="font-semibold">
+              {kind === 'baseline' ? 'בדיקת פתיחה, מתי שנוח' : 'אפשר לבדוק מה השתנה'}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {kind === 'baseline'
+                ? 'חמש דקות שמתאימות את המילים הראשונות ומראות בהמשך מה השתנה.'
+                : 'עבר לפחות שבוע מהבדיקה האחרונה. חמש דקות: קריאה, החלטות מהירות וסיכום בקול.'}
+            </p>
+            <PrimaryButton className="mt-3" onClick={onMeasure}>
+              {kind === 'baseline' ? 'לבדיקת הפתיחה' : 'לבדיקה השבועית'}
+            </PrimaryButton>
+          </section>
+        )}
 
         <section aria-labelledby="sessions-heading">
           <h2 id="sessions-heading" className="mb-3 font-semibold">
@@ -98,6 +136,23 @@ export function HomeScreen({ onLaunch, onOpenSettings }: HomeScreenProps) {
                 </button>
               </li>
             ))}
+            <li>
+              <button type="button" className="touch-target w-full text-start" onClick={onMeasure}>
+                {kind === 'baseline' ? 'בדיקת פתיחה' : 'בדיקה שבועית'}
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                className="touch-target w-full text-start"
+                onClick={onOpenCustomPassages}
+              >
+                קטע קריאה מותאם
+                {!ai && (
+                  <span className="block text-sm text-muted">זמין עם מפתח אישי בהגדרות</span>
+                )}
+              </button>
+            </li>
           </ul>
         </details>
       </main>
@@ -110,7 +165,7 @@ export function HomeScreen({ onLaunch, onOpenSettings }: HomeScreenProps) {
         )}
         {seed.audioSource === 'placeholder' && <p>ההקלטות זמניות: צלילים במקום דיבור.</p>}
         <div className="flex items-center justify-between gap-3">
-          <p>{ai ? 'משוב AI פעיל בתרגיל הדיבור' : 'מצב אופליין פעיל (ללא מפתח AI)'}</p>
+          <p>{ai ? 'תוספות AI פעילות, עם מפתח אישי' : 'מצב אופליין פעיל (ללא מפתח AI)'}</p>
           <button type="button" onClick={onOpenSettings} className="touch-target text-accent">
             הגדרות
           </button>

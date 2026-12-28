@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeSpeechFluency } from './metrics'
-import { analyzeSpeech, estimateFluency } from './vad'
+import { analyzeSpeech, detectedSpeechSec, estimateFluency, joinAnalyses, withFluency } from './vad'
 
 const RATE = 16_000
 
@@ -118,5 +118,16 @@ describe('estimateFluency', () => {
 
   it('returns null without speech', () => {
     expect(estimateFluency(silence(1), RATE)).toBeNull()
+  })
+})
+
+describe('two recordings as one turn', () => {
+  it('counts speech without pauses, and the gap only as the end of a run', () => {
+    const first = analyze(syllables(6), silence(0.5), syllables(6))
+    const second = analyze(syllables(6), silence(2), syllables(6))
+    expect(detectedSpeechSec(first)).toBeCloseTo(2.4, 1)
+    const joined = joinAnalyses(first, second)
+    expect(detectedSpeechSec(joined)).toBeCloseTo(4.8, 1)
+    expect(withFluency(joined)).toMatchObject({ syllableCount: 24, meanLengthOfRun: 6 })
   })
 })

@@ -39,6 +39,39 @@ export function pacerRate(
   return targetPerMin / naturalPerMin
 }
 
+/** Anything this many times faster than the fastest pacer is skipping, not reading. */
+const MAX_PLAUSIBLE_FACTOR = 2.5
+
+export function isPlausibleReading(
+  unitCount: number,
+  elapsedMs: number,
+  { pacerSpeed }: Pick<LanguagePack, 'pacerSpeed'>,
+): boolean {
+  return unitCount / (elapsedMs / 60_000) <= pacerSpeed.max * MAX_PLAUSIBLE_FACTOR
+}
+
+const CLAUSE_END = /(?<=[.!?…。！？؟,;:،؛]["'”’)\]]*)\s+/u
+
+/** Splits running text into phrases of a few words, never across punctuation. */
+export function chunkPhrases(text: string, maxWords = 5): string[] {
+  return text
+    .trim()
+    .split(CLAUSE_END)
+    .flatMap((clause) => {
+      const words = clause.split(/\s+/).filter(Boolean)
+      // Even sizes avoid leaving a single word behind.
+      const count = Math.ceil(words.length / maxWords)
+      return Array.from({ length: count }, (_, i) =>
+        words
+          .slice(
+            Math.round((i * words.length) / count),
+            Math.round(((i + 1) * words.length) / count),
+          )
+          .join(' '),
+      )
+    })
+}
+
 export interface ComprehensionResult {
   /** Expected concepts found, over all questions (0–1). */
   ratio: number

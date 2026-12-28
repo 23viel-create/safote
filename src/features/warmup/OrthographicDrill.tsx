@@ -2,7 +2,6 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { TargetText } from '../../components/TargetText'
-import { rateResponse } from '../../engine/drills'
 import { applyActiveReview } from '../../engine/fsrs'
 import type { LexicalUnit } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
@@ -18,9 +17,40 @@ function fillSlots(slots: string, typed: string): string {
   return slots.replace(/_/g, (blank) => typed[next++] ?? blank)
 }
 
+/** One review: the answer updates the unit's schedule. */
 export function OrthographicDrill({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
   const pack = useActivePack()
-  const { seed, updateUnit } = useLearner()
+  const { updateUnit } = useLearner()
+
+  const review = ({ isCorrect, isSlow }: OrthographicAnswer) => {
+    // No RT is passed on purpose: typing time would distort the unit's semantic RT.
+    updateUnit(unit.id, (current) =>
+      applyActiveReview(current, !isCorrect ? 'again' : isSlow ? 'hard' : 'good', {
+        now: new Date(),
+        isCorrect,
+        thresholds: pack.thresholds,
+      }),
+    )
+  }
+
+  return <OrthographicTask unit={unit} onAnswer={review} onDone={onDone} />
+}
+
+export interface OrthographicAnswer {
+  isCorrect: boolean
+  isSlow: boolean
+}
+
+interface OrthographicTaskProps {
+  unit: LexicalUnit
+  onAnswer: (answer: OrthographicAnswer) => void
+  /** Called after the feedback. Without it no feedback is shown, as in a diagnostic. */
+  onDone?: () => void
+}
+
+/** Hearing a word and completing its spelling. */
+export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskProps) {
+  const { seed } = useLearner()
   const { play, hasFailed } = useClipPlayer()
   const { meaningL1, vowelSlots, audioUrl } = seed.catalog[unit.id]!
   const [typed, setTyped] = useState('')
@@ -42,25 +72,13 @@ export function OrthographicDrill({ unit, onDone }: { unit: LexicalUnit; onDone:
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (answer) return onDone()
+    if (answer) return onDone?.()
     if (!isComplete) return
     const text = fillSlots(vowelSlots, typed.toLowerCase())
     const isCorrect = text === unit.text
-    const rating = rateResponse({
-      isCorrect,
-      rtMs: performance.now() - startedAtRef.current,
-      slowFromMs: SLOW_BASE_MS + SLOW_PER_LETTER_MS * blankCount,
-      neededRepeat: false,
-    })
-    // `rtMs` is left out on purpose: typing time would distort the unit's semantic RT.
-    updateUnit(unit.id, (current) =>
-      applyActiveReview(current, rating, {
-        now: new Date(),
-        isCorrect,
-        thresholds: pack.thresholds,
-      }),
-    )
-    setAnswer({ text, isCorrect })
+    const elapsedMs = performance.now() - startedAtRef.current
+    onAnswer({ isCorrect, isSlow: elapsedMs >= SLOW_BASE_MS + SLOW_PER_LETTER_MS * blankCount })
+    if (onDone) setAnswer({ text, isCorrect })
   }
 
   return (
@@ -120,7 +138,7 @@ export function OrthographicDrill({ unit, onDone }: { unit: LexicalUnit; onDone:
           {hasFailed ? 'להשמיע' : 'להשמיע שוב'}
         </SecondaryButton>
         <PrimaryButton type="submit" className="flex-1" disabled={!answer && !isComplete}>
-          {answer ? 'להמשיך' : 'לבדוק'}
+          {answer || !onDone ? 'להמשיך' : 'לבדוק'}
         </PrimaryButton>
       </div>
     </form>

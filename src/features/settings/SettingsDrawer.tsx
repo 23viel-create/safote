@@ -34,10 +34,11 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
           סגירה
         </button>
       </div>
-      <h3 className="mt-4 font-semibold">משוב AI על הדיבור (לא חובה)</h3>
+      <h3 className="mt-4 font-semibold">תוספות AI (לא חובה)</h3>
       <p className="mt-1 text-sm text-muted">
-        הכול עובד גם בלי זה. עם מפתח <bdi lang="en">Gemini</bdi> אישי, ההקלטה של סבב 1 בדיבור
-        נשלחת ל-<bdi lang="en">Google</bdi>, וחוזרים עד שני תיקונים. המפתח נשמר רק במכשיר הזה, בלי
+        הכול עובד גם בלי זה. עם מפתח <bdi lang="en">Gemini</bdi> אישי, אפשר לקבל עד
+        שני תיקונים על סבב 1 בדיבור, וליצור קטעי קריאה בנושא שלכם. לשם כך ההקלטה והנושא נשלחים
+        ל-<bdi lang="en">Google</bdi>. המפתח נשמר רק במכשיר הזה, בלי
         הצפנה.
       </p>
       {ai ? (

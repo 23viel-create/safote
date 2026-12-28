@@ -17,6 +17,8 @@ const probe = (
 ): WeeklyTransferProbe => ({
   pairId: 'xx-yy',
   weekNumber,
+  passageId: 'p',
+  isPassageUnseen: true,
   dateIso: daysAfterStart(weekNumber * 7).toISOString(),
   unseenReadingSpeed: 100,
   readingSpeedUnit: 'wpm',
@@ -93,7 +95,7 @@ describe('milestone progress', () => {
   })
 
   it('does not accept an empty first measurement as a baseline', () => {
-    const probes = [probe(1, { unseenReadingSpeed: 0, meanLengthOfRun: 0 }), probe(2)]
+    const probes = [probe(1, { unseenReadingSpeed: null, meanLengthOfRun: null }), probe(2)]
     expect(milestone({ probes }, 'fluent_unseen_reading').progress).toBe(0)
     expect(milestone({ probes }, 'connected_spoken_fluency').progress).toBe(0)
   })

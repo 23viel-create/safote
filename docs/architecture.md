@@ -32,7 +32,7 @@ Every domain table in IndexedDB is keyed by a compound primary key that starts w
 
 The same `id` can therefore exist in two pairs without collision, and all reads require a `pairId`. `settings` is app-global (for example, the active pair); a per-pair setting should prefix its key, e.g. `he-en:readingRate`.
 
-`weekNumber` counts weeks since the learner started the pair. It is not a calendar week, so it never repeats across years.
+`weekNumber` is the probe's position in the learner's series: 0 is the baseline and each saved probe adds one. It is not a calendar week, so probes never overwrite each other; `dateIso` holds the actual time.
 
 **Adding a pair:** create `src/languages/<pairId>/pack.ts`, then register it in `src/languages/index.ts`. No DB migration or engine change is needed.
 
@@ -59,11 +59,11 @@ In Milestone 5:
 
 ### Optional AI feedback (user's own key)
 
-`createAIService(key)` returns `null` without a key. The key is stored unencrypted in IndexedDB on the device and is sent only to Google. `getMini432Feedback` sends the round 1 recording as WAV to the Gemini Interactions API with `store: false`, and enforces the limit of two corrections again on the response. Any error or a 20-second timeout falls back to the offline reminders, which are on screen from the start.
+`createAIService(key)` returns `null` without a key. The key is stored unencrypted in IndexedDB on the device and is sent only to Google. `getMini432Feedback` sends the round 1 recording as WAV to the Gemini Interactions API with `store: false`, and enforces the limit of two corrections again on the response. `generatePassageDraft` sends only the topic, or the draft being repaired. Any error or a 20-second timeout falls back to the offline reminders, which are on screen from the start.
 
 ### Navigation
 
-`navigationService` wraps the History API. Home is the first entry and a session or the settings drawer is one entry above it, so Back always returns to Home. A reload also returns to Home.
+`navigationService` wraps the History API. Home is the first entry and every other screen is an entry above it, so Back leads down to Home. Each entry records its depth, which lets a reload return to Home from any level.
 
 ### Seed pack and audio
 
@@ -86,7 +86,11 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 - **`prosody.ts`** — stress markup parser and sentence boundaries for Micro-Shadowing.
 - **`vad.ts`** — pauses and syllable nuclei from raw samples (see below).
 - **`traps.ts`** — picks the transfer traps worth self-checking in speech.
-- **`hvpt.ts`** — accuracy per sound pair.
+- **`hvpt.ts`** — accuracy per sound pair, and weighted selection: weaker pairs come up more often, no pair drops out, and none repeats before all have appeared.
+- **`probe.ts`** — turns the raw measurements of a probe into a `WeeklyTransferProbe`.
+- **`probeSchedule.ts`** — when a probe is due, which passage it uses, and North Star trends.
+- **`diagnostic.ts`** — week 0 baseline and starting status of the checked units.
+- **`passagePipeline.ts`** — Generate → Verify → Repair.
 - **`drills.ts`** — turns a drill response into an FSRS rating; the learner never self-grades.
 
 **Errorless Intro.** No `target_i_plus_1` unit may enter active testing before `markUnitIntroduced` has set `introducedAtIso` and moved it to `declarative`. The intro records no review, outcome or RT, and `applyActiveReview` throws for a unit that skipped it.
@@ -126,14 +130,26 @@ The shorter modes are legitimate sessions, not failed `full` ones, and the UI mu
 
 **Mini-4/3/2** retells the same story in 90, 60 and 45 seconds from keyword cues. A calibration pause after round 1 offers playback and at most two reminders. The summary compares the rounds without grading them, and hides rates when there were under 5 seconds of speech. Both exercises work without a microphone.
 
+### Onboarding diagnostic (week 0)
+
+First-time users see it before Home and can skip it at any step; Home then keeps offering it. It has three steps: an unseen passage with questions, 20 semantic decisions, and 8 vowel-slot words. The first two form the baseline probe. The spelling checks place units: fast and correct becomes `declarative`, missed or slow becomes `target_i_plus_1` and goes through Errorless Intro. No review is recorded, and units with a review history are left alone.
+
 ### Weekly Unseen Transfer Probe
 
-A short check on unseen material that records the three North Star metrics as a `WeeklyTransferProbe`. Reading speed counts only when comprehension reaches the pack's `comprehensionGateMin`.
+Due 7 days after the last probe, and available at any time. It is saved only when all three steps are over.
+
+1. **Unseen passage**, silent, without pacer or audio. Speed counts only when comprehension reaches the pack's `comprehensionGateMin` and the passage is unseen: never shown, or last shown at least 21 days ago. Exposure is recorded when the text appears, even if the probe is abandoned.
+2. **Semantic decisions:** 24 trials, extended up to 30 until 20 correct, valid RTs exist. Otherwise mean RT and CVRT are `null`. The baseline and weekly probes draw on the same 30 words, so their RTs are comparable.
+3. **Spoken summary** of up to 60 seconds. It needs 15 seconds of actual speech, pauses excluded; shorter takes can be continued and are analyzed as one turn. Without a microphone the spoken metrics are `null`.
+
+Deltas are measured from the first probe that counted for that metric. For speech this is the first weekly probe, since the diagnostic has no speaking step.
 
 ### Guided Dialogue Scenarios (future, build-time)
 
 Dialogues are static `DialogueNode` graphs. The learner sees a goal cue in L1 and optional progressive hints, and answers freely. `requiredConcepts` drives soft matching: each inner array lists interchangeable keywords for one concept. `hiddenAcceptedVariants` are never shown before an attempt; `postAttemptExamples` appear only afterwards. Matching is never a pronunciation score.
 
-### Generated passages (future, optional)
+### Generated passages (optional, own key)
 
-Generate → Verify → Repair: optional AI output must pass the deterministic lexical coverage verifier before display. Failures are repaired or discarded in favour of seed content.
+`generateVerifiedPassage` asks for a draft, runs the lexical coverage verifier, and requests at most two repairs, naming only the problem (the unknown words, or the length). It returns either verified text or a failure reason without the text. The known vocabulary is the seed baseline plus the learner's introduced units.
+
+Verified passages are stored under `<pairId>:customPassages` in `settings`. They have no audio, glosses or questions, so they are read silently with the pacer, and give neither a reading speed nor FIRe credit.

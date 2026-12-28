@@ -137,13 +137,32 @@ export function analyzeSpeech(
   }
 }
 
+const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
+
+/** Time actually spent speaking, without the pauses. */
+export const detectedSpeechSec = (analysis: SpeechAnalysis) =>
+  analysis.speakingDurationSec - sum(analysis.midClausePausesSec) - sum(analysis.boundaryPausesSec)
+
+/** Treats two recordings as one turn. The gap between them ends a run but takes no time. */
+export function joinAnalyses(first: SpeechAnalysis, second: SpeechAnalysis): SpeechAnalysis {
+  return {
+    speakingDurationSec: first.speakingDurationSec + second.speakingDurationSec,
+    midClausePausesSec: [...first.midClausePausesSec, ...second.midClausePausesSec],
+    boundaryPausesSec: [...first.boundaryPausesSec, 0, ...second.boundaryPausesSec],
+    syllableCount: first.syllableCount + second.syllableCount,
+  }
+}
+
 /** Speech analysis plus the fluency metrics derived from it. */
 export function estimateFluency(
   samples: ArrayLike<number>,
   sampleRate: number,
 ): FluencyEstimate | null {
   const analysis = analyzeSpeech(samples, sampleRate)
-  if (!analysis) return null
+  return analysis && withFluency(analysis)
+}
+
+export function withFluency(analysis: SpeechAnalysis): FluencyEstimate {
   return {
     ...analysis,
     ...computeSpeechFluency(

@@ -17,3 +17,38 @@ export function recordHvptAnswer(
     [contrastId]: { attempts: attempts + 1, correct: correct + (isCorrect ? 1 : 0) },
   }
 }
+
+/** Keeps even a mastered pair in rotation. */
+const MIN_WEIGHT = 0.1
+
+/**
+ * Selection weight: the estimated error rate plus a floor. The estimate starts from one
+ * error in four imaginary trials, so a new pair ranks in the middle and a single lucky or
+ * unlucky answer changes little.
+ */
+export function contrastWeight(accuracy: ContrastAccuracy | undefined): number {
+  const { attempts, correct } = accuracy ?? { attempts: 0, correct: 0 }
+  return MIN_WEIGHT + (attempts - correct + 1) / (attempts + 4)
+}
+
+/**
+ * Draws pairs at random, weaker ones with higher probability. No pair repeats before all
+ * of them have appeared, so variety is kept within a session.
+ */
+export function selectContrasts<T extends { id: string }>(
+  pairs: readonly T[],
+  accuracy: HvptAccuracy,
+  count: number,
+  random: () => number,
+): T[] {
+  const selected: T[] = []
+  let remaining = [...pairs]
+  while (selected.length < count && pairs.length > 0) {
+    if (remaining.length === 0) remaining = [...pairs]
+    const weights = remaining.map(({ id }) => contrastWeight(accuracy[id]))
+    let point = random() * weights.reduce((sum, weight) => sum + weight, 0)
+    const index = weights.findIndex((weight) => (point -= weight) < 0)
+    selected.push(...remaining.splice(index < 0 ? remaining.length - 1 : index, 1))
+  }
+  return selected
+}

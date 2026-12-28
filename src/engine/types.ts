@@ -177,21 +177,47 @@ export interface DialogueNode {
   nextNodeId: string | null
 }
 
+/** A text for measuring unassisted silent reading. It has no audio, glosses or cues. */
+export interface ProbePassage {
+  id: string
+  title: string
+  /** Paragraphs in reading order. */
+  paragraphs: readonly string[]
+  /** Length in the pack's reading unit. */
+  unitCount: number
+  verifiedCoverage: number
+  comprehensionQuestions: ComprehensionQuestion[]
+}
+
+/** A metric is `null` when it could not be measured; it is never estimated or zeroed. */
 export interface WeeklyTransferProbe {
   pairId: string
-  /** Weeks since the learner started this pair (not a calendar week). */
+  /** Position in the learner's series of probes: 0 is the baseline. */
   weekNumber: number
   dateIso: string
-  unseenReadingSpeed: number
+  passageId: string
+  /** False if the passage was shown too recently, so its speed must not count. */
+  isPassageUnseen: boolean
+  /** Counts only if comprehension passed; see `countsForReading`. */
+  unseenReadingSpeed: number | null
   readingSpeedUnit: ReadingSpeedUnit
   comprehensionRatio: number
-  semanticMeanRtMs: number
-  semanticCvrt: number
+  semanticMeanRtMs: number | null
+  semanticCvrt: number | null
   /** Syllables per minute after removing repetitions and false starts. */
-  prunedSpeechRateSpm: number
+  prunedSpeechRateSpm: number | null
   /** Mean syllables between pauses. */
-  meanLengthOfRun: number
-  midClausePausesPerMin: number
+  meanLengthOfRun: number | null
+  midClausePausesPerMin: number | null
+}
+
+/** Text generated for the learner, stored only after passing the coverage verifier. */
+export interface CustomPassage {
+  id: string
+  topic: string
+  text: string
+  verifiedCoverage: number
+  createdIso: string
 }
 
 export interface DailySessionLog {

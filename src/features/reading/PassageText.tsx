@@ -68,6 +68,8 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
       <TargetText as="p" className="text-xl leading-[2.1]">
         {passage.phrases.map((phrase, i) => {
           const isActive = i === activeIndex
+          // Generated passages have no explanations, so there is nothing to open.
+          const isExplained = phrase.glossL1 !== ''
           const isPaced = isActive && pacerDurationMs !== undefined
           return [
             <span
@@ -75,15 +77,17 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               ref={(element) => {
                 phraseRefs.current[i] = element
               }}
-              role="button"
-              tabIndex={0}
-              aria-expanded={selected?.index === i}
-              onClick={() => toggle(i)}
-              onKeyDown={(event) => handleKey(event, i)}
+              {...(isExplained && {
+                role: 'button',
+                tabIndex: 0,
+                'aria-expanded': selected?.index === i,
+                onClick: () => toggle(i),
+                onKeyDown: (event: KeyboardEvent) => handleKey(event, i),
+              })}
               style={
                 isPaced ? ({ '--pacer-duration': `${pacerDurationMs}ms` } as CSSProperties) : undefined
               }
-              className={`cursor-pointer scroll-mt-24 scroll-mb-56 rounded-sm border-b py-0.5 focus-visible:outline-2 focus-visible:outline-accent ${PHRASE_BORDER[pass]} ${
+              className={`${isExplained ? 'cursor-pointer' : ''} scroll-mt-24 scroll-mb-56 rounded-sm border-b py-0.5 focus-visible:outline-2 focus-visible:outline-accent ${PHRASE_BORDER[pass]} ${
                 isPaced ? 'reading-pacer' : isActive ? 'bg-highlight' : ''
               }`}
             >

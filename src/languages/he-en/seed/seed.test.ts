@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { splitSentences } from '../../../engine/prosody'
+import { scoreComprehension } from '../../../engine/reading'
 import { selectTrapReminders } from '../../../engine/traps'
 import { verifyLexicalCoverage } from '../../../engine/verifier'
 import { getLanguagePack, getSeedPack } from '../../index'
@@ -50,6 +51,54 @@ describe('seed catalog', () => {
     const lemmas = pack.tokenize(exampleSentence).map(pack.lemmatize).join(' ')
     expect(lemmas).toContain(pack.tokenize(text).map(pack.lemmatize).join(' '))
     expect(assetExists(audioUrl)).toBe(true)
+  })
+})
+
+describe('seed probes', () => {
+  it('has three passages kept apart from practice', () => {
+    expect(seed.probePassages).toHaveLength(3)
+    const practice = new Set(seed.passages.flatMap(({ id, title }) => [id, title]))
+    const probes = seed.probePassages.flatMap(({ id, title }) => [id, title])
+    expect(probes.filter((name) => practice.has(name))).toEqual([])
+  })
+
+  it.each(seed.probePassages.map((passage) => [passage.id, passage] as const))(
+    '%s is comparable, verified and answerable',
+    (_, passage) => {
+      const text = passage.paragraphs.join('\n')
+      const report = verifyLexicalCoverage(text, seedBaselineKnownLemmas, pack, 'fluency')
+      expect(report, report.unknownLemmas.join(', ')).toMatchObject({ passesTargetBand: true })
+      expect(passage.verifiedCoverage).toBe(report.coverageRatio)
+      expect(passage.unitCount).toBe(pack.tokenize(text).length)
+      expect(passage.unitCount).toBeGreaterThanOrEqual(160)
+      expect(passage.unitCount).toBeLessThanOrEqual(200)
+
+      const { comprehensionQuestions: questions } = passage
+      expect(questions).toHaveLength(2)
+      const models = questions.map((question) => question.modelAnswer)
+      expect(scoreComprehension(questions, models, pack).ratio).toBe(1)
+      // Answering only one question must not open the gate.
+      expect(scoreComprehension(questions, ['', models[1]!], pack).passed).toBe(false)
+      expect(scoreComprehension(questions, [models[0]!, ''], pack).passed).toBe(false)
+    },
+  )
+
+  it('has 30 known semantic items, balanced within every contrast', () => {
+    const items = seed.semanticProbeItems
+    expect(new Set(items.map(({ id }) => id)).size).toBe(30)
+    for (const { text } of items) {
+      expect(seedBaselineKnownLemmas.has(pack.lemmatize(text)), text).toBe(true)
+    }
+    for (const contrastId of new Set(items.map((item) => item.contrastId))) {
+      const answers = items.filter((item) => item.contrastId === contrastId).map((i) => i.answer)
+      expect(answers.filter((answer) => answer === 0)).toHaveLength(answers.length / 2)
+    }
+  })
+
+  it('checks 6 to 8 single words in the diagnostic', () => {
+    expect(seed.diagnosticUnitIds.length).toBeGreaterThanOrEqual(6)
+    expect(seed.diagnosticUnitIds.length).toBeLessThanOrEqual(8)
+    for (const id of seed.diagnosticUnitIds) expect(seed.catalog[id]).toBeDefined()
   })
 })
 

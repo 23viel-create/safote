@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { PrimaryButton } from '../../components/buttons'
-import { buildPacerTimeline, pacerRate } from '../../engine/reading'
+import { buildPacerTimeline, isPlausibleReading, pacerRate } from '../../engine/reading'
 import type { ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { PassageText } from './PassageText'
 import { StudioControls } from './StudioControls'
-
-/** Anything this many times faster than the fastest pacer is skipping, not reading. */
-const MAX_PLAUSIBLE_FACTOR = 2.5
 
 interface SilentPassProps {
   passage: ReadingPassage
@@ -18,7 +15,8 @@ interface SilentPassProps {
 
 /** Silent reading along a gentle pacer that keeps the rhythm of the recording. */
 export function SilentPass({ passage, onFinish }: SilentPassProps) {
-  const { pacerSpeed: range, readingSpeedUnit } = useActivePack()
+  const pack = useActivePack()
+  const { pacerSpeed: range, readingSpeedUnit } = pack
   const { pacerSpeed, setPacerSpeed } = useLearner()
   const timeline = useMemo(() => buildPacerTimeline(passage.phrases), [passage])
   const [isRunning, setIsRunning] = useState(false)
@@ -54,8 +52,7 @@ export function SilentPass({ passage, onFinish }: SilentPassProps) {
 
   const finish = () => {
     const elapsedMs = performance.now() - startedAtRef.current
-    const speed = unitCount / (elapsedMs / 60_000)
-    onFinish(speed <= range.max * MAX_PLAUSIBLE_FACTOR ? elapsedMs : null)
+    onFinish(isPlausibleReading(unitCount, elapsedMs, pack) ? elapsedMs : null)
   }
 
   return (

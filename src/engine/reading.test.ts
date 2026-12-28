@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getLanguagePack } from '../languages'
-import { buildPacerTimeline, findActivePhrase, pacerRate, scoreComprehension } from './reading'
+import { buildPacerTimeline, chunkPhrases, findActivePhrase, pacerRate, scoreComprehension } from './reading'
 
 const PHRASES = [
   { startMs: 100, endMs: 900 },
@@ -65,5 +65,14 @@ describe('scoreComprehension', () => {
   it('never passes blank answers or an empty question list', () => {
     expect(scoreComprehension(questions, [], pack).passed).toBe(false)
     expect(scoreComprehension([], [], pack).passed).toBe(false)
+  })
+})
+
+describe('chunkPhrases', () => {
+  it('keeps to punctuation and avoids single leftover words', () => {
+    expect(chunkPhrases('One two three four five six. "Yes," she said.\n\nThe end')).toEqual([
+      'One two three', 'four five six.', '"Yes,"', 'she said.', 'The end',
+    ])
+    expect(chunkPhrases('  ')).toEqual([])
   })
 })

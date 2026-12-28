@@ -1,4 +1,5 @@
 import type { HvptAccuracy } from '../engine/hvpt'
+import type { PassageRequest } from '../engine/passagePipeline'
 import type {
   DailySessionLog,
   LexicalUnit,
@@ -131,12 +132,17 @@ export const MAX_TRANSFER_CORRECTIONS = 2
 export interface AIService {
   /** At most `MAX_TRANSFER_CORRECTIONS` items. Sends the recording to the provider. */
   getMini432Feedback(audio: Blob, context: SpeakingContext): Promise<TransferCorrection[]>
+  /**
+   * Returns raw, unverified text in `l2Code`. Only `generateVerifiedPassage` may call this;
+   * nothing it returns may be displayed directly.
+   */
+  generatePassageDraft(request: PassageRequest, l2Code: string): Promise<string>
 }
 
 /** In-app screen history, so that the system Back action moves within the app. */
 export interface NavigationService {
   /**
-   * Returns to the first screen after a reload, which keeps the old history entry but not
+   * Returns to the first screen after a reload, which keeps the old history entries but not
    * what was in progress there. Call once, before rendering.
    */
   restart(): void
