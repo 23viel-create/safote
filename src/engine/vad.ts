@@ -1,0 +1,157 @@
+import { computeSpeechFluency } from './metrics'
+
+/**
+ * Local speech analysis from raw samples. Every result is an acoustic estimate: it knows
+ * loudness and timing, not words, grammar or pronunciation.
+ */
+export interface SpeechAnalysis {
+  /** From the first to the last speech sound, pauses included. */
+  speakingDurationSec: number
+  /** Hesitations inside an utterance: longer than 0.25 s, up to 1.2 s. */
+  midClausePausesSec: number[]
+  /** Pauses long enough to separate clauses or turns: over 1.2 s. */
+  boundaryPausesSec: number[]
+  syllableCount: number
+}
+
+export interface FluencyEstimate extends SpeechAnalysis {
+  prunedSpeechRateSpm: number
+  meanLengthOfRun: number
+  midClausePausesPerMin: number
+}
+
+export const PAUSE_MIN_SEC = 0.25
+export const BOUNDARY_PAUSE_MIN_SEC = 1.2
+
+const FRAMES_PER_SEC = 100
+/** Below this level even the loudest part of a recording is treated as silence. */
+const MIN_PEAK_RMS = 0.003
+/** Shorter bursts are clicks or bumps, not speech. */
+const MIN_BURST_FRAMES = 4
+/** Syllable nuclei are at least ~110 ms apart. */
+const MIN_PEAK_DISTANCE_FRAMES = 11
+/** The dip between two nuclei must fall below this share of the lower one. */
+const MAX_DIP_RATIO = 0.8
+
+interface Span {
+  /** Frame indices; `end` is exclusive. */
+  start: number
+  end: number
+}
+
+function frameRms(samples: ArrayLike<number>, sampleRate: number): number[] {
+  const size = sampleRate / FRAMES_PER_SEC
+  const count = Math.floor(samples.length / size)
+  return Array.from({ length: count }, (_, frame) => {
+    const start = Math.round(frame * size)
+    const end = Math.round((frame + 1) * size)
+    let sum = 0
+    for (let i = start; i < end; i++) sum += samples[i]! ** 2
+    return Math.sqrt(sum / (end - start))
+  })
+}
+
+const percentile = (sorted: readonly number[], share: number) =>
+  sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0
+
+/** Level separating speech from background, adapted to the recording; `null` if silent. */
+function speechThreshold(rms: readonly number[]): number | null {
+  const sorted = [...rms].sort((a, b) => a - b)
+  const floor = percentile(sorted, 0.1)
+  const peak = percentile(sorted, 0.95)
+  // A short utterance in a long recording may not reach the 95th percentile.
+  const loudest = Math.max(peak, (sorted.at(-1) ?? 0) / 2)
+  if (loudest < MIN_PEAK_RMS) return null
+  // The cap matters when there are hardly any pauses and the "floor" is speech itself.
+  return Math.min(Math.max(floor * 3, loudest * 0.06), loudest * 0.25)
+}
+
+function findSpeechSpans(rms: readonly number[], threshold: number): Span[] {
+  const spans: Span[] = []
+  let start = -1
+  for (let i = 0; i <= rms.length; i++) {
+    const isSpeech = i < rms.length && rms[i]! > threshold
+    if (isSpeech && start < 0) start = i
+    if (!isSpeech && start >= 0) {
+      if (i - start >= MIN_BURST_FRAMES) spans.push({ start, end: i })
+      start = -1
+    }
+  }
+  return spans
+}
+
+/** Moving average over 50 ms, which removes pitch ripple but keeps syllables apart. */
+function smooth(values: readonly number[]): number[] {
+  const radius = 2
+  return values.map((_, i) => {
+    const window = values.slice(Math.max(0, i - radius), i + radius + 1)
+    return window.reduce((sum, value) => sum + value, 0) / window.length
+  })
+}
+
+function countSyllables(envelope: readonly number[], threshold: number): number {
+  let count = 0
+  let peak = 0
+  let peakFrame = -Infinity
+  let dip = Infinity
+  for (let i = 1; i < envelope.length - 1; i++) {
+    const level = envelope[i]!
+    dip = Math.min(dip, level)
+    const isLocalPeak = level > threshold && level >= envelope[i - 1]! && level > envelope[i + 1]!
+    if (!isLocalPeak) continue
+    const isSeparate =
+      i - peakFrame >= MIN_PEAK_DISTANCE_FRAMES && dip < MAX_DIP_RATIO * Math.min(peak, level)
+    if (count === 0 || isSeparate) count++
+    // Within one syllable, keep the higher peak as its nucleus.
+    else if (level <= peak) continue
+    peak = level
+    peakFrame = i
+    dip = level
+  }
+  return count
+}
+
+/** Returns `null` when the recording contains no speech. */
+export function analyzeSpeech(
+  samples: ArrayLike<number>,
+  sampleRate: number,
+): SpeechAnalysis | null {
+  const rms = frameRms(samples, sampleRate)
+  const threshold = speechThreshold(rms)
+  if (threshold === null) return null
+
+  const spans = findSpeechSpans(rms, threshold)
+  const first = spans[0]
+  const last = spans.at(-1)
+  if (!first || !last) return null
+
+  const pausesSec = spans
+    .slice(1)
+    .map((span, i) => (span.start - spans[i]!.end) / FRAMES_PER_SEC)
+    .filter((pause) => pause > PAUSE_MIN_SEC)
+  return {
+    speakingDurationSec: (last.end - first.start) / FRAMES_PER_SEC,
+    midClausePausesSec: pausesSec.filter((pause) => pause <= BOUNDARY_PAUSE_MIN_SEC),
+    boundaryPausesSec: pausesSec.filter((pause) => pause > BOUNDARY_PAUSE_MIN_SEC),
+    syllableCount: countSyllables(smooth(rms.slice(first.start, last.end)), threshold),
+  }
+}
+
+/** Speech analysis plus the fluency metrics derived from it. */
+export function estimateFluency(
+  samples: ArrayLike<number>,
+  sampleRate: number,
+): FluencyEstimate | null {
+  const analysis = analyzeSpeech(samples, sampleRate)
+  if (!analysis) return null
+  return {
+    ...analysis,
+    ...computeSpeechFluency(
+      analysis.syllableCount,
+      analysis.speakingDurationSec,
+      analysis.midClausePausesSec,
+      PAUSE_MIN_SEC,
+      analysis.boundaryPausesSec.length,
+    ),
+  }
+}

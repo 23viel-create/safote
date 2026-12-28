@@ -3,6 +3,8 @@ import type { LexicalUnit } from '../../engine/types'
 import type { HvptPack } from '../../languages'
 
 export interface HvptTrial {
+  /** Id of the sound pair, under which accuracy is stored. */
+  contrastId: string
   words: readonly [string, string]
   answer: 0 | 1
   speakerId: string
@@ -38,6 +40,7 @@ export function buildHvptTrials(hvpt: HvptPack, count: number, random: () => num
     remaining = remaining.filter((candidate) => candidate !== pair)
     const previous = trials.at(-1)?.speakerId
     trials.push({
+      contrastId: pair.id,
       words: pair.words,
       answer: random() < 0.5 ? 0 : 1,
       speakerId: pick(hvpt.speakerIds.filter((id) => id !== previous), random),

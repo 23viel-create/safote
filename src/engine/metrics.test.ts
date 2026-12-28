@@ -107,6 +107,12 @@ describe('computeSpeechFluency', () => {
     })
   })
 
+  it('lets boundary pauses end a run without counting them as mid-clause', () => {
+    expect(computeSpeechFluency(90, 30, [0.5], 0.25, 1)).toEqual({
+      prunedSpeechRateSpm: 180, meanLengthOfRun: 30, midClausePausesPerMin: 2,
+    })
+  })
+
   it('treats unbroken speech as a single run', () => {
     expect(computeSpeechFluency(90, 30, []).meanLengthOfRun).toBe(90)
   })

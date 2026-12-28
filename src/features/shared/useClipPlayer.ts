@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { audioPlaybackService } from '../../platform'
 
+/** A whole audio file, or one part of it. */
+export type Clip = string | { url: string; startMs: number; endMs: number }
+
 /** Identifies the latest request; an older one stops as soon as it notices. */
 let currentRun = 0
 
@@ -18,33 +21,39 @@ export function useClipPlayer() {
   /** The browser blocked playback (no user gesture yet) or the file could not be loaded. */
   const [hasFailed, setHasFailed] = useState(false)
 
-  useEffect(
-    () => () => {
-      currentRun++
-      void audioPlaybackService.stop()
-    },
-    [],
-  )
+  const stop = useCallback(() => {
+    currentRun++
+    void audioPlaybackService.stop()
+  }, [])
 
-  /** @param onStart Called when the first clip becomes audible. */
-  const play = useCallback(async (urls: readonly string[], onStart?: () => void) => {
+  useEffect(() => stop, [stop])
+
+  /**
+   * @param onStart Called when the first clip becomes audible.
+   * @returns Whether every clip played to its end without being replaced or stopped.
+   */
+  const play = useCallback(async (clips: readonly Clip[], onStart?: () => void) => {
     const run = ++currentRun
     setHasFailed(false)
     try {
       await audioPlaybackService.setPlaybackRate(1)
-      for (const [i, url] of urls.entries()) {
-        await audioPlaybackService.load(url)
-        if (run !== currentRun) return
+      for (const [i, clip] of clips.entries()) {
+        await audioPlaybackService.load(typeof clip === 'string' ? clip : clip.url)
+        if (run !== currentRun) return false
         const ended = waitForEnd()
-        await audioPlaybackService.play()
+        await (typeof clip === 'string'
+          ? audioPlaybackService.play()
+          : audioPlaybackService.playSegment(clip.startMs, clip.endMs))
         if (i === 0) onStart?.()
         await ended
-        if (run !== currentRun) return
+        if (run !== currentRun) return false
       }
+      return true
     } catch {
       if (run === currentRun) setHasFailed(true)
+      return false
     }
   }, [])
 
-  return { play, hasFailed }
+  return { play, stop, hasFailed }
 }

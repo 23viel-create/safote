@@ -1,0 +1,71 @@
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { useLearner } from '../learner/LearnerContext'
+
+export function SettingsDrawer({ onClose }: { onClose: () => void }) {
+  const { ai, setAiKey } = useLearner()
+  const [draft, setDraft] = useState('')
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [])
+
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    setAiKey(draft.trim())
+    setDraft('')
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="settings-heading"
+      // Escape and the system's own close gestures arrive here.
+      onClose={onClose}
+      className="mx-auto mt-auto mb-0 w-full max-w-md rounded-t-2xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-ink/40"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="settings-heading" className="text-xl font-bold">
+          הגדרות
+        </h2>
+        <button type="button" onClick={onClose} className="touch-target text-sm text-accent">
+          סגירה
+        </button>
+      </div>
+      <h3 className="mt-4 font-semibold">משוב AI על הדיבור (לא חובה)</h3>
+      <p className="mt-1 text-sm text-muted">
+        הכול עובד גם בלי זה. עם מפתח <bdi lang="en">Gemini</bdi> אישי, ההקלטה של סבב 1 בדיבור
+        נשלחת ל-<bdi lang="en">Google</bdi>, וחוזרים עד שני תיקונים. המפתח נשמר רק במכשיר הזה, בלי
+        הצפנה.
+      </p>
+      {ai ? (
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p role="status">מפתח שמור במכשיר</p>
+          <SecondaryButton onClick={() => setAiKey(null)}>למחוק את המפתח</SecondaryButton>
+        </div>
+      ) : (
+        <form onSubmit={save} className="mt-4 flex flex-col gap-3">
+          <label className="text-sm">
+            מפתח אישי
+            <input
+              type="password"
+              dir="ltr"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              className="mt-1 w-full rounded-xl border-2 border-line bg-surface px-4 py-3 focus:border-accent focus:outline-none"
+            />
+          </label>
+          <PrimaryButton type="submit" disabled={draft.trim() === ''}>
+            לשמור במכשיר
+          </PrimaryButton>
+        </form>
+      )}
+    </dialog>
+  )
+}

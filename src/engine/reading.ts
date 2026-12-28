@@ -16,19 +16,27 @@ export interface PacedPhrase {
   durationMs: number
 }
 
-/** Timeline for silent reading: the audio's own rhythm, `speedRatio` times as fast. */
+/** The audio's own rhythm without gaps or lead-in, as a timeline for silent reading. */
 export function buildPacerTimeline(
   phrases: readonly Pick<PhraseChunk, 'startMs' | 'endMs'>[],
-  speedRatio: number,
 ): PacedPhrase[] {
   const originMs = phrases[0]?.startMs ?? 0
-  return phrases.map((phrase, i) => {
-    const nextStartMs = phrases[i + 1]?.startMs ?? phrase.endMs
-    return {
-      startMs: (phrase.startMs - originMs) / speedRatio,
-      durationMs: (nextStartMs - phrase.startMs) / speedRatio,
-    }
-  })
+  return phrases.map((phrase, i) => ({
+    startMs: phrase.startMs - originMs,
+    durationMs: (phrases[i + 1]?.startMs ?? phrase.endMs) - phrase.startMs,
+  }))
+}
+
+/** How many times faster than `timeline` the pacer must run to reach `targetPerMin`. */
+export function pacerRate(
+  timeline: readonly PacedPhrase[],
+  unitCount: number,
+  targetPerMin: number,
+): number {
+  const last = timeline.at(-1)
+  if (!last || unitCount === 0) return 1
+  const naturalPerMin = unitCount / ((last.startMs + last.durationMs) / 60_000)
+  return targetPerMin / naturalPerMin
 }
 
 export interface ComprehensionResult {

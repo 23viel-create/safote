@@ -44,6 +44,9 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 ## Conventions
 
 - Training clips come from the active `SeedPack` (`src/languages/<pairId>/seed/`), never from runtime TTS.
+- `prosodyMarkup` puts asterisks around each stressed SYLLABLE (`de*ci*ded`) and renders only through `<StressedText>`.
+- Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key.
+- Screens above Home are history entries (`navigationService`); anything to save on leaving must be saved on unmount, because the system's Back action skips exit buttons.
 - L1 strings that contain target-language words mark them with braces (`{affect}`) and render through `<MixedText>`.
 - Never return a browser call's value from `useEffect` (use braces): some now return promises, which React would call as a cleanup.
 - ALL engine, pack and stored ratios (coverage, accuracy, comprehension, progress) are `0..1`. Convert to `%` only in UI display.

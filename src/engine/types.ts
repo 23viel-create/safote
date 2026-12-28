@@ -45,6 +45,13 @@ export interface MilestoneTargets {
   readonly midClausePauseReduction: number
 }
 
+export interface PacerSpeedRange {
+  readonly min: number
+  readonly max: number
+  readonly step: number
+  readonly initial: number
+}
+
 export interface LanguagePack {
   readonly pairId: string
   /** BCP 47 codes, usable directly as an HTML `lang` value. */
@@ -57,6 +64,10 @@ export interface LanguagePack {
   readonly readingSpeedUnit: ReadingSpeedUnit
   /** Known L1→L2 transfer traps; values for `LexicalUnit.transferTrapTag`. */
   readonly trapTags: readonly string[]
+  /** Trap tags that show up in speech, for self-check reminders; most relevant first. */
+  readonly spokenTrapTags: readonly string[]
+  /** Adjustable pace of the silent-reading pacer, in `readingSpeedUnit`. */
+  readonly pacerSpeed: PacerSpeedRange
   readonly thresholds: CognitiveThresholds
   readonly milestoneTargets: MilestoneTargets
   /** Splits L2 text into tokens in reading order, preserving case. */
@@ -111,7 +122,7 @@ export interface PhraseChunk {
   text: string
   /** Meaning of the phrase, written in L1. */
   glossL1: string
-  /** Phrase text with each stressed word between asterisks: `She *woke* up`. */
+  /** Phrase text with each stressed syllable between asterisks: `she de*ci*ded`. */
   prosodyMarkup: string
   /** Position of the phrase within the passage audio. */
   startMs: number
@@ -140,7 +151,12 @@ export interface ReadingPassage {
   verifiedCoverage: number
   audioUrl: string
   phrases: PhraseChunk[]
+  /** Sentences for Micro-Shadowing, as indices into `splitSentences(phrases)`. */
   shadowingSentenceIndices: number[]
+  /** Task for Mini-4/3/2, written in L1. */
+  speakingPromptL1: string
+  /** Brief L2 keywords that trigger recall; never full sentences to read aloud. */
+  speakingCues: string[]
   comprehensionQuestions: ComprehensionQuestion[]
 }
 

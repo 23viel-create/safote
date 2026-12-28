@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { splitSentences } from '../../../engine/prosody'
+import { selectTrapReminders } from '../../../engine/traps'
 import { verifyLexicalCoverage } from '../../../engine/verifier'
 import { getLanguagePack, getSeedPack } from '../../index'
 import { lemmatizeEnglish } from '../lemmatizer'
@@ -26,6 +28,7 @@ describe('seed lexicon', () => {
   it('uses unique ids and trap tags declared by the pack', () => {
     expect(new Set(units.map((unit) => unit.id)).size).toBe(units.length)
     for (const unit of units) expect(pack.trapTags).toContain(unit.transferTrapTag)
+    for (const tag of pack.spokenTrapTags) expect(pack.trapTags).toContain(tag)
   })
 
   it('offers enough units to reach the automatization target', () => {
@@ -82,8 +85,21 @@ describe('seed passages', () => {
         expect(phrase.prosodyMarkup.split('*').length % 2, phrase.prosodyMarkup).toBe(1)
       }
 
-      const sentenceCount = passage.phrases.filter(({ text: t }) => /[.!?]"?$/.test(t)).length
-      expect(Math.max(...passage.shadowingSentenceIndices)).toBeLessThan(sentenceCount)
+      const sentences = splitSentences(passage.phrases)
+      expect(passage.shadowingSentenceIndices.length).toBeGreaterThanOrEqual(3)
+      for (const index of passage.shadowingSentenceIndices) {
+        const { phrases, startMs, endMs } = sentences[index]!
+        expect(endMs - startMs).toBeLessThan(5000)
+        expect(phrases.every((phrase) => phrase.prosodyMarkup.includes('*'))).toBe(true)
+      }
+
+      // Keywords, not sentences to read aloud.
+      expect(passage.speakingCues.length).toBeGreaterThanOrEqual(3)
+      expect(passage.speakingCues.length).toBeLessThanOrEqual(4)
+      expect(passage.speakingCues.every((cue) => cue.split(' ').length <= 4)).toBe(true)
+      const linkedIds = new Set(passage.phrases.flatMap((phrase) => phrase.unitIds))
+      const linkedUnits = units.filter((unit) => linkedIds.has(unit.id))
+      expect(selectTrapReminders(linkedUnits, pack)).toHaveLength(2)
       expect(passage.comprehensionQuestions).toHaveLength(2)
       expect(new Set(passage.phrases.flatMap((phrase) => phrase.unitIds)).size).toBeGreaterThan(3)
     },

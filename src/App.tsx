@@ -1,7 +1,14 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { HomeScreen } from './features/home/HomeScreen'
 import { LearnerProvider } from './features/learner/LearnerContext'
 import { type Launch, SessionScreen } from './features/session/SessionScreen'
+import { SettingsDrawer } from './features/settings/SettingsDrawer'
+import { navigationService } from './platform'
+
+/** Everything above Home. Each one is a history entry, so Back always returns to Home. */
+type Route = { screen: 'session'; launch: Launch } | { screen: 'settings' }
+
+const currentRoute = () => navigationService.current() as Route | null
 
 function Notice({ children }: { children: ReactNode }) {
   return (
@@ -12,7 +19,20 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  const [launch, setLaunch] = useState<Launch | null>(null)
+  const [route, setRoute] = useState<Route | null>(null)
+
+  useEffect(() => navigationService.subscribe(() => setRoute(currentRoute())), [])
+
+  const open = (next: Route) => {
+    navigationService.push(next)
+    setRoute(next)
+  }
+
+  const goHome = () => {
+    // Rendering Home at once removes the button, so a double tap cannot go back twice.
+    setRoute(null)
+    navigationService.back()
+  }
 
   return (
     <div className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh max-w-md flex-col bg-surface">
@@ -24,11 +44,15 @@ export default function App() {
           </Notice>
         }
       >
-        {launch ? (
-          <SessionScreen launch={launch} onExit={() => setLaunch(null)} />
+        {route?.screen === 'session' ? (
+          <SessionScreen launch={route.launch} onExit={goHome} />
         ) : (
-          <HomeScreen onLaunch={setLaunch} />
+          <HomeScreen
+            onLaunch={(launch) => open({ screen: 'session', launch })}
+            onOpenSettings={() => open({ screen: 'settings' })}
+          />
         )}
+        {route?.screen === 'settings' && <SettingsDrawer onClose={goHome} />}
       </LearnerProvider>
     </div>
   )

@@ -42,6 +42,8 @@ function buildPassage(source: PassageSource, pack: LanguagePack): ReadingPassage
       }
     }),
     shadowingSentenceIndices: source.shadowingSentenceIndices,
+    speakingPromptL1: source.speakingPromptL1,
+    speakingCues: source.speakingCues,
     comprehensionQuestions: source.comprehensionQuestions,
   }
 }

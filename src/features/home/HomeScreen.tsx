@@ -1,5 +1,4 @@
 import { useActivePack } from '../../components/ActivePackContext'
-import { aiService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import type { Launch } from '../session/SessionScreen'
 import { CapabilityOdometer } from './CapabilityOdometer'
@@ -22,7 +21,7 @@ const SESSIONS: { launch: Launch; title: string; time: string; detail: string }[
     launch: { mode: 'full' },
     title: 'סשן מלא',
     time: '12-15 דק׳',
-    detail: 'חימום, ואז אותו סיפור בשלושה סבבים',
+    detail: 'חימום, סיפור, חזרה בקול ודיבור',
   },
 ]
 
@@ -32,11 +31,18 @@ const FOCUSED: { focus: NonNullable<Launch['focus']>; title: string }[] = [
   { focus: 'semantic', title: 'החלטה מהירה' },
   { focus: 'hvpt', title: 'הבחנה בין צלילים' },
   { focus: 'reading', title: 'קריאה חוזרת' },
+  { focus: 'shadowing', title: 'חזרה בקול' },
+  { focus: 'speaking', title: 'דיבור בסבבים' },
 ]
 
-export function HomeScreen({ onLaunch }: { onLaunch: (launch: Launch) => void }) {
+interface HomeScreenProps {
+  onLaunch: (launch: Launch) => void
+  onOpenSettings: () => void
+}
+
+export function HomeScreen({ onLaunch, onOpenSettings }: HomeScreenProps) {
   const pack = useActivePack()
-  const { seed, hasSaveError } = useLearner()
+  const { seed, hasSaveError, ai } = useLearner()
 
   return (
     <>
@@ -103,7 +109,12 @@ export function HomeScreen({ onLaunch }: { onLaunch: (launch: Launch) => void })
           </p>
         )}
         {seed.audioSource === 'placeholder' && <p>ההקלטות זמניות: צלילים במקום דיבור.</p>}
-        {aiService === null && <p>מצב אופליין פעיל (ללא מפתח AI)</p>}
+        <div className="flex items-center justify-between gap-3">
+          <p>{ai ? 'משוב AI פעיל בתרגיל הדיבור' : 'מצב אופליין פעיל (ללא מפתח AI)'}</p>
+          <button type="button" onClick={onOpenSettings} className="touch-target text-accent">
+            הגדרות
+          </button>
+        </div>
       </footer>
     </>
   )

@@ -20,6 +20,8 @@ export const heEnPack: LanguagePack = {
   displayNameL1: 'עברית ← אנגלית',
   readingSpeedUnit: 'wpm',
   trapTags: ['vowel_choice', 'silent_e', 'preposition', 'calque', 'phoneme_pair'],
+  spokenTrapTags: ['preposition', 'calque'],
+  pacerSpeed: { min: 120, max: 220, step: 10, initial: 170 },
   thresholds: {
     fluencyCoverageMin: 0.98,
     fluencyCoverageMax: 1,

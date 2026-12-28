@@ -1,9 +1,4 @@
-import type {
-  AIService,
-  AudioPlaybackService,
-  AudioRecorderService,
-  SpeechToTextService,
-} from './types'
+import type { AudioPlaybackService, NavigationService, SpeechToTextService } from './types'
 import { createWebStorage } from './webDb'
 
 export const webStorage = createWebStorage()
@@ -14,6 +9,7 @@ export function createWebAudioPlayback(): AudioPlaybackService {
   let frame = 0
   let cancelPendingLoad: (() => void) | null = null
   let objectUrl: string | null = null
+  let segmentEndMs: number | null = null
   const listeners = new Set<(currentTimeMs: number) => void>()
   const endListeners = new Set<() => void>()
 
@@ -21,6 +17,10 @@ export function createWebAudioPlayback(): AudioPlaybackService {
     if (!audio) return
     const currentTimeMs = audio.currentTime * 1000
     listeners.forEach((listener) => listener(currentTimeMs))
+    if (segmentEndMs === null || currentTimeMs < segmentEndMs) return
+    segmentEndMs = null
+    audio.pause()
+    endListeners.forEach((listener) => listener())
   }
 
   // `timeupdate` fires only ~4x/sec, too coarse for phrase cues, so poll per frame
@@ -39,6 +39,7 @@ export function createWebAudioPlayback(): AudioPlaybackService {
   }
 
   const handleEnded = () => {
+    segmentEndMs = null
     stopTicking()
     endListeners.forEach((listener) => listener())
   }
@@ -72,6 +73,7 @@ export function createWebAudioPlayback(): AudioPlaybackService {
   return {
     load(url) {
       cancelPendingLoad?.()
+      segmentEndMs = null
       const element = getElement()
       element.pause()
       return new Promise<void>((resolve, reject) => {
@@ -112,10 +114,19 @@ export function createWebAudioPlayback(): AudioPlaybackService {
       if (!audio) throw new Error('No audio loaded')
       await audio.play()
     },
+    async playSegment(startMs, endMs) {
+      if (!audio) throw new Error('No audio loaded')
+      // Pausing first means no frame of the old position can end the new segment.
+      audio.pause()
+      audio.currentTime = startMs / 1000
+      segmentEndMs = endMs
+      await audio.play()
+    },
     async pause() {
       audio?.pause()
     },
     async stop() {
+      segmentEndMs = null
       if (!audio) return
       audio.pause()
       audio.currentTime = 0
@@ -161,13 +172,6 @@ const unavailable = (feature: string) => async (): Promise<never> => {
   throw new Error(`${feature} is not available yet`)
 }
 
-/** Placeholder until Milestone 3. */
-export const webAudioRecorder: AudioRecorderService = {
-  isAvailable: () => false,
-  start: unavailable('Audio recording'),
-  stop: unavailable('Audio recording'),
-}
-
 /** Placeholder until guided dialogues (Milestone 4). */
 export const webSpeechToText: SpeechToTextService = {
   isAvailable: () => false,
@@ -175,5 +179,15 @@ export const webSpeechToText: SpeechToTextService = {
   stop: unavailable('Speech-to-text'),
 }
 
-/** Offline mode: no AI provider. */
-export const webAiService: AIService | null = null
+export const webNavigation: NavigationService = {
+  restart: () => {
+    if (window.history.state !== null) window.history.back()
+  },
+  current: () => window.history.state,
+  push: (state) => window.history.pushState(state, ''),
+  back: () => window.history.back(),
+  subscribe(listener) {
+    window.addEventListener('popstate', listener)
+    return () => window.removeEventListener('popstate', listener)
+  },
+}

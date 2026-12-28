@@ -1,3 +1,4 @@
+import type { HvptAccuracy } from '../engine/hvpt'
 import type {
   DailySessionLog,
   LexicalUnit,
@@ -33,6 +34,11 @@ export interface StorageService {
   /** Keyed by `weekNumber`. */
   readonly probes: PairScopedRepository<WeeklyTransferProbe, number>
   readonly sessionLogs: PairScopedRepository<DailySessionLog, string>
+  /** Sound discrimination by contrast pair; empty until the first answer. */
+  readonly hvptAccuracy: {
+    get(pairId: string): Promise<HvptAccuracy>
+    put(pairId: string, accuracy: HvptAccuracy): Promise<void>
+  }
   readonly settings: SettingsRepository
 }
 
@@ -44,6 +50,11 @@ export interface AudioPlaybackService {
   /** Resolves once the audio is ready to play. A newer `load` rejects a pending one. */
   load(url: string): Promise<void>
   play(): Promise<void>
+  /**
+   * Plays only this part of the loaded audio. The end listeners fire when it is over, and
+   * any other playback command replaces it.
+   */
+  playSegment(startMs: number, endMs: number): Promise<void>
   pause(): Promise<void>
   /** Pauses and returns to the beginning. */
   stop(): Promise<void>
@@ -51,7 +62,7 @@ export interface AudioPlaybackService {
   setPlaybackRate(rate: number): Promise<void>
   /** Reports position in media time (independent of rate). Returns an unsubscribe function. */
   subscribeToCurrentTime(listener: (currentTimeMs: number) => void): () => void
-  /** Fires when playback reaches the end. Returns an unsubscribe function. */
+  /** Fires when playback reaches the end of the audio or segment. Returns an unsubscribe function. */
   subscribeToEnd(listener: () => void): () => void
   /** Releases the audio and all subscriptions. A later `load` starts afresh. */
   dispose(): Promise<void>
@@ -59,14 +70,26 @@ export interface AudioPlaybackService {
 
 export interface AudioRecording {
   blob: Blob
+  /** Playable with `AudioPlaybackService.load` until the recorder is disposed. */
+  url: string
   durationMs: number
+  /** Mono samples in −1..1, for local analysis. */
+  pcmSamples: Float32Array
+  sampleRate: number
 }
 
-/** Interface stub for Milestone 3. */
+export type MicrophonePermission = 'granted' | 'denied' | 'unavailable'
+
 export interface AudioRecorderService {
   isAvailable(): boolean
+  /** Asks the user if needed. The microphone is released again right away. */
+  requestPermission(): Promise<MicrophonePermission>
+  /** Resolves once recording has begun. Rejects if disposed or stopped meanwhile. */
   start(): Promise<void>
+  /** Ends the recording and releases the microphone. */
   stop(): Promise<AudioRecording>
+  /** Releases the microphone and every recording made so far. */
+  dispose(): Promise<void>
 }
 
 /**
@@ -80,10 +103,47 @@ export interface SpeechToTextService {
   stop(): Promise<string>
 }
 
+/** One correction of a first-language transfer error. */
+export interface TransferCorrection {
+  /** What the learner said, in L2. */
+  said: string
+  /** The natural form, in L2. */
+  better: string
+  /** Why, in L1, with L2 words in braces: `{depend on}`. */
+  explanationL1: string
+}
+
+export interface SpeakingContext {
+  /** Language codes of the active pair. */
+  l1Code: string
+  l2Code: string
+  topic: string
+  /** Traps to listen for, e.g. `depend on`. */
+  focusTraps: readonly string[]
+}
+
+export const MAX_TRANSFER_CORRECTIONS = 2
+
 /**
- * Optional runtime AI (future BYOK or proxy). The service is `null` in offline mode,
- * which is the default; every feature must work without it.
+ * Optional runtime AI with the user's own key. It is `null` in offline mode, which is the
+ * default; every feature must work without it and when any call fails.
  */
 export interface AIService {
-  isConfigured(): boolean
+  /** At most `MAX_TRANSFER_CORRECTIONS` items. Sends the recording to the provider. */
+  getMini432Feedback(audio: Blob, context: SpeakingContext): Promise<TransferCorrection[]>
+}
+
+/** In-app screen history, so that the system Back action moves within the app. */
+export interface NavigationService {
+  /**
+   * Returns to the first screen after a reload, which keeps the old history entry but not
+   * what was in progress there. Call once, before rendering.
+   */
+  restart(): void
+  /** State of the current entry; `null` on the first screen. */
+  current(): unknown
+  push(state: unknown): void
+  back(): void
+  /** Fires after Back or Forward. Returns an unsubscribe function. */
+  subscribe(listener: () => void): () => void
 }

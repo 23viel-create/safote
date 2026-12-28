@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PrimaryButton } from '../../components/buttons'
 import type { SessionMode } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { ReadingStudio } from '../reading/ReadingStudio'
 import { passageBlock } from '../reading/pickNextPassage'
+import { MicroShadowing } from '../shadowing/MicroShadowing'
 import { useScrollToTop } from '../shared/useScrollToTop'
+import { Mini432 } from '../speaking/Mini432'
 import { DrillRunner } from '../warmup/DrillRunner'
 import {
   type DrillKind,
@@ -13,49 +15,64 @@ import {
   buildDrillSteps,
   buildFocusedSteps,
 } from '../warmup/buildDrillSteps'
+import { PassagePicker } from './PassagePicker'
+
+/** Exercises built on a passage. */
+type PassageBlock = 'reading' | 'shadowing' | 'speaking'
 
 export type Launch =
   | { mode: SessionMode; focus?: undefined }
   /** One exercise on its own. */
-  | { mode: SessionMode; focus: DrillKind | 'reading' }
+  | { mode: SessionMode; focus: DrillKind | PassageBlock }
 
-type Block = 'micro' | 'warmup' | 'reading' | 'upcoming' | 'focus' | 'done'
+type Block = 'micro' | 'warmup' | PassageBlock | 'focus' | 'done'
 
 const BLOCKS: Record<SessionMode, Block[]> = {
   micro: ['micro'],
   receptive_only: ['reading'],
-  full: ['warmup', 'reading', 'upcoming'],
+  full: ['warmup', 'reading', 'shadowing', 'speaking'],
 }
 
 const TITLES: Record<Block, string> = {
   micro: 'יש לי רגע',
   warmup: 'חימום',
   reading: 'קריאה חוזרת',
-  upcoming: 'דיבור',
+  shadowing: 'חזרה בקול',
+  speaking: 'דיבור בסבבים',
   focus: 'תרגול ממוקד',
   done: 'סיימנו',
 }
 
+const isPassageBlock = (focus: DrillKind | PassageBlock): focus is PassageBlock =>
+  focus === 'reading' || focus === 'shadowing' || focus === 'speaking'
+
 function blocksFor({ mode, focus }: Launch): Block[] {
   if (focus === undefined) return BLOCKS[mode]
-  return focus === 'reading' ? ['reading'] : ['focus']
+  return isPassageBlock(focus) ? [focus] : ['focus']
 }
 
 export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () => void }) {
-  const { units, seed, logSession } = useLearner()
+  const { units, passages, seed, logSession } = useLearner()
   const [blocks] = useState(() => blocksFor(launch))
   const [blockIndex, setBlockIndex] = useState(0)
+  /** The story read in this session, or chosen for a single exercise. */
+  const [passageId, setPassageId] = useState<string | null>(null)
   const [startedAt] = useState(() => new Date())
   const completedRef = useRef<string[]>([])
   const block = blocks[blockIndex] ?? 'done'
+  const passage = passages.find(({ id }) => id === passageId)
+  const { mode } = launch
 
   useScrollToTop(block)
 
   /** Saves whatever was completed, once; an abandoned session still counts for what it was. */
-  const saveLog = () => {
-    if (completedRef.current.length > 0) logSession(launch.mode, completedRef.current, startedAt)
+  const saveLog = useCallback(() => {
+    if (completedRef.current.length > 0) logSession(mode, completedRef.current, startedAt)
     completedRef.current = []
-  }
+  }, [logSession, mode, startedAt])
+
+  // Covers every way out, including the system's Back action.
+  useEffect(() => saveLog, [saveLog])
 
   const advance = (...completed: string[]) => {
     completedRef.current = [...completedRef.current, ...completed]
@@ -63,17 +80,12 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
     setBlockIndex(blockIndex + 1)
   }
 
-  const exit = () => {
-    saveLog()
-    onExit()
-  }
-
   return (
     <>
       <header className="flex items-center justify-between gap-3 py-3">
         <h1 className="font-bold">{TITLES[block]}</h1>
         {block !== 'done' && (
-          <button type="button" onClick={exit} className="touch-target text-sm text-accent">
+          <button type="button" onClick={onExit} className="touch-target text-sm text-accent">
             יציאה
           </button>
         )}
@@ -93,7 +105,7 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
             onFinish={() => advance(block)}
           />
         )}
-        {block === 'focus' && launch.focus && launch.focus !== 'reading' && (
+        {block === 'focus' && launch.focus && !isPassageBlock(launch.focus) && (
           <DrillRunner
             createSteps={() =>
               buildFocusedSteps(launch.focus as DrillKind, units, seed.hvpt, new Date())
@@ -104,10 +116,29 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
         {block === 'reading' && (
           <ReadingStudio
             isCalm={launch.mode === 'receptive_only'}
-            onFinish={(passageId) => advance('reading', passageBlock(passageId))}
+            onFinish={(id) => {
+              setPassageId(id)
+              advance('reading', passageBlock(id))
+            }}
           />
         )}
-        {block === 'upcoming' && <UpcomingBlocks onContinue={() => advance()} />}
+        {(block === 'shadowing' || block === 'speaking') && !passage && (
+          <PassagePicker onPick={setPassageId} />
+        )}
+        {block === 'shadowing' && passage && (
+          <MicroShadowing
+            passage={passage}
+            onFinish={() => advance('shadowing')}
+            onSkip={() => advance()}
+          />
+        )}
+        {block === 'speaking' && passage && (
+          <Mini432
+            passage={passage}
+            onFinish={() => advance('speaking')}
+            onSkip={() => advance()}
+          />
+        )}
         {block === 'done' && (
           <section className="flex flex-1 flex-col justify-center gap-6 text-center">
             <p className="text-xl">זה הכול להפעם. מה שתרגלתם נשמר במכשיר.</p>
@@ -116,27 +147,5 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
         )}
       </main>
     </>
-  )
-}
-
-function UpcomingBlocks({ onContinue }: { onContinue: () => void }) {
-  return (
-    <section className="flex flex-1 flex-col gap-6">
-      <ul className="divide-y divide-line">
-        {[
-          { title: 'חזרה בקול', detail: 'משפטים קצרים בעקבות הקלטה · 2 דק׳' },
-          { title: 'דיבור בסבבים', detail: 'אותו סיפור, בכל פעם בפחות זמן · 3 דק׳' },
-        ].map(({ title, detail }) => (
-          <li key={title} className="py-4">
-            <p className="font-semibold">{title}</p>
-            <p className="text-sm text-muted">{detail}</p>
-            <p className="mt-1 text-sm text-accent">מגיע בשלב הבא</p>
-          </li>
-        ))}
-      </ul>
-      <PrimaryButton className="mt-auto" onClick={onContinue}>
-        לסיים
-      </PrimaryButton>
-    </section>
   )
 }

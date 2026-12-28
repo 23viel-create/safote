@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getLanguagePack } from '../languages'
-import { buildPacerTimeline, findActivePhrase, scoreComprehension } from './reading'
+import { buildPacerTimeline, findActivePhrase, pacerRate, scoreComprehension } from './reading'
 
 const PHRASES = [
   { startMs: 100, endMs: 900 },
@@ -16,13 +16,23 @@ describe('findActivePhrase', () => {
   })
 })
 
-describe('buildPacerTimeline', () => {
-  it('starts at zero, leaves no gaps and scales by speed', () => {
-    expect(buildPacerTimeline(PHRASES, 2)).toEqual([
-      { startMs: 0, durationMs: 450 },
-      { startMs: 450, durationMs: 600 },
-      { startMs: 1050, durationMs: 400 },
+describe('silent reading pacer', () => {
+  const timeline = buildPacerTimeline(PHRASES)
+
+  it('starts at zero and leaves no gaps', () => {
+    expect(timeline).toEqual([
+      { startMs: 0, durationMs: 900 },
+      { startMs: 900, durationMs: 1200 },
+      { startMs: 2100, durationMs: 800 },
     ])
+  })
+
+  it('runs at the rate that reaches the target speed', () => {
+    // 6 words in 2.9 s is about 124 per minute.
+    const natural = 6 / (2900 / 60_000)
+    expect(pacerRate(timeline, 6, natural)).toBeCloseTo(1, 10)
+    expect(pacerRate(timeline, 6, natural * 1.5)).toBeCloseTo(1.5, 10)
+    expect(pacerRate([], 0, 170)).toBe(1)
   })
 })
 

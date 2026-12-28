@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { PrimaryButton } from '../../components/buttons'
-import { buildPacerTimeline, findActivePhrase } from '../../engine/reading'
+import { buildPacerTimeline, pacerRate } from '../../engine/reading'
 import type { ReadingPassage } from '../../engine/types'
-import { PASS_RATES } from './AudioPass'
+import { useLearner } from '../learner/LearnerContext'
 import { PassageText } from './PassageText'
 import { StudioControls } from './StudioControls'
 
-/** Finishing sooner than this share of the pacer's time means skipping, not reading. */
-const MIN_READING_SHARE = 1 / 3
+/** Anything this many times faster than the fastest pacer is skipping, not reading. */
+const MAX_PLAUSIBLE_FACTOR = 2.5
 
 interface SilentPassProps {
   passage: ReadingPassage
@@ -15,30 +16,46 @@ interface SilentPassProps {
   onFinish: (elapsedMs: number | null) => void
 }
 
-/** Silent reading along a gentle pacer that keeps the rhythm of the pass before it. */
+/** Silent reading along a gentle pacer that keeps the rhythm of the recording. */
 export function SilentPass({ passage, onFinish }: SilentPassProps) {
-  const timeline = useMemo(() => buildPacerTimeline(passage.phrases, PASS_RATES[2]), [passage])
+  const { pacerSpeed: range, readingSpeedUnit } = useActivePack()
+  const { pacerSpeed, setPacerSpeed } = useLearner()
+  const timeline = useMemo(() => buildPacerTimeline(passage.phrases), [passage])
   const [isRunning, setIsRunning] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(-1)
+  /** The phrase under the pacer. Its duration is fixed on arrival, so the line never jumps. */
+  const [paced, setPaced] = useState<{ index: number; durationMs: number } | null>(null)
+  const speedRef = useRef(pacerSpeed)
   const startedAtRef = useRef(0)
+  const unitName = readingSpeedUnit === 'wpm' ? 'מילים' : 'תווים'
 
+  const { unitCount } = passage
   useEffect(() => {
     if (!isRunning) return
-    startedAtRef.current = performance.now()
-    let frame = 0
-    const tick = () => {
-      setActiveIndex(findActivePhrase(timeline, performance.now() - startedAtRef.current))
-      frame = requestAnimationFrame(tick)
+    let timer = 0
+    const moveTo = (index: number) => {
+      const phrase = timeline[index]
+      if (!phrase) {
+        setPaced(null)
+        return
+      }
+      const durationMs = phrase.durationMs / pacerRate(timeline, unitCount, speedRef.current)
+      setPaced({ index, durationMs })
+      timer = window.setTimeout(() => moveTo(index + 1), durationMs)
     }
-    tick()
-    return () => cancelAnimationFrame(frame)
-  }, [isRunning, timeline])
+    startedAtRef.current = performance.now()
+    moveTo(0)
+    return () => clearTimeout(timer)
+  }, [isRunning, timeline, unitCount])
+
+  const changeSpeed = (speed: number) => {
+    speedRef.current = speed
+    setPacerSpeed(speed)
+  }
 
   const finish = () => {
     const elapsedMs = performance.now() - startedAtRef.current
-    const last = timeline.at(-1)
-    const pacerMs = last ? last.startMs + last.durationMs : 0
-    onFinish(elapsedMs >= pacerMs * MIN_READING_SHARE ? elapsedMs : null)
+    const speed = unitCount / (elapsedMs / 60_000)
+    onFinish(speed <= range.max * MAX_PLAUSIBLE_FACTOR ? elapsedMs : null)
   }
 
   return (
@@ -46,10 +63,28 @@ export function SilentPass({ passage, onFinish }: SilentPassProps) {
       <PassageText
         passage={passage}
         pass={3}
-        activeIndex={activeIndex}
-        pacerDurationMs={timeline[activeIndex]?.durationMs}
+        activeIndex={paced?.index ?? -1}
+        pacerDurationMs={paced?.durationMs}
       />
       <StudioControls>
+        <label className="block text-sm">
+          <span className="flex justify-between gap-3">
+            קצב הקו
+            <output className="text-muted">
+              {pacerSpeed} {unitName} לדקה
+            </output>
+          </span>
+          <input
+            type="range"
+            min={range.min}
+            max={range.max}
+            step={range.step}
+            value={pacerSpeed}
+            aria-valuetext={`${pacerSpeed} ${unitName} לדקה`}
+            onChange={(event) => changeSpeed(event.target.valueAsNumber)}
+            className="h-10 w-full accent-accent"
+          />
+        </label>
         {isRunning ? (
           <PrimaryButton onClick={finish}>סיימתי לקרוא</PrimaryButton>
         ) : (

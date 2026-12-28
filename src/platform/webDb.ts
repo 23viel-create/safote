@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import type { HvptAccuracy } from '../engine/hvpt'
 import type {
   DailySessionLog,
   LexicalUnit,
@@ -45,6 +46,9 @@ function pairScoped<T extends { pairId: string }, K extends string | number>(
   }
 }
 
+/** One small record per pair, so it lives in `settings` and needs no table of its own. */
+const hvptKey = (pairId: string) => `${pairId}:hvptAccuracy`
+
 export function createWebStorage(dbName = 'safote-db'): StorageService {
   const db = new SafoteDb(dbName)
   return {
@@ -55,6 +59,13 @@ export function createWebStorage(dbName = 'safote-db'): StorageService {
     passages: pairScoped(db.passages),
     probes: pairScoped(db.probes),
     sessionLogs: pairScoped(db.sessionLogs),
+    hvptAccuracy: {
+      get: async (pairId) =>
+        ((await db.settings.get(hvptKey(pairId)))?.value as HvptAccuracy | undefined) ?? {},
+      put: async (pairId, accuracy) => {
+        await db.settings.put({ key: hvptKey(pairId), value: accuracy })
+      },
+    },
     settings: {
       get: async <T>(key: string) => (await db.settings.get(key))?.value as T | undefined,
       set: async (key, value) => {

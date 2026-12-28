@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { recordHvptAnswer } from '../engine/hvpt'
 import type {
   DailySessionLog,
   LexicalUnit,
@@ -40,6 +41,8 @@ const passage = (pairId: string): ReadingPassage => ({
   audioUrl: '/audio/p1.mp3',
   phrases: [{ text: 'a b', glossL1: 'gloss', prosodyMarkup: 'a B', startMs: 0, endMs: 500, unitIds: ['u1'] }],
   shadowingSentenceIndices: [0],
+  speakingPromptL1: 'prompt',
+  speakingCues: ['cue'],
   comprehensionQuestions: [],
 })
 
@@ -110,6 +113,22 @@ describe('webStorage CRUD', () => {
     expect(await storage.settings.get<string>('activePairId')).toBe('he-en')
     await storage.settings.delete('activePairId')
     expect(await storage.settings.get('activePairId')).toBeUndefined()
+  })
+})
+
+describe('HVPT accuracy', () => {
+  it('starts empty, survives reopening the database, and is kept per language pair', async () => {
+    expect(await storage.hvptAccuracy.get('he-en')).toEqual({})
+    const first = recordHvptAnswer({}, 'live-leave', false)
+    await storage.hvptAccuracy.put('he-en', first)
+    await storage.hvptAccuracy.put('he-en', recordHvptAnswer(first, 'live-leave', true))
+
+    const reopened = createWebStorage(`test-db-${dbCount - 1}`)
+    await reopened.init()
+    expect(await reopened.hvptAccuracy.get('he-en')).toEqual({
+      'live-leave': { attempts: 2, correct: 1 },
+    })
+    expect(await reopened.hvptAccuracy.get('he-es')).toEqual({})
   })
 })
 

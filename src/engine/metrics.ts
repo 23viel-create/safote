@@ -91,12 +91,15 @@ export function computeReadingSpeed(
  * @param syllableCount Syllables after removing repetitions and false starts.
  * @param totalSpeakingDurationSec Whole speaking turn, including pauses.
  * @param pauseDurationsSec Mid-clause pauses; those at or below the threshold are ignored.
+ * @param boundaryPauseCount Pauses between clauses or turns. They end a run, so ignoring
+ *   them would inflate the mean length of run, but they are not mid-clause pauses.
  */
 export function computeSpeechFluency(
   syllableCount: number,
   totalSpeakingDurationSec: number,
   pauseDurationsSec: number[],
   pauseThresholdSec = 0.25,
+  boundaryPauseCount = 0,
 ): { prunedSpeechRateSpm: number; meanLengthOfRun: number; midClausePausesPerMin: number } {
   if (totalSpeakingDurationSec <= 0) {
     return { prunedSpeechRateSpm: 0, meanLengthOfRun: 0, midClausePausesPerMin: 0 }
@@ -106,7 +109,7 @@ export function computeSpeechFluency(
   return {
     prunedSpeechRateSpm: syllableCount / minutes,
     // n pauses split the turn into n + 1 runs.
-    meanLengthOfRun: syllableCount / (pauseCount + 1),
+    meanLengthOfRun: syllableCount / (pauseCount + boundaryPauseCount + 1),
     midClausePausesPerMin: pauseCount / minutes,
   }
 }

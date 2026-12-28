@@ -28,6 +28,8 @@ Every domain table in IndexedDB is keyed by a compound primary key that starts w
 | `sessionLogs` | `[pairId+id]` | `pairId` |
 | `settings` | `key` | — |
 
+`storageService.hvptAccuracy` is one small record per pair, kept in `settings` under `<pairId>:hvptAccuracy`.
+
 The same `id` can therefore exist in two pairs without collision, and all reads require a `pairId`. `settings` is app-global (for example, the active pair); a per-pair setting should prefix its key, e.g. `he-en:readingRate`.
 
 `weekNumber` counts weeks since the learner started the pair. It is not a calendar week, so it never repeats across years.
@@ -49,7 +51,19 @@ In Milestone 5:
 
 - **Build time:** static seed packs (passages, phrase timestamps, pre-recorded audio) are authored, verified and shipped as assets.
 - **Runtime:** the service worker precaches the app shell; IndexedDB (`safote-db`) holds all learner state.
-- **Optional:** AI and STT are enhancements. `aiService` is `null` by default and every feature must work without it.
+- **Optional:** AI and STT are enhancements. The AI service is `null` by default and every feature must work without it.
+
+### Recording
+
+`AudioRecorderService` records with `MediaRecorder` (Opus, or AAC in MP4 on Safari) and decodes the result to 16 kHz mono samples for local analysis. The microphone is open only while recording. Recordings are object URLs that `dispose()` revokes when the exercise closes; nothing is written to storage.
+
+### Optional AI feedback (user's own key)
+
+`createAIService(key)` returns `null` without a key. The key is stored unencrypted in IndexedDB on the device and is sent only to Google. `getMini432Feedback` sends the round 1 recording as WAV to the Gemini Interactions API with `store: false`, and enforces the limit of two corrections again on the response. Any error or a 20-second timeout falls back to the offline reminders, which are on screen from the start.
+
+### Navigation
+
+`navigationService` wraps the History API. Home is the first entry and a session or the settings drawer is one entry above it, so Back always returns to Home. A reload also returns to Home.
 
 ### Seed pack and audio
 
@@ -68,7 +82,11 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 - **`verifier.ts`** — lexical coverage. Bands do not overlap: fluency `[0.98, 1]`, i+1 `[0.95, 0.98)`, too hard below (values from the pack). Text with nothing to count never passes.
 - **`planner.ts`** — unit selection for `micro` sessions: due reviews, then slow trap-tagged declarative units, then a few units flagged `needsIntro`, then introduced units that were never tested.
 - **`milestones.ts`** — capability milestones that never move backwards. Targets come from `LanguagePack.milestoneTargets`.
-- **`reading.ts`** — active phrase lookup, silent-reading pacer timeline, comprehension scoring by concept.
+- **`reading.ts`** — active phrase lookup, silent-reading pacer (the recording's rhythm scaled to a target speed), comprehension scoring by concept.
+- **`prosody.ts`** — stress markup parser and sentence boundaries for Micro-Shadowing.
+- **`vad.ts`** — pauses and syllable nuclei from raw samples (see below).
+- **`traps.ts`** — picks the transfer traps worth self-checking in speech.
+- **`hvpt.ts`** — accuracy per sound pair.
 - **`drills.ts`** — turns a drill response into an FSRS rating; the learner never self-grades.
 
 **Errorless Intro.** No `target_i_plus_1` unit may enter active testing before `markUnitIntroduced` has set `introducedAtIso` and moved it to `declarative`. The intro records no review, outcome or RT, and `applyActiveReview` throws for a unit that skipped it.
@@ -78,6 +96,8 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 **Stages.** Errorless Intro moves a unit to `declarative`. It becomes `automated` when accuracy, mean RT and CVRT all meet the pack's thresholds, and only an `again` rating demotes it.
 
 **FIRe.** Implicit credit is `factor × (Good stability − stability)` with `factor ≤ 0.84`, measured from the last active review (`activeStability`). Rereading a passage several times therefore cannot add up to more than one capped step. `lastReviewIso` does not move, because moving it would postpone the next review by more than the credit itself.
+
+**Speech analysis.** `analyzeSpeech` measures loudness in 10 ms frames, adapts its threshold to the recording's own background, and trims silence at both ends. Silences over 0.25 s are pauses: up to 1.2 s they count as mid-clause, above that as a boundary between clauses or turns. Only mid-clause pauses enter `midClausePausesPerMin`, but both kinds end a run, otherwise long silences would inflate the mean length of run. Length is the only criterion, since the analyzer knows nothing about grammar, so the UI labels every number an acoustic estimate. On the three seed recordings the syllable count was 4-7% below a spelling-based count.
 
 **Milestones.** Lexical progress counts units that ever reached `automated` (`firstAutomatedIso`); probe-based progress uses the best probe so far, relative to the learner's first. An idle gap or a lapse therefore never lowers progress. The time estimate is `null` when there is too little or no recent practice.
 
@@ -101,6 +121,10 @@ The `full` loop (15 min):
 | Mini-4/3/2 speaking | 3 min |
 
 The shorter modes are legitimate sessions, not failed `full` ones, and the UI must never frame them as a loss. Passive reading may grant capped FIRe credit but can never promote a unit to `automated`.
+
+**Micro-shadowing** plays each sentence as a slice of the passage audio, and lets the learner compare the model with their own recording. Nothing is scored or stored.
+
+**Mini-4/3/2** retells the same story in 90, 60 and 45 seconds from keyword cues. A calibration pause after round 1 offers playback and at most two reminders. The summary compares the rounds without grading them, and hides rates when there were under 5 seconds of speech. Both exercises work without a microphone.
 
 ### Weekly Unseen Transfer Probe
 

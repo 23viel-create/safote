@@ -1,17 +1,14 @@
+import { createGeminiService } from './geminiAi'
 import type {
   AIService,
   AudioPlaybackService,
   AudioRecorderService,
+  NavigationService,
   SpeechToTextService,
   StorageService,
 } from './types'
-import {
-  webAiService,
-  webAudioPlayback,
-  webAudioRecorder,
-  webSpeechToText,
-  webStorage,
-} from './web'
+import { webAudioPlayback, webNavigation, webSpeechToText, webStorage } from './web'
+import { webAudioRecorder } from './webRecorder'
 
 /** Reads the global injected by the native shell, so `@capacitor/core` is not needed. */
 export function isNativePlatform(): boolean {
@@ -27,6 +24,11 @@ export const storageService: StorageService = webStorage
 export const audioPlaybackService: AudioPlaybackService = webAudioPlayback
 export const audioRecorderService: AudioRecorderService = webAudioRecorder
 export const speechToTextService: SpeechToTextService = webSpeechToText
-export const aiService: AIService | null = webAiService
+export const navigationService: NavigationService = webNavigation
 
+/** AI exists only once the user has entered a key; without one it is `null`. */
+export const createAIService = (apiKey: string | null): AIService | null =>
+  apiKey ? createGeminiService(apiKey) : null
+
+export { MAX_TRANSFER_CORRECTIONS } from './types'
 export type * from './types'

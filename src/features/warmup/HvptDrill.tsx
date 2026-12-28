@@ -6,7 +6,7 @@ import { useClipPlayer } from '../shared/useClipPlayer'
 import type { HvptTrial } from './buildDrillSteps'
 
 export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => void }) {
-  const { seed } = useLearner()
+  const { seed, recordHvpt } = useLearner()
   const { play, hasFailed } = useClipPlayer()
   const [hasHeard, setHasHeard] = useState(false)
   const [choice, setChoice] = useState<number | null>(null)
@@ -19,6 +19,11 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
     () => play([answerUrl], () => setHasHeard(true)),
     [play, answerUrl],
   )
+  const answer = (index: number) => {
+    setChoice(index)
+    recordHvpt(trial.contrastId, index === trial.answer)
+  }
+
   useEffect(() => {
     void playAnswer()
   }, [playAnswer])
@@ -46,7 +51,7 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
           <ChoiceButton
             key={word}
             disabled={!hasHeard || isAnswered}
-            onClick={() => setChoice(i)}
+            onClick={() => answer(i)}
             className="text-2xl"
             state={
               !isAnswered || (i !== trial.answer && i !== choice)

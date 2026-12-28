@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import type { ReadingPassage } from '../../engine/types'
+import { estimateFluency } from '../../engine/vad'
+import { useRecorder } from '../shared/useRecorder'
+import { useScrollToTop } from '../shared/useScrollToTop'
+import { CalibrationPause } from './CalibrationPause'
+import { FluencySummary, type RoundResult } from './FluencySummary'
+import { type RoundTake, SpeakingRound } from './SpeakingRound'
+
+/** The same story three times, with less time each round. */
+const ROUNDS = [
+  { seconds: 90, hint: 'ספרו במילים שלכם. מילות המפתח רק מזכירות את הסדר.' },
+  { seconds: 60, hint: 'אותו סיפור, קצת פחות זמן. אין צורך להספיק הכול.' },
+  { seconds: 45, hint: 'פעם אחרונה. תנו למילים לזרום.' },
+]
+
+interface Mini432Props {
+  passage: ReadingPassage
+  onFinish: () => void
+  onSkip: () => void
+}
+
+export function Mini432({ passage, onFinish, onSkip }: Mini432Props) {
+  // Lives as long as the block, so every round stays playable until the summary is closed.
+  const recorder = useRecorder()
+  const [results, setResults] = useState<RoundResult[]>([])
+  const [isCalibrated, setIsCalibrated] = useState(false)
+  const roundIndex = results.length
+  const round = ROUNDS[roundIndex]
+
+  useScrollToTop(`${roundIndex}-${isCalibrated}`)
+
+  const addTake = (take: RoundTake) => {
+    const { recording } = take
+    const fluency = recording && estimateFluency(recording.pcmSamples, recording.sampleRate)
+    setResults((previous) => [...previous, { ...take, fluency }])
+  }
+
+  if (!round) return <FluencySummary results={results} onDone={onFinish} />
+
+  if (roundIndex === 1 && !isCalibrated) {
+    return (
+      <CalibrationPause
+        passage={passage}
+        recording={results[0]?.recording ?? null}
+        onContinue={() => setIsCalibrated(true)}
+      />
+    )
+  }
+
+  return (
+    <SpeakingRound
+      key={roundIndex}
+      round={roundIndex + 1}
+      seconds={round.seconds}
+      hint={round.hint}
+      passage={passage}
+      recorder={recorder}
+      onFinish={addTake}
+      onSkip={onSkip}
+    />
+  )
+}
