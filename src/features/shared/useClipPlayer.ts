@@ -21,8 +21,12 @@ export function useClipPlayer() {
   /** The browser blocked playback (no user gesture yet) or the file could not be loaded. */
   const [hasFailed, setHasFailed] = useState(false)
 
+  /** The file being played right now. */
+  const [playingUrl, setPlayingUrl] = useState<string | null>(null)
+
   const stop = useCallback(() => {
     currentRun++
+    setPlayingUrl(null)
     void audioPlaybackService.stop()
   }, [])
 
@@ -35,18 +39,22 @@ export function useClipPlayer() {
   const play = useCallback(async (clips: readonly Clip[], onStart?: () => void) => {
     const run = ++currentRun
     setHasFailed(false)
+    setPlayingUrl(null)
     try {
       await audioPlaybackService.setPlaybackRate(1)
       for (const [i, clip] of clips.entries()) {
-        await audioPlaybackService.load(typeof clip === 'string' ? clip : clip.url)
+        const url = typeof clip === 'string' ? clip : clip.url
+        await audioPlaybackService.load(url)
         if (run !== currentRun) return false
         const ended = waitForEnd()
         await (typeof clip === 'string'
           ? audioPlaybackService.play()
           : audioPlaybackService.playSegment(clip.startMs, clip.endMs))
         if (i === 0) onStart?.()
+        if (run === currentRun) setPlayingUrl(url)
         await ended
         if (run !== currentRun) return false
+        setPlayingUrl(null)
       }
       return true
     } catch {
@@ -55,5 +63,5 @@ export function useClipPlayer() {
     }
   }, [])
 
-  return { play, stop, hasFailed }
+  return { play, stop, playingUrl, hasFailed }
 }

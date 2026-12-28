@@ -76,7 +76,7 @@ export function AudioPass({ passage, pass, autoStart, endActions }: AudioPassPro
       <PassageText passage={passage} pass={pass} activeIndex={activeIndex} />
       <StudioControls>
         {status === 'failed' && (
-          <p className="text-sm text-alert">ההקלטה לא נטענה. אפשר להמשיך לסבב הבא.</p>
+          <p className="text-sm text-warn">ההקלטה לא נטענה. אפשר להמשיך לסבב הבא.</p>
         )}
         {status === 'ended' || status === 'failed' ? (
           endActions

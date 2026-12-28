@@ -44,7 +44,7 @@ export function DashboardScreen({ onClose, onMeasure, onOpenCustomPassages }: Da
           </p>
         ) : (
           SECTIONS.map(({ title, note, ids }) => (
-            <section key={title} className="flex flex-col gap-6 border-t border-line pt-5">
+            <section key={title} className="flex flex-col gap-3">
               <div>
                 <h2 className="text-lg font-bold">{title}</h2>
                 {note && <p className="mt-1 text-sm text-muted">{note}</p>}

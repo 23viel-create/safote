@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { TargetText } from '../../components/TargetText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { AudioRecording } from '../../platform'
+import { LevelWave } from '../shared/LevelWave'
 import { MicProblem } from '../shared/MicProblem'
 import type { Recorder } from '../shared/useRecorder'
+import { CountdownRing } from './CountdownRing'
 
 export interface RoundTake {
   elapsedSec: number
@@ -26,9 +28,6 @@ interface SpeakingRoundProps {
   skipLabel?: string
   onSkip: () => void
 }
-
-const formatClock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
 export function SpeakingRound({
   title,
@@ -70,7 +69,7 @@ export function SpeakingRound({
     if (phase !== 'speaking') return
     const timer = setInterval(() => {
       const left = seconds - (performance.now() - startedAtRef.current) / 1000
-      setRemaining(Math.max(0, Math.ceil(left)))
+      setRemaining(Math.max(0, left))
       if (left > 0) return
       clearInterval(timer)
       void finishRef.current()
@@ -95,9 +94,14 @@ export function SpeakingRound({
         </ul>
       </TargetText>
 
-      <p role="timer" className="my-auto py-4 text-center text-5xl font-light tabular-nums">
-        <bdi>{formatClock(remaining)}</bdi>
-      </p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 py-2">
+        <CountdownRing
+          remainingSec={remaining}
+          totalSec={seconds}
+          isRunning={phase === 'speaking'}
+        />
+        <LevelWave recorder={recorder} />
+      </div>
 
       {phase === 'ready' && <MicProblem problem={problem} />}
       {phase !== 'ready' ? (

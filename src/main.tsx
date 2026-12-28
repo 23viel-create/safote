@@ -5,6 +5,8 @@ import { navigationService } from './platform'
 import './index.css'
 
 navigationService.restart()
+// Fetched ahead, so that the first passage does not change its face while it is being read.
+void document.fonts.load("1em 'Literata Variable'")
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

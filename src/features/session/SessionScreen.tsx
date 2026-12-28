@@ -5,6 +5,7 @@ import type { SessionMode } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { ReadingStudio } from '../reading/ReadingStudio'
 import { passageBlock } from '../reading/pickNextPassage'
+import { SoundToggle } from '../settings/toggles'
 import { MicroShadowing } from '../shadowing/MicroShadowing'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { Mini432 } from '../speaking/Mini432'
@@ -17,6 +18,7 @@ import {
   buildFocusedSteps,
 } from '../warmup/buildDrillSteps'
 import { PassagePicker } from './PassagePicker'
+import { SessionProgressContext } from './SessionProgress'
 
 /** Exercises built on a passage. */
 type PassageBlock = 'reading' | 'shadowing' | 'speaking'
@@ -64,6 +66,10 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
   const passage = passages.find(({ id }) => id === passageId)
   const { mode } = launch
 
+  const [blockProgress, setBlockProgress] = useState(0)
+  // Each block is an equal share of the line, however long it takes.
+  const progress = Math.min(1, (blockIndex + (block === 'done' ? 0 : blockProgress)) / blocks.length)
+
   useScrollToTop(block)
 
   /** Saves whatever was completed, once; an abandoned session still counts for what it was. */
@@ -78,15 +84,18 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
   const advance = (...completed: string[]) => {
     completedRef.current = [...completedRef.current, ...completed]
     if (blockIndex + 1 >= blocks.length) saveLog()
+    setBlockProgress(0)
     setBlockIndex(blockIndex + 1)
   }
 
   return (
-    <>
+    <SessionProgressContext value={setBlockProgress}>
       <ScreenHeader
         title={TITLES[block]}
         closeLabel="יציאה"
         onClose={block === 'done' ? undefined : onExit}
+        progress={progress}
+        action={<SoundToggle />}
       />
 
       <main className="flex flex-1 flex-col pb-5">
@@ -145,6 +154,6 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
           </section>
         )}
       </main>
-    </>
+    </SessionProgressContext>
   )
 }

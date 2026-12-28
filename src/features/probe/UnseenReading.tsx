@@ -75,7 +75,7 @@ export function UnseenReading({ onDone }: { onDone: (reading: ReadingMeasurement
 
   return (
     <div className="flex flex-1 flex-col gap-5">
-      <TargetText as="div" className="text-xl leading-[1.9]">
+      <TargetText as="div" className="font-reading text-[1.3125rem] leading-[1.75] [word-spacing:0.06em]">
         <p className="mb-4 text-2xl font-bold">{passage.title}</p>
         {passage.paragraphs.map((paragraph) => (
           <p key={paragraph} className="mb-4">

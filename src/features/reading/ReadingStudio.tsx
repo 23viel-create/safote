@@ -3,20 +3,25 @@ import { useActivePack } from '../../components/ActivePackContext'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { TargetText } from '../../components/TargetText'
 import { useLearner } from '../learner/LearnerContext'
+import { useReportProgress } from '../session/SessionProgress'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { AudioPass } from './AudioPass'
 import { ComprehensionCheck } from './ComprehensionCheck'
+import { PassMarker } from './PassMarker'
 import type { PassNumber } from './PassageText'
 import { SilentPass } from './SilentPass'
 import { orderPassages } from './pickNextPassage'
 
 type Stage = PassNumber | 'choice' | 'questions'
 
-const PASS_GUIDE: Record<PassNumber, { title: string; hint: string }> = {
-  1: { title: 'סבב 1: קריאה עם שמע', hint: 'קראו יחד עם ההקלטה. הקשה על צירוף מציגה פירוש.' },
-  2: { title: 'סבב 2: קצת יותר מהר', hint: 'אותו קטע, מהר יותר. נסו לקלוט צירופים שלמים.' },
-  3: { title: 'סבב 3: קריאה שקטה', hint: 'הקו מלווה את הקריאה. אפשר להקדים אותו או לפגר אחריו.' },
+const PASS_HINTS: Record<PassNumber, string> = {
+  1: 'קראו יחד עם ההקלטה. הקשה על צירוף מציגה פירוש.',
+  2: 'אותו קטע, קצת יותר מהר. נסו לקלוט צירופים שלמים.',
+  3: 'הקו מלווה את הקריאה. אפשר להקדים אותו או לפגר אחריו.',
 }
+
+/** Share of the block behind the learner at each stage. */
+const STAGE_PROGRESS: Record<Stage, number> = { 1: 0, 2: 0.25, 3: 0.5, choice: 0.75, questions: 0.75 }
 
 interface ReadingStudioProps {
   /** Only the first pass is expected; everything after it is offered, not assumed. */
@@ -36,6 +41,7 @@ export function ReadingStudio({ isCalm, onFinish }: ReadingStudioProps) {
   const passage = ordered[passageIndex]
 
   useScrollToTop(`${passageIndex}-${stage}`)
+  useReportProgress(STAGE_PROGRESS[stage])
 
   if (!passage) return <p>אין כרגע קטעים זמינים.</p>
   const finish = () => onFinish(passage.id)
@@ -63,20 +69,20 @@ export function ReadingStudio({ isCalm, onFinish }: ReadingStudioProps) {
   return (
     <div className="flex flex-1 flex-col gap-5">
       <header>
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-semibold">{PASS_GUIDE[stage].title}</h2>
+        <div className="flex min-h-12 items-center justify-between gap-3">
+          <PassMarker pass={stage} />
           {stage === 1 && ordered.length > 1 && (
             <button
               type="button"
-              className="touch-target -my-3 text-sm text-accent"
+              className="touch-target focus-ring text-sm text-accent"
               onClick={() => setPassageIndex((passageIndex + 1) % ordered.length)}
             >
               קטע אחר
             </button>
           )}
         </div>
-        <p className="text-sm text-muted">{PASS_GUIDE[stage].hint}</p>
-        <TargetText as="p" className="mt-4 text-2xl font-bold">
+        <p className="mt-1 text-sm text-muted">{PASS_HINTS[stage]}</p>
+        <TargetText as="p" className="mt-5 font-reading text-2xl leading-snug font-bold">
           {passage.title}
         </TargetText>
       </header>

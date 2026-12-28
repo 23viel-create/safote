@@ -3,7 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#fafcfc" />
+    <meta name="theme-color" content="#f3eee4" />
+    <script>
+      // Before the first paint, so the wrong theme never flashes. See src/platform/theme.ts.
+      ;(function () {
+        var preference = null
+        try {
+          preference = localStorage.getItem('safote-theme')
+        } catch (error) {}
+        var isDark =
+          preference === 'dark' ||
+          (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
+        if (isDark) document.querySelector('meta[name=theme-color]').content = '#1b1e22'
+      })()
+    </script>
     <meta name="description" content="Safote — רכישת שפה רגועה, גם בלי חיבור לרשת" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

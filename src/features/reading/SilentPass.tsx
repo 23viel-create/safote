@@ -79,7 +79,7 @@ export function SilentPass({ passage, onFinish }: SilentPassProps) {
             value={pacerSpeed}
             aria-valuetext={`${pacerSpeed} ${unitName} לדקה`}
             onChange={(event) => changeSpeed(event.target.valueAsNumber)}
-            className="h-10 w-full accent-accent"
+            className="h-10 w-full accent-(--accent)"
           />
         </label>
         {isRunning ? (

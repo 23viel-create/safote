@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { computeSpeechFluency } from './metrics'
-import { analyzeSpeech, detectedSpeechSec, estimateFluency, joinAnalyses, withFluency } from './vad'
+import {
+  analyzeSpeech,
+  detectedSpeechSec,
+  estimateFluency,
+  joinAnalyses,
+  segmentSpeech,
+  withFluency,
+} from './vad'
 
 const RATE = 16_000
 
@@ -129,5 +136,34 @@ describe('two recordings as one turn', () => {
     const joined = joinAnalyses(first, second)
     expect(detectedSpeechSec(joined)).toBeCloseTo(4.8, 1)
     expect(withFluency(joined)).toMatchObject({ syllableCount: 24, meanLengthOfRun: 6 })
+  })
+})
+
+describe('segmentSpeech', () => {
+  const samples = [
+    silence(1), syllables(4), silence(0.5), syllables(4), silence(0.1), syllables(4), silence(2),
+    syllables(4),
+  ].flat()
+
+  it('lists speech and pauses in order, starting at the first sound', () => {
+    const segments = segmentSpeech(samples, RATE)
+    expect(segments.map(({ kind }) => kind)).toEqual([
+      'speech', 'hesitation', 'speech', 'boundary', 'speech',
+    ])
+    expect(segments[0]!.startSec).toBe(0)
+    segments.slice(1).forEach((segment, i) => expect(segment.startSec).toBe(segments[i]!.endSec))
+  })
+
+  it('agrees with the analysis it illustrates', () => {
+    const segments = segmentSpeech(samples, RATE)
+    const { speakingDurationSec, midClausePausesSec, boundaryPausesSec } = analyzeSpeech(samples, RATE)!
+    expect(segments.at(-1)!.endSec).toBeCloseTo(speakingDurationSec, 5)
+    const count = (kind: string) => segments.filter((segment) => segment.kind === kind).length
+    expect(count('hesitation')).toBe(midClausePausesSec.length)
+    expect(count('boundary')).toBe(boundaryPausesSec.length)
+  })
+
+  it('is empty without speech', () => {
+    expect(segmentSpeech(silence(2), RATE)).toEqual([])
   })
 })

@@ -3,6 +3,8 @@ import { StressedText } from '../../components/StressedText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { splitSentences } from '../../engine/prosody'
 import type { ReadingPassage } from '../../engine/types'
+import { useReportProgress } from '../session/SessionProgress'
+import { LevelWave } from '../shared/LevelWave'
 import { MicProblem } from '../shared/MicProblem'
 import { useClipPlayer } from '../shared/useClipPlayer'
 import { useRecorder } from '../shared/useRecorder'
@@ -33,6 +35,7 @@ export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProp
   const isBusy = recorder.status === 'starting' || recorder.status === 'processing'
 
   useScrollToTop(index)
+  useReportProgress(sentences.length > 0 ? index / sentences.length : 0)
 
   const stopRecording = async () => {
     stopClips()
@@ -60,6 +63,8 @@ export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProp
   }
 
   const model = { url: passage.audioUrl, startMs: sentence.startMs, endMs: sentence.endMs }
+
+  const canCompare = ownUrl !== null && !isRecording && !isBusy
 
   const record = async () => {
     stopClips()
@@ -89,57 +94,65 @@ export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProp
 
       <StressedText
         markup={sentence.phrases.map((phrase) => phrase.prosodyMarkup).join(' ')}
-        className="my-3 text-2xl leading-relaxed"
+        className="my-1 rounded-2xl border border-line bg-surface p-5 text-2xl leading-relaxed"
       />
+      <LevelWave recorder={recorder} />
 
-      <SecondaryButton disabled={isRecording || isBusy} onClick={() => void play([model])}>
-        להקשיב לדגם
-      </SecondaryButton>
-
-      {isRecording ? (
-        <PrimaryButton onClick={() => void stopRecording()}>לעצור את ההקלטה</PrimaryButton>
-      ) : (
-        <SecondaryButton disabled={isBusy} onClick={() => void record()}>
-          {ownUrl ? 'להקליט שוב' : 'להקליט את עצמי'}
-        </SecondaryButton>
-      )}
-      <label className="touch-target flex items-center gap-3 text-sm">
-        <input
-          type="checkbox"
-          checked={isTogether}
-          disabled={isRecording || isBusy}
-          onChange={(event) => setIsTogether(event.target.checked)}
-          className="size-5 accent-accent"
-        />
-        לדבר יחד עם הדגם (עדיף עם אוזניות)
-      </label>
       <MicProblem problem={recorder.problem} />
       {hasFailed && (
-        <p role="status" className="text-sm text-alert">
+        <p role="status" className="text-sm text-warn">
           ההשמעה לא הצליחה. נסו שוב.
         </p>
       )}
 
-      {ownUrl && !isRecording && !isBusy && (
-        <div role="group" aria-labelledby="compare-heading">
-          <h2 id="compare-heading" className="mb-2 text-sm text-muted">
-            להשוות את הקצב
-          </h2>
-          <div className="grid grid-cols-3 gap-2">
-            <SecondaryButton onClick={() => void play([model])}>הדגם</SecondaryButton>
-            <SecondaryButton onClick={() => void play([ownUrl])}>אני</SecondaryButton>
-            <SecondaryButton onClick={() => void play([model, ownUrl])}>ברצף</SecondaryButton>
-          </div>
+      <div className="mt-auto flex flex-col gap-3">
+        {/* Present from the start, so that nothing moves once there is a recording to compare. */}
+        <div role="group" aria-label="להשוות את הקצב" className="grid grid-cols-3 gap-2">
+          <SecondaryButton disabled={!canCompare} onClick={() => void play([model])}>
+            הדגם
+          </SecondaryButton>
+          <SecondaryButton disabled={!canCompare} onClick={() => ownUrl && void play([ownUrl])}>
+            אני
+          </SecondaryButton>
+          <SecondaryButton
+            disabled={!canCompare}
+            onClick={() => ownUrl && void play([model, ownUrl])}
+          >
+            ברצף
+          </SecondaryButton>
         </div>
-      )}
-
-      <PrimaryButton
-        className="mt-auto"
-        disabled={isRecording || isBusy}
-        onClick={next}
-      >
-        {index + 1 < sentences.length ? 'למשפט הבא' : 'להמשיך'}
-      </PrimaryButton>
+        <label className="touch-target flex items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={isTogether}
+            disabled={isRecording || isBusy}
+            onChange={(event) => setIsTogether(event.target.checked)}
+            className="size-5 accent-(--accent)"
+          />
+          לדבר יחד עם הדגם (עדיף עם אוזניות)
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <SecondaryButton
+            disabled={isRecording || isBusy}
+            onClick={() => void play([model])}
+            className="px-2!"
+          >
+            להקשיב לדגם
+          </SecondaryButton>
+          {isRecording ? (
+            <PrimaryButton className="px-2!" onClick={() => void stopRecording()}>
+              לעצור את ההקלטה
+            </PrimaryButton>
+          ) : (
+            <SecondaryButton className="px-2!" disabled={isBusy} onClick={() => void record()}>
+              {ownUrl ? 'להקליט שוב' : 'להקליט את עצמי'}
+            </SecondaryButton>
+          )}
+        </div>
+        <PrimaryButton disabled={isRecording || isBusy} onClick={next}>
+          {index + 1 < sentences.length ? 'למשפט הבא' : 'להמשיך'}
+        </PrimaryButton>
+      </div>
     </section>
   )
 }

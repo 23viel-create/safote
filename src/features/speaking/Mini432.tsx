@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ReadingPassage } from '../../engine/types'
-import { estimateFluency } from '../../engine/vad'
+import { estimateFluency, segmentSpeech } from '../../engine/vad'
+import { useReportProgress } from '../session/SessionProgress'
 import { useRecorder } from '../shared/useRecorder'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { CalibrationPause } from './CalibrationPause'
@@ -29,11 +30,13 @@ export function Mini432({ passage, onFinish, onSkip }: Mini432Props) {
   const round = ROUNDS[roundIndex]
 
   useScrollToTop(`${roundIndex}-${isCalibrated}`)
+  useReportProgress(roundIndex / (ROUNDS.length + 1))
 
   const addTake = (take: RoundTake) => {
     const { recording } = take
     const fluency = recording && estimateFluency(recording.pcmSamples, recording.sampleRate)
-    setResults((previous) => [...previous, { ...take, fluency }])
+    const segments = recording ? segmentSpeech(recording.pcmSamples, recording.sampleRate) : []
+    setResults((previous) => [...previous, { ...take, fluency, segments }])
   }
 
   if (!round) return <FluencySummary results={results} onDone={onFinish} />

@@ -111,6 +111,41 @@ function countSyllables(envelope: readonly number[], threshold: number): number 
   return count
 }
 
+export interface SpeechSegment {
+  /** A hesitation is a mid-clause pause; a boundary separates clauses or turns. */
+  kind: 'speech' | 'hesitation' | 'boundary'
+  startSec: number
+  endSec: number
+}
+
+/**
+ * Where speech and pauses lie, for display. Uses the same detection as `analyzeSpeech`, and
+ * begins with the first speech sound. Empty when the recording contains no speech.
+ */
+export function segmentSpeech(samples: ArrayLike<number>, sampleRate: number): SpeechSegment[] {
+  const rms = frameRms(samples, sampleRate)
+  const threshold = speechThreshold(rms)
+  const spans = threshold === null ? [] : findSpeechSpans(rms, threshold)
+  const origin = spans[0]?.start ?? 0
+  const toSec = (frame: number) => (frame - origin) / FRAMES_PER_SEC
+  const segments: SpeechSegment[] = []
+  spans.forEach((span, i) => {
+    const previous = spans[i - 1]
+    const pauseSec = previous ? (span.start - previous.end) / FRAMES_PER_SEC : 0
+    const last = segments.at(-1)
+    if (last && pauseSec <= PAUSE_MIN_SEC) {
+      last.endSec = toSec(span.end)
+      return
+    }
+    if (last) {
+      const kind = pauseSec > BOUNDARY_PAUSE_MIN_SEC ? 'boundary' : 'hesitation'
+      segments.push({ kind, startSec: last.endSec, endSec: toSec(span.start) })
+    }
+    segments.push({ kind: 'speech', startSec: toSec(span.start), endSec: toSec(span.end) })
+  })
+  return segments
+}
+
 /** Returns `null` when the recording contains no speech. */
 export function analyzeSpeech(
   samples: ArrayLike<number>,

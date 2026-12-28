@@ -1,5 +1,5 @@
-import { decodeToMono } from './pcm'
-import type { AudioRecorderService, MicrophonePermission } from './types'
+import { decodeToMono, meterLevel } from './pcm'
+import type { AudioRecorderService, MicrophonePermission, RecordingOptions } from './types'
 
 /** Opus where available; Safari records AAC in MP4. */
 const MIME_TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm']
@@ -17,6 +17,31 @@ interface ActiveRecording {
 }
 
 const releaseStream = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop())
+
+const METER_INTERVAL_MS = 50
+
+/** Reports the loudness of a live stream. Returns a function that stops it. */
+function meterStream(stream: MediaStream, onLevel: (level01: number) => void): () => void {
+  try {
+    const context = new AudioContext()
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 1024
+    context.createMediaStreamSource(stream).connect(analyser)
+    if (context.state !== 'running') void context.resume().catch(() => undefined)
+    const samples = new Float32Array(analyser.fftSize)
+    const timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples)
+      onLevel(meterLevel(samples))
+    }, METER_INTERVAL_MS)
+    return () => {
+      clearInterval(timer)
+      void context.close().catch(() => undefined)
+    }
+  } catch {
+    // The meter is a courtesy; recording works without it.
+    return () => undefined
+  }
+}
 
 export function createWebRecorder(): AudioRecorderService {
   let active: ActiveRecording | null = null
@@ -48,7 +73,7 @@ export function createWebRecorder(): AudioRecorderService {
       }
     },
 
-    async start() {
+    async start({ onLevel }: RecordingOptions = {}) {
       abandon()
       const attempt = generation
       const stream = await navigator.mediaDevices.getUserMedia(CONSTRAINTS)
@@ -67,7 +92,12 @@ export function createWebRecorder(): AudioRecorderService {
           )
         })
         recorder.start()
-        active = { recorder, finished, release: () => releaseStream(stream) }
+        const stopMeter = onLevel && meterStream(stream, onLevel)
+        const release = () => {
+          stopMeter?.()
+          releaseStream(stream)
+        }
+        active = { recorder, finished, release }
       } catch (error) {
         releaseStream(stream)
         throw error

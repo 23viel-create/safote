@@ -1,11 +1,14 @@
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
-import type { FluencyEstimate } from '../../engine/vad'
+import type { FluencyEstimate, SpeechSegment } from '../../engine/vad'
 import { useClipPlayer } from '../shared/useClipPlayer'
+import { FluencyTimeline } from './FluencyTimeline'
 import type { RoundTake } from './SpeakingRound'
 
 export interface RoundResult extends RoundTake {
   /** `null` without a recording, or when no speech was found in it. */
   fluency: FluencyEstimate | null
+  /** Empty when `fluency` is `null`. */
+  segments: SpeechSegment[]
 }
 
 /** Below this, one pause more or less changes the per-minute rate too much to show it. */
@@ -39,8 +42,9 @@ export function FluencySummary({
   onDone: () => void
 }) {
   const { play, hasFailed } = useClipPlayer()
-  const firstUrl = results[0]?.recording?.url
-  const lastUrl = results.at(-1)?.recording?.url
+  const [first, last] = [results[0], results.at(-1)]
+  const firstUrl = first?.recording?.url
+  const lastUrl = last?.recording?.url
 
   return (
     <section className="flex flex-1 flex-col gap-6">
@@ -48,6 +52,14 @@ export function FluencySummary({
         <h2 className="text-xl font-bold">שלושת הסבבים זה לצד זה</h2>
         <p className="mt-1 text-muted">אותו סיפור, בכל פעם בפחות זמן.</p>
       </div>
+      {first && last && first.segments.length > 0 && last.segments.length > 0 && (
+        <FluencyTimeline
+          rows={[
+            { label: 'סבב 1', segments: first.segments },
+            { label: `סבב ${results.length}`, segments: last.segments },
+          ]}
+        />
+      )}
       <table className="w-full text-start">
         <thead>
           <tr className="border-b border-line text-sm text-muted">
@@ -85,7 +97,7 @@ export function FluencySummary({
           <SecondaryButton onClick={() => void play([lastUrl])}>להשמיע סבב 3</SecondaryButton>
         </div>
       )}
-      {hasFailed && <p className="text-sm text-alert">ההשמעה לא הצליחה. נסו שוב.</p>}
+      {hasFailed && <p className="text-sm text-warn">ההשמעה לא הצליחה. נסו שוב.</p>}
       <PrimaryButton className="mt-auto" onClick={onDone}>
         להמשיך
       </PrimaryButton>

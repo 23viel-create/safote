@@ -52,3 +52,16 @@ export function encodeWav({ samples, sampleRate }: MonoPcm): Uint8Array<ArrayBuf
   )
   return bytes
 }
+
+/** Quietest and loudest levels worth telling apart on a meter, in decibels. */
+const METER_MIN_DB = -55
+const METER_MAX_DB = -12
+
+/** Loudness of a block of samples as 0..1, spaced the way it is heard. */
+export function meterLevel(samples: ArrayLike<number>): number {
+  let sum = 0
+  for (let i = 0; i < samples.length; i++) sum += samples[i]! ** 2
+  const decibels = 10 * Math.log10(sum / samples.length)
+  if (!(decibels > METER_MIN_DB)) return 0
+  return Math.min(1, (decibels - METER_MIN_DB) / (METER_MAX_DB - METER_MIN_DB))
+}

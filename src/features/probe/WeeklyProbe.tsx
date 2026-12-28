@@ -37,9 +37,10 @@ export function WeeklyProbe({ onClose }: { onClose: () => void }) {
   return (
     <>
       <ScreenHeader
-        title={saved ? 'בדיקה שבועית' : `בדיקה שבועית · שלב ${step} מתוך 3`}
+        title={saved ? 'בדיקה שבועית' : `בדיקה שבועית · ${step} מתוך 3`}
         closeLabel="יציאה"
         onClose={saved ? undefined : onClose}
+        progress={saved ? 1 : (step - 1) / 3}
       />
       <main className="flex flex-1 flex-col pb-5">
         {saved ? (

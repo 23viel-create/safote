@@ -1,9 +1,18 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import type { ThemePreference } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
+import { usePreferences } from './PreferencesContext'
+
+const THEMES: { id: ThemePreference; label: string }[] = [
+  { id: 'system', label: 'לפי המכשיר' },
+  { id: 'light', label: 'בהיר' },
+  { id: 'dark', label: 'כהה' },
+]
 
 export function SettingsDrawer({ onClose }: { onClose: () => void }) {
   const { ai, setAiKey } = useLearner()
+  const { theme, isSoundOn, setTheme, setSoundOn } = usePreferences()
   const [draft, setDraft] = useState('')
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -24,7 +33,7 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
       aria-labelledby="settings-heading"
       // Escape and the system's own close gestures arrive here.
       onClose={onClose}
-      className="mx-auto mt-auto mb-0 w-full max-w-md rounded-t-2xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-ink/40"
+      className="mx-auto mt-auto mb-0 w-full max-w-md rounded-t-2xl bg-elevated p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-black/50"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="settings-heading" className="text-xl font-bold">
@@ -34,7 +43,39 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
           סגירה
         </button>
       </div>
-      <h3 className="mt-4 font-semibold">תוספות AI (לא חובה)</h3>
+      <fieldset className="mt-3">
+        <legend className="font-semibold">מראה</legend>
+        <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-tint p-1">
+          {THEMES.map(({ id, label }) => (
+            <label
+              key={id}
+              className="touch-target grid cursor-pointer place-items-center rounded-lg text-sm transition-colors duration-140 has-checked:bg-elevated has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            >
+              <input
+                type="radio"
+                name="theme"
+                checked={theme === id}
+                onChange={() => setTheme(id)}
+                className="sr-only"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="touch-target mt-3 flex cursor-pointer items-center justify-between gap-3">
+        <span>
+          <span className="block font-semibold">צלילי ממשק</span>
+          <span className="block text-sm text-muted">לא משפיע על ההקלטות של התרגול</span>
+        </span>
+        <input
+          type="checkbox"
+          checked={isSoundOn}
+          onChange={(event) => setSoundOn(event.target.checked)}
+          className="size-6 shrink-0 accent-(--accent)"
+        />
+      </label>
+      <h3 className="mt-5 border-t border-line pt-5 font-semibold">תוספות AI (לא חובה)</h3>
       <p className="mt-1 text-sm text-muted">
         הכול עובד גם בלי זה. עם מפתח <bdi lang="en">Gemini</bdi> אישי, אפשר לקבל עד
         שני תיקונים על סבב 1 בדיבור, וליצור קטעי קריאה בנושא שלכם. לשם כך ההקלטה והנושא נשלחים
@@ -59,7 +100,7 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
               autoCorrect="off"
               autoCapitalize="off"
               spellCheck={false}
-              className="mt-1 w-full rounded-xl border-2 border-line bg-surface px-4 py-3 focus:border-accent focus:outline-none"
+              className="mt-1 w-full rounded-xl border-2 border-edge bg-elevated px-4 py-3 focus:border-accent focus:outline-none"
             />
           </label>
           <PrimaryButton type="submit" disabled={draft.trim() === ''}>

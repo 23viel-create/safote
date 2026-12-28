@@ -43,6 +43,10 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 
 ## Conventions
 
+- Colors come only from the tokens in `src/index.css` (`bg-canvas`, `text-muted`, …), never from literals, so both themes stay complete. Text needs 4.5:1 contrast in both.
+- Controls must not move between trials: reserve space for feedback, swap states in place, and animate only opacity or the element itself. Transitions take 120–160 ms.
+- Interface sounds and vibration go through `feedbackService`. Buttons get the tap automatically; answer buttons (`ChoiceButton`) respond with the result, and in checks only with a neutral tap. Nothing sounds while the microphone is open.
+- Response times are taken when an answer is pressed or a swipe commits, before any sound, state change or animation.
 - Training clips come from the active `SeedPack` (`src/languages/<pairId>/seed/`), never from runtime TTS.
 - `prosodyMarkup` puts asterisks around each stressed SYLLABLE (`de*ci*ded`) and renders only through `<StressedText>`.
 - Probe passages and probe words (`seedProbes.ts`) are for measuring only and must never appear in practice. Reading speed counts only on an unseen passage with comprehension passed (`countsForReading`); a metric that was not measured is `null`, never 0.

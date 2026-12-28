@@ -153,3 +153,19 @@ Dialogues are static `DialogueNode` graphs. The learner sees a goal cue in L1 an
 `generateVerifiedPassage` asks for a draft, runs the lexical coverage verifier, and requests at most two repairs, naming only the problem (the unknown words, or the length). It returns either verified text or a failure reason without the text. The known vocabulary is the seed baseline plus the learner's introduced units.
 
 Verified passages are stored under `<pairId>:customPassages` in `settings`. They have no audio, glosses or questions, so they are read silently with the pacer, and give neither a reading speed nor FIRe credit.
+
+## Look and feel
+
+**Themes.** `src/index.css` defines the color tokens for Warm Paper (light) and Calm Charcoal (dark), selected by `data-theme` on `<html>`. The preference (`system`, `light` or `dark`) is stored in `settings`. IndexedDB cannot be read before the first paint, so `platform/theme.ts` keeps a copy in `localStorage` for a small inline script in `index.html`; a unit test keeps the colors and key of the two in step.
+
+**Type.** The interface uses the system's Hebrew font. English passages use Literata, bundled as one 60 KB file and precached.
+
+**Feedback.** `platform/feedback.ts` synthesizes three quiet sounds with Web Audio (tap, right, miss) and adds a 10 ms vibration where supported. The mute setting affects sounds only, never lesson audio. `useRecorder` pauses all feedback while the microphone is open. A single click handler at the root gives every button its tap.
+
+**Answering.** `ChoiceButton` fires on press, not release. In the semantic drill the word card can also be swiped: the answer counts when the drag commits (56 px, or a 24 px flick), and the 120 ms exit runs afterwards. Probes accept buttons only, so that week-to-week times come from one input method. After a right answer the semantic drill moves on by itself after 1.1 s; a miss waits.
+
+**Spelling.** The letter tiles are the display of one real, transparent input lying over them, which keeps all keyboard-helper attributes in one place.
+
+**Live level.** `AudioRecorderService.start({ onLevel })` reports loudness about 20 times a second from an `AnalyserNode`. It is for display only; analysis always uses the finished recording.
+
+**Fluency timeline.** `segmentSpeech` in `vad.ts` returns the speech and pause segments behind `analyzeSpeech`, using the same detection. Rounds share one time scale, so equal pauses look equal.

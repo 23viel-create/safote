@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PrimaryButton } from '../../components/buttons'
 import { IntroCard } from '../intro/IntroCard'
 import { useLearner } from '../learner/LearnerContext'
+import { useReportProgress } from '../session/SessionProgress'
 import { HvptDrill } from './HvptDrill'
 import { OrthographicDrill } from './OrthographicDrill'
 import { SemanticFlash } from './SemanticFlash'
@@ -19,6 +20,8 @@ export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
   const [index, setIndex] = useState(0)
   const step = steps[index]
 
+  useReportProgress(steps.length > 0 ? index / steps.length : 0)
+
   if (!step) {
     return (
       <section className="flex flex-1 flex-col justify-center gap-6 text-center">
@@ -32,16 +35,11 @@ export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
   const unit = step.kind === 'hvpt' ? undefined : units.find(({ id }) => id === step.unitId)
 
   return (
-    <>
-      <p className="mb-4 text-sm text-muted">
-        {index + 1} מתוך {steps.length}
-      </p>
-      {step.kind === 'hvpt' && <HvptDrill key={index} trial={step.trial} onDone={next} />}
-      {step.kind === 'intro' && unit && <IntroCard key={index} unit={unit} onDone={next} />}
-      {step.kind === 'orthographic' && unit && (
-        <OrthographicDrill key={index} unit={unit} onDone={next} />
-      )}
-      {step.kind === 'semantic' && unit && <SemanticFlash key={index} unit={unit} onDone={next} />}
-    </>
+    <div key={index} className="animate-enter flex flex-1 flex-col">
+      {step.kind === 'hvpt' && <HvptDrill trial={step.trial} onDone={next} />}
+      {step.kind === 'intro' && unit && <IntroCard unit={unit} onDone={next} />}
+      {step.kind === 'orthographic' && unit && <OrthographicDrill unit={unit} onDone={next} />}
+      {step.kind === 'semantic' && unit && <SemanticFlash unit={unit} onDone={next} />}
+    </div>
   )
 }

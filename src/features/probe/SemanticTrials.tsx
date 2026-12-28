@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { TargetText } from '../../components/TargetText'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import { type SemanticTrial, needsMoreTrials } from '../../engine/probe'
 import type { SemanticProbeItem } from '../../languages'
+import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import { useWordFlash } from '../shared/useWordFlash'
+import { WordStage } from '../warmup/WordStage'
 import { orderProbeItems } from './orderProbeItems'
 
 /** Extra time to read the two labels when they change. */
@@ -76,26 +77,22 @@ function Trial({
 
   return (
     <>
-      <div className="flex min-h-32 flex-col items-center justify-center text-center">
-        {phase === 'flash' ? (
-          <TargetText as="p" className="text-4xl font-bold">
-            {item.text}
-          </TargetText>
-        ) : (
-          <span aria-hidden="true" className="h-0.5 w-12 rounded bg-line" />
-        )}
+      <div className="flex flex-1 flex-col justify-center">
+        <WordStage word={item.text} isVisible={phase === 'flash'} />
       </div>
       <p className="min-h-6 text-center text-muted">
         {hasNewLabels && phase === 'ready' && 'אפשרויות חדשות:'}
       </p>
-      <div className="mt-auto grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         {item.categories.map((category, i) => (
           <ChoiceButton
             key={category}
             disabled={phase === 'ready'}
-            onClick={() =>
+            onChoose={() => {
               onAnswer({ isCorrect: i === item.answer, rtMs: performance.now() - shownAtRef.current })
-            }
+              // The same tap for every answer: a check gives no hint of what was right.
+              feedbackService.tap()
+            }}
           >
             {category}
           </ChoiceButton>

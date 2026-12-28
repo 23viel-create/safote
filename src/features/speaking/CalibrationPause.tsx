@@ -65,7 +65,7 @@ export function CalibrationPause({ passage, recording, onContinue }: Calibration
           להשמיע את סבב 1
         </SecondaryButton>
       )}
-      {hasFailed && <p className="text-sm text-alert">ההשמעה לא הצליחה. נסו שוב.</p>}
+      {hasFailed && <p className="text-sm text-warn">ההשמעה לא הצליחה. נסו שוב.</p>}
 
       <p role="status" className="text-sm text-muted">
         {feedback === 'loading' && 'המשוב בדרך. בינתיים, הנה מה שכדאי לבדוק:'}

@@ -3,6 +3,7 @@ import { useActivePack } from '../../components/ActivePackContext'
 import type { NorthStarPoint, NorthStarTrend } from '../../engine/probeSchedule'
 import type { MetricView } from './metrics'
 
+const CARD = 'rounded-2xl border border-line bg-surface p-4'
 const WIDTH = 340
 const HEIGHT = 132
 const PLOT = { left: 38, right: 326, top: 12, bottom: 108 }
@@ -50,7 +51,7 @@ export function TrendChart({ trend, view }: TrendChartProps) {
   const latest = counted.at(-1) ?? measured.at(-1)
   if (!latest) {
     return (
-      <div>
+      <div className={CARD}>
         {heading}
         <p className="mt-2 text-sm text-muted">עוד אין מדידה.</p>
       </div>
@@ -88,10 +89,10 @@ export function TrendChart({ trend, view }: TrendChartProps) {
   }
 
   return (
-    <figure aria-labelledby={titleId}>
+    <figure aria-labelledby={titleId} className={CARD}>
       {heading}
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
-        <span className="text-2xl font-semibold text-ink">{format(shown.value)}</span>
+        <span className="text-3xl font-semibold text-ink tabular-nums">{format(shown.value)}</span>
         <span>{formatDate(shown.dateIso)}</span>
         {!shown.isCounted && <span>לא נספר</span>}
         {delta !== null && (
@@ -135,15 +136,27 @@ export function TrendChart({ trend, view }: TrendChartProps) {
           </g>
         ))}
         {target !== undefined && (
-          <line
-            x1={PLOT.left}
-            x2={PLOT.right}
-            y1={y(target)}
-            y2={y(target)}
-            className="stroke-muted"
-            strokeWidth={1.5}
-            strokeDasharray="5 4"
-          />
+          <>
+            <line
+              x1={PLOT.left}
+              x2={PLOT.right}
+              y1={y(target)}
+              y2={y(target)}
+              className="stroke-muted"
+              strokeWidth={1.5}
+              strokeDasharray="5 4"
+            />
+            {/* The outline keeps the label readable where the trend crosses it. */}
+            <text
+              x={PLOT.left + 4}
+              y={y(target) - 5}
+              className="fill-ink stroke-surface"
+              strokeWidth={4}
+              paintOrder="stroke"
+            >
+              ≤ {format(target)}
+            </text>
+          </>
         )}
         {weekSpan > 0 && (
           <line
@@ -195,7 +208,7 @@ export function TrendChart({ trend, view }: TrendChartProps) {
       </svg>
       {target !== undefined && (
         <figcaption className="text-sm text-muted">
-          הקו המקווקו: יעד של עד {format(target)}
+          הקו המקווקו הוא היעד: עד {format(target)}
         </figcaption>
       )}
     </figure>

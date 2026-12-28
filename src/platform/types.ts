@@ -81,12 +81,17 @@ export interface AudioRecording {
 
 export type MicrophonePermission = 'granted' | 'denied' | 'unavailable'
 
+export interface RecordingOptions {
+  /** Called about 20 times a second while recording, with the current loudness as 0..1. */
+  onLevel?: (level01: number) => void
+}
+
 export interface AudioRecorderService {
   isAvailable(): boolean
   /** Asks the user if needed. The microphone is released again right away. */
   requestPermission(): Promise<MicrophonePermission>
   /** Resolves once recording has begun. Rejects if disposed or stopped meanwhile. */
-  start(): Promise<void>
+  start(options?: RecordingOptions): Promise<void>
   /** Ends the recording and releases the microphone. */
   stop(): Promise<AudioRecording>
   /** Releases the microphone and every recording made so far. */
@@ -152,4 +157,30 @@ export interface NavigationService {
   back(): void
   /** Fires after Back or Forward. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void
+}
+
+export type ThemePreference = 'system' | 'light' | 'dark'
+export type ResolvedTheme = 'light' | 'dark'
+
+export interface ThemeService {
+  /** Available synchronously, before storage has been opened. */
+  current(): ThemePreference
+  /** Shows the theme and returns the one that a `system` preference resolved to. */
+  apply(preference: ThemePreference): ResolvedTheme
+  /** Fires when the system switches between light and dark. Returns an unsubscribe function. */
+  subscribeToSystem(listener: () => void): () => void
+}
+
+/** Quiet interface sounds and a light vibration, where the device supports them. */
+export interface FeedbackService {
+  /** A key or button was pressed. */
+  tap(): void
+  /** An answer was right. */
+  success(): void
+  /** An answer was wrong. */
+  miss(): void
+  /** Affects sounds only, not vibration or lesson audio. */
+  setSoundEnabled(isEnabled: boolean): void
+  /** Silences everything, so that the microphone does not pick it up. */
+  setPaused(isPaused: boolean): void
 }

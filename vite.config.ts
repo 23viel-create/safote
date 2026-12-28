@@ -13,7 +13,7 @@ export default defineConfig({
       injectRegister: 'script-defer',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       // Training audio is part of the offline app, not an optional download.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,mp3,wav}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3,wav}'] },
       manifest: {
         name: 'Safote',
         short_name: 'Safote',
@@ -24,8 +24,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#fafcfc',
-        theme_color: '#fafcfc',
+        background_color: '#f3eee4',
+        theme_color: '#f3eee4',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

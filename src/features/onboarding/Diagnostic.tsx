@@ -66,9 +66,19 @@ export function Diagnostic({ exitLabel, onExit, onDone }: DiagnosticProps) {
   return (
     <>
       <ScreenHeader
-        title={baseline ? 'נקודת פתיחה' : `נקודת פתיחה · שלב ${step} מתוך 3`}
-        closeLabel={exitLabel}
-        onClose={baseline ? undefined : onExit}
+        title={baseline ? 'נקודת פתיחה' : `פתיחה · ${step} מתוך 3`}
+        progress={baseline ? 1 : (step - 1) / 3}
+        action={
+          !baseline && (
+            <button
+              type="button"
+              onClick={onExit}
+              className="touch-target focus-ring px-3 text-sm text-accent"
+            >
+              {exitLabel}
+            </button>
+          )
+        }
       />
       <main className="flex flex-1 flex-col pb-5">
         {baseline ? (

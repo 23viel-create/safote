@@ -1,15 +1,23 @@
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
 import type { ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
+import { prefersReducedMotion } from '../shared/reducedMotion'
 
 export type PassNumber = 1 | 2 | 3
 
 /** Phrase boundaries fade from pass to pass, as chunking moves from the page to the reader. */
 const PHRASE_BORDER: Record<PassNumber, string> = {
-  1: 'border-muted/50',
-  2: 'border-line/60',
+  1: 'border-edge/60',
+  2: 'border-line/70',
   3: 'border-transparent',
 }
 
@@ -28,30 +36,37 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
   const containerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
   const phraseRefs = useRef<(HTMLSpanElement | null)[]>([])
-  const [selected, setSelected] = useState<{ index: number; top: number } | null>(null)
+  const [selected, setSelected] = useState<{ index: number; top: number; above: number } | null>(null)
   const isPopoverOpen = selected !== null
 
   useEffect(() => {
     // Someone reading an explanation should not have the page move under them.
     if (activeIndex < 0 || isPopoverOpen) return
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
     phraseRefs.current[activeIndex]?.scrollIntoView({
       block: 'nearest',
-      behavior: reducedMotion ? 'auto' : 'smooth',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     })
   }, [activeIndex, isPopoverOpen])
 
-  // Brings a popover that opened behind the bottom controls into view, and no further.
-  useEffect(() => {
-    if (selected) popoverRef.current?.scrollIntoView({ block: 'nearest' })
+  // Opens above the phrase where the text ends, since the page cannot scroll any further there.
+  // Otherwise it opens below, and is scrolled clear of the bottom controls if needed.
+  useLayoutEffect(() => {
+    const popover = popoverRef.current
+    if (!selected || !popover) return
+    const { offsetHeight } = popover
+    const doesFitBelow = selected.top + offsetHeight <= (containerRef.current?.offsetHeight ?? 0)
+    const top = doesFitBelow ? selected.top : selected.above - offsetHeight
+    popover.style.top = `${top}px`
+    popover.scrollIntoView({ block: 'nearest' })
   }, [selected])
 
   const toggle = (index: number) => {
     const phrase = phraseRefs.current[index]
     const container = containerRef.current
     if (!phrase || !container || selected?.index === index) return setSelected(null)
-    const top = phrase.getBoundingClientRect().bottom - container.getBoundingClientRect().top + 6
-    setSelected({ index, top })
+    const { top, bottom } = phrase.getBoundingClientRect()
+    const origin = container.getBoundingClientRect().top
+    setSelected({ index, top: bottom - origin + 6, above: top - origin - 6 })
   }
 
   const handleKey = (event: KeyboardEvent, index: number) => {
@@ -65,12 +80,13 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
 
   return (
     <div ref={containerRef} className="relative">
-      <TargetText as="p" className="text-xl leading-[2.1]">
+      <TargetText as="p" className="font-reading text-[1.3125rem] leading-[1.75] [word-spacing:0.06em]">
         {passage.phrases.map((phrase, i) => {
           const isActive = i === activeIndex
           // Generated passages have no explanations, so there is nothing to open.
           const isExplained = phrase.glossL1 !== ''
           const isPaced = isActive && pacerDurationMs !== undefined
+          const isJustPaced = pacerDurationMs !== undefined && i === activeIndex - 1
           return [
             <span
               key={i}
@@ -87,8 +103,14 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               style={
                 isPaced ? ({ '--pacer-duration': `${pacerDurationMs}ms` } as CSSProperties) : undefined
               }
-              className={`${isExplained ? 'cursor-pointer' : ''} scroll-mt-24 scroll-mb-56 rounded-sm border-b py-0.5 focus-visible:outline-2 focus-visible:outline-accent ${PHRASE_BORDER[pass]} ${
-                isPaced ? 'reading-pacer' : isActive ? 'bg-highlight' : ''
+              className={`${isExplained ? 'cursor-pointer' : ''} scroll-mt-24 scroll-mb-56 rounded-sm border-b pb-0.5 transition-colors duration-160 focus-visible:outline-2 focus-visible:outline-accent ${PHRASE_BORDER[pass]} ${
+                isPaced
+                  ? 'reading-pacer'
+                  : isJustPaced
+                    ? 'reading-pacer-trail'
+                    : isActive
+                      ? 'bg-highlight'
+                      : ''
               }`}
             >
               {phrase.text}
@@ -103,8 +125,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
           ref={popoverRef}
           role="dialog"
           aria-label="פירוש"
-          style={{ top: selected.top }}
-          className="absolute inset-x-0 z-10 scroll-mb-28 rounded-xl border border-line bg-surface p-4 shadow-lg"
+          className="animate-enter absolute inset-x-0 z-10 scroll-mt-4 scroll-mb-48 rounded-2xl border border-line bg-elevated p-4 shadow-lg shadow-black/15"
         >
           <div className="flex items-start justify-between gap-3">
             <p className="font-semibold">{selectedPhrase.glossL1}</p>

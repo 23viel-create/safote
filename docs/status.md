@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 4 complete. **Next:** UX/UI and game-feel pass, then Milestone 5.
+**Current:** UX/UI Craft & Tactile Feel Pass complete. **Next:** test the web MVP on real phones, then Milestone 5.
 
 ## Milestones
 
@@ -11,7 +11,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 2** — Static `he-en` seed pack + Errorless Intro + Warmup & Phrase-Cued Reading Studio (including Receptive-Only mode)
 - [x] **Milestone 3** — Micro-Shadowing + Mini-4/3/2 (mic recording + local >0.25s pause VAD + optional delayed AI feedback capped at 2 errors)
 - [x] **Milestone 4** — Onboarding diagnostic, Weekly Unseen Transfer Probe, North Star dashboard, adaptive HVPT, Generate → Verify → Repair pipeline
-- [ ] **UX/UI and game-feel pass** — visual and motion overhaul, then an end-to-end test of the web MVP on real phones
+- [x] **UX/UI Craft & Tactile Feel Pass** — light and dark themes, synthesized feedback, letter tiles, swipe, A/B replay, live level, fluency timeline, dashboard cards
+- [ ] **Real-phone test of the web MVP**
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
 - [ ] **Milestone 5** — Capacitor wrap & native plugins
 
@@ -42,7 +43,13 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - `WeeklyTransferProbe` changed shape: metrics can be `null`, and `passageId` and `isPassageUnseen` are new. No probes existed before, so there is no migration.
 - The diagnostic's semantic words are the probe pool, not the seed lexicon, so that week 0 is comparable with later weeks. Only its 8 spelling items set starting statuses.
 
+## UX pass notes
+
+- Checked in headless Chromium only. Still to be judged on real phones: loudness and character of the sounds, vibration, the keyboard staying open between spelling words on iOS, and the live level on iOS.
+- Semantic response times are now taken on press instead of release, so they are slightly shorter than any recorded before this pass.
+
 ## Open items
+
 
 - **More probe passages needed.** With three passages, the fourth weekly probe reuses a text first seen 21 days earlier. It counts as unseen by our rule, but fresh texts would be better evidence.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.

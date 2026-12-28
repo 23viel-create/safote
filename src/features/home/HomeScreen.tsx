@@ -1,8 +1,10 @@
 import { useActivePack } from '../../components/ActivePackContext'
-import { PrimaryButton } from '../../components/buttons'
+import { IconButton, PrimaryButton } from '../../components/buttons'
+import { Icon } from '../../components/icons'
 import { getProbeStatus } from '../../engine/probeSchedule'
 import { useLearner } from '../learner/LearnerContext'
 import type { Launch } from '../session/SessionScreen'
+import { SoundToggle, ThemeToggle } from '../settings/toggles'
 import { CapabilityOdometer } from './CapabilityOdometer'
 
 // Ranges use a hyphen: an en dash would display reversed (2–1) in RTL text.
@@ -59,29 +61,38 @@ export function HomeScreen({
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3 py-5">
-        <h1 className="text-xl font-bold">
-          שפות — <bdi lang="en">Safote</bdi>
-        </h1>
-        <span className="rounded-full bg-tint px-3 py-1 text-sm text-accent">
-          {pack.displayNameL1}
-        </span>
+      <header className="flex min-h-16 items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-lg leading-tight font-bold">
+            שפות — <bdi lang="en">Safote</bdi>
+          </h1>
+          <p className="text-sm text-muted">{pack.displayNameL1}</p>
+        </div>
+        <div className="-me-3 flex shrink-0">
+          <SoundToggle />
+          <ThemeToggle />
+          <IconButton aria-label="הגדרות" onClick={onOpenSettings}>
+            <Icon name="settings" />
+          </IconButton>
+        </div>
       </header>
 
-      <main className="flex flex-1 flex-col gap-7 pb-6">
-        <div>
-          <CapabilityOdometer />
-          <button
-            type="button"
-            onClick={onOpenDashboard}
-            className="touch-target mt-1 -mb-3 text-sm text-accent"
-          >
-            ההתקדמות שלי
-          </button>
-        </div>
+      <main className="flex flex-1 flex-col gap-6 pt-3 pb-4">
+        <button
+          type="button"
+          aria-labelledby="dashboard-label"
+          onClick={onOpenDashboard}
+          className="pressable focus-ring -mx-2 rounded-xl px-2 py-2 text-start active:bg-tint"
+        >
+          <span className="mb-3 flex items-baseline justify-between gap-3 font-semibold">
+            <span id="dashboard-label">ההתקדמות שלי</span>
+            <span className="text-sm font-normal text-accent">לפרטים</span>
+          </span>
+          <CapabilityOdometer isCompact />
+        </button>
 
         {isDue && (
-          <section className="rounded-2xl bg-tint p-5">
+          <section className="rounded-2xl bg-tint p-4">
             <h2 className="font-semibold">
               {kind === 'baseline' ? 'בדיקת פתיחה, מתי שנוח' : 'אפשר לבדוק מה השתנה'}
             </h2>
@@ -96,8 +107,8 @@ export function HomeScreen({
           </section>
         )}
 
-        <section aria-labelledby="sessions-heading">
-          <h2 id="sessions-heading" className="mb-3 font-semibold">
+        <section aria-labelledby="sessions-heading" className="mt-auto">
+          <h2 id="sessions-heading" className="mb-3 text-xl font-bold">
             כמה כוח יש היום?
           </h2>
           <div className="flex flex-col gap-3">
@@ -106,7 +117,7 @@ export function HomeScreen({
                 key={launch.mode}
                 type="button"
                 onClick={() => onLaunch(launch)}
-                className="rounded-2xl border border-line px-5 py-4 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:bg-tint"
+                className="pressable focus-ring min-h-22 rounded-2xl border border-line bg-surface px-5 py-4 text-start active:bg-tint"
               >
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="text-lg font-semibold">{title}</span>
@@ -159,17 +170,12 @@ export function HomeScreen({
 
       <footer className="border-t border-line py-4 text-sm text-muted">
         {hasSaveError && (
-          <p role="alert" className="text-alert">
+          <p role="alert" className="text-warn">
             חלק מההתקדמות לא נשמר. בדקו שיש מקום פנוי במכשיר.
           </p>
         )}
         {seed.audioSource === 'placeholder' && <p>ההקלטות זמניות: צלילים במקום דיבור.</p>}
-        <div className="flex items-center justify-between gap-3">
-          <p>{ai ? 'תוספות AI פעילות, עם מפתח אישי' : 'מצב אופליין פעיל (ללא מפתח AI)'}</p>
-          <button type="button" onClick={onOpenSettings} className="touch-target text-accent">
-            הגדרות
-          </button>
-        </div>
+        <p>{ai ? 'תוספות AI פעילות, עם מפתח אישי' : 'מצב אופליין פעיל (ללא מפתח AI)'}</p>
       </footer>
     </>
   )

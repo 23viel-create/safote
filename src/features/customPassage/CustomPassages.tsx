@@ -101,7 +101,7 @@ export function CustomPassages({ onClose }: { onClose: () => void }) {
                 maxLength={100}
                 disabled={isWorking}
                 onChange={(event) => setTopic(event.target.value)}
-                className="mt-2 w-full rounded-xl border-2 border-line bg-surface px-4 py-3 focus:border-accent focus:outline-none"
+                className="mt-2 w-full rounded-xl border-2 border-edge bg-elevated px-4 py-3 focus:border-accent focus:outline-none"
               />
             </label>
             <PrimaryButton type="submit" disabled={isWorking || topic.trim() === ''}>

@@ -38,7 +38,7 @@ export function QuestionForm({ questions, onSubmit, onSkip }: QuestionFormProps)
               autoCorrect="off"
               autoCapitalize="off"
               spellCheck={false}
-              className="w-full rounded-xl border-2 border-line bg-surface px-4 py-3 focus:border-accent focus:outline-none"
+              className="w-full rounded-xl border-2 border-edge bg-elevated px-4 py-3 focus:border-accent focus:outline-none"
             />
           </TargetText>
         </label>

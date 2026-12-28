@@ -6,7 +6,9 @@ import { LearnerProvider, useLearner } from './features/learner/LearnerContext'
 import { Diagnostic } from './features/onboarding/Diagnostic'
 import { WeeklyProbe } from './features/probe/WeeklyProbe'
 import { type Launch, SessionScreen } from './features/session/SessionScreen'
+import { PreferencesProvider } from './features/settings/PreferencesContext'
 import { SettingsDrawer } from './features/settings/SettingsDrawer'
+import { useTapFeedback } from './features/shared/useTapFeedback'
 import { navigationService } from './platform'
 
 /** Everything above Home. Each one is a history entry, so Back leads down to Home. */
@@ -25,18 +27,24 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  const giveTapFeedback = useTapFeedback()
   return (
-    <div className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh max-w-md flex-col bg-surface">
-      <LearnerProvider
-        loading={<Notice>טוען…</Notice>}
-        failure={
-          <Notice>
-            האחסון במכשיר אינו זמין, ולכן אי אפשר לשמור התקדמות. נסו לצאת ממצב גלישה פרטית.
-          </Notice>
-        }
-      >
-        <Screens />
-      </LearnerProvider>
+    <div
+      onClick={giveTapFeedback}
+      className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh max-w-md flex-col"
+    >
+      <PreferencesProvider>
+        <LearnerProvider
+          loading={<Notice>טוען…</Notice>}
+          failure={
+            <Notice>
+              האחסון במכשיר אינו זמין, ולכן אי אפשר לשמור התקדמות. נסו לצאת ממצב גלישה פרטית.
+            </Notice>
+          }
+        >
+          <Screens />
+        </LearnerProvider>
+      </PreferencesProvider>
     </div>
   )
 }
