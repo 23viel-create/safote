@@ -5,22 +5,25 @@ import type { SessionMode } from './engine/types'
 import { type StorageHealth, useStorageHealth } from './features/shell/useStorageHealth'
 import { aiService } from './platform'
 
+// Ranges use a hyphen: an en dash would display reversed (2–1) in RTL text.
 const MODES: { mode: SessionMode; title: string; detail: string }[] = [
   { mode: 'full', title: 'מסלול מלא', detail: '15 דק׳' },
-  { mode: 'receptive_only', title: 'יום רגוע', detail: 'קריאה והאזנה בלבד' },
+  { mode: 'receptive_only', title: 'יום רגוע', detail: 'קריאה והאזנה, 5-7 דק׳' },
+  { mode: 'micro', title: 'רק רגע', detail: '1-2 דק׳' },
 ]
 
 const BLOCKS: Record<SessionMode, { title: string; detail: string }[]> = {
   full: [
     { title: 'חימום', detail: 'שליפה פעילה · 3 דק׳' },
-    { title: 'קריאה בצירופים', detail: 'טקסט מלא בליווי שמע · 5 דק׳' },
-    { title: 'חזרה בקול', detail: 'משפטים קצרים בעקבות הקלטה · 3 דק׳' },
-    { title: 'דיבור בסבבים', detail: 'אותו סיפור, בכל פעם בפחות זמן · 4 דק׳' },
+    { title: 'קריאה חוזרת', detail: 'טקסט מלא בצירופים, בליווי שמע · 7 דק׳' },
+    { title: 'חזרה בקול', detail: 'משפטים קצרים בעקבות הקלטה · 2 דק׳' },
+    { title: 'דיבור בסבבים', detail: 'אותו סיפור, בכל פעם בפחות זמן · 3 דק׳' },
   ],
   receptive_only: [
     { title: 'קריאה בצירופים', detail: 'טקסט מלא בליווי שמע' },
     { title: 'האזנה חוזרת', detail: 'אותו קטע, בלי משימות' },
   ],
+  micro: [{ title: 'תרגול בזק', detail: 'כמה מילים או הבחנה בין צלילים' }],
 }
 
 const HEALTH: Record<StorageHealth, { text: string; dot: string }> = {
@@ -48,11 +51,11 @@ export default function App() {
       <main className="flex flex-1 flex-col gap-8 pb-8">
         <fieldset>
           <legend className="mb-3 font-semibold">איך היום?</legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {MODES.map((option) => (
               <label
                 key={option.mode}
-                className="touch-target flex cursor-pointer flex-col justify-center rounded-xl border border-line px-4 py-3 has-checked:border-accent has-checked:bg-tint has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+                className="touch-target flex cursor-pointer flex-col rounded-xl border border-line px-3 py-3 has-checked:border-accent has-checked:bg-tint has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
               >
                 <input
                   type="radio"

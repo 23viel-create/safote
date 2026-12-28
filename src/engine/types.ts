@@ -1,8 +1,8 @@
 /**
  * Language-agnostic domain types.
  *
- * Unit conventions: `*Pct` is 0–100, `*Ms` is milliseconds, `*Iso` is an ISO 8601
- * string. `LanguagePack.thresholds` ratios are 0–1.
+ * Unit conventions: every ratio is 0..1 (converted to % only for display), `*Ms` is
+ * milliseconds, `*Iso` is an ISO 8601 string.
  */
 
 export type TextDirection = 'ltr' | 'rtl'
@@ -13,14 +13,18 @@ export type ReadingSpeedUnit = 'wpm' | 'cpm'
 /** `automated` may only be reached through active tasks, never passive reading. */
 export type MasteryStage = 'target_i_plus_1' | 'declarative' | 'automated'
 
-/** `full` = active + receptive loop; `receptive_only` = low-energy reading and listening. */
-export type SessionMode = 'full' | 'receptive_only'
+/**
+ * Energy-matched session modes: `micro` = 1–2 min of quick retrieval,
+ * `receptive_only` = 5–7 min of low-friction reading with audio,
+ * `full` = 12–15 min complete loop.
+ */
+export type SessionMode = 'micro' | 'receptive_only' | 'full'
 
 export interface CognitiveThresholds {
   /** Known-token coverage band for fluency reading (0–1). */
   readonly fluencyCoverageMin: number
   readonly fluencyCoverageMax: number
-  /** Known-token coverage band for i+1 reading (0–1). */
+  /** Known-token coverage band for i+1 reading (0–1). The maximum is exclusive. */
   readonly iPlusOneCoverageMin: number
   readonly iPlusOneCoverageMax: number
   /** Requirements for the `automated` stage. */
@@ -44,8 +48,25 @@ export interface LanguagePack {
   /** Known L1→L2 transfer traps; values for `LexicalUnit.transferTrapTag`. */
   readonly trapTags: readonly string[]
   readonly thresholds: CognitiveThresholds
-  /** Splits L2 text into normalized lexical tokens, without punctuation. */
+  /** Splits L2 text into tokens in reading order, preserving case. */
   tokenize(text: string): string[]
+  /** Maps a token to its normalized dictionary form; must be deterministic. */
+  lemmatize(token: string): string
+  /** Tokens that carry no lexical load (e.g. numbers) and are left out of coverage. */
+  isIgnorableToken?(token: string): boolean
+}
+
+export interface FsrsState {
+  /** 0 until the first review. */
+  difficulty: number
+  /** Current stability in days, including implicit reading credit; 0 until the first review. */
+  stability: number
+  /** Stability right after the last active review: the base that caps implicit credit. */
+  activeStability: number
+  /** Last active review; `null` until the first. Implicit credit never moves it. */
+  lastReviewIso: string | null
+  reps: number
+  lapses: number
 }
 
 export interface LexicalUnit {
@@ -57,21 +78,20 @@ export interface LexicalUnit {
   glossL1: string
   transferTrapTag?: string
 
-  // FSRS memory state
-  difficulty: number
-  stability: number
-  /** `null` until the first review. */
-  lastReviewIso: string | null
-  reps: number
-  lapses: number
+  fsrs: FsrsState
 
-  // Automatization state
+  // Automatization state, written by active tasks only
+  /** Rolling window of valid reaction times, oldest first. */
   recentRtMs: number[]
+  /** Rolling window of active-task outcomes, oldest first. */
+  recentOutcomes: boolean[]
   /** `null` until there are enough RT samples. */
   meanRtMs: number | null
   /** Coefficient of variation of RT (SD / mean); `null` until there are enough samples. */
   cvrt: number | null
   stage: MasteryStage
+  /** First time the unit reached `automated`; kept even if a lapse demotes it later. */
+  firstAutomatedIso: string | null
 }
 
 export interface PhraseChunk {
@@ -100,7 +120,8 @@ export interface ReadingPassage {
   title: string
   /** Length in the pack's reading unit: words for `wpm`, characters for `cpm`. */
   unitCount: number
-  verifiedCoveragePct: number
+  /** Known-token coverage (0–1) from the lexical verifier. */
+  verifiedCoverage: number
   audioUrl: string
   phrases: PhraseChunk[]
   shadowingSentenceIndices: number[]
@@ -131,7 +152,7 @@ export interface WeeklyTransferProbe {
   dateIso: string
   unseenReadingSpeed: number
   readingSpeedUnit: ReadingSpeedUnit
-  comprehensionPct: number
+  comprehensionRatio: number
   semanticMeanRtMs: number
   semanticCvrt: number
   /** Syllables per minute after removing repetitions and false starts. */

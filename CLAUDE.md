@@ -26,7 +26,7 @@ Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three mu
    - Unseen reading speed delta (gated by ≥80% comprehension)
    - Semantic RT & CVRT delta
    - Spoken MLR / mid-clause pauses (>0.25s)
-2. **Balance effort.** Support both `'full'` (15m active + receptive loop) and `'receptive_only'` (low-energy, audio-assisted fluency reading) sessions. Never force peak cognitive effort on a tired day.
+2. **Balance effort.** Support three energy-matched modes: `'micro'` (1–2m quick vocab/HVPT/flash), `'receptive_only'` (5–7m low-friction, audio-assisted fluency reading) and `'full'` (12–15m complete loop). Never force peak cognitive effort on a tired day.
 3. **Offline-first, zero required AI keys.** The core app MUST run 100% locally with static seed packs and `aiService = null`. Runtime AI is strictly optional (future BYOK or proxy).
 4. **NO Web Speech API** (`window.speechSynthesis`) for HVPT or synced fluency reading. Training audio MUST be pre-recorded/cached assets with phrase timestamps and `preservesPitch = true` (1.0x and 1.12x playback).
 5. **STT is not a judge.** Optional `SpeechToTextService` may ONLY do soft keyword/concept matching in guided dialogues — NEVER pronunciation accuracy scoring.
@@ -34,10 +34,12 @@ Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three mu
 7. **Strict bidi isolation.** App UI follows L1 (`dir="rtl"` for Hebrew). ALL target-language text, reading passages, orthographic slots and inputs MUST be wrapped in `<TargetText>`, which enforces the active pack's `lang`, `dir` and `unicode-bidi: isolate`.
 8. **Orthographic/spelling inputs** MUST set `autoComplete="off"`, `autoCorrect="off"`, `autoCapitalize="off"`, `spellCheck={false}`.
 9. **Local timing only.** All RT, IKI and CVRT measurements MUST use `performance.now()` locally, never network latency. (Timestamps are captured in `features`/`platform` and passed into the pure engine.)
-10. **FIRe cap.** Implicit reading credit MUST stay below 85% of an explicit "Good" FSRS step. The `automated` stage can ONLY be updated from active tasks, never passive reading.
-11. **Verified passages only.** Generated passages MUST pass the deterministic lexical coverage verifier before display, using thresholds from the active `LanguagePack` (`he-en`: 98–100% for fluency, 95–98% for i+1).
+10. **FIRe cap.** Implicit reading credit MUST stay below 85% of an explicit "Good" FSRS step, cumulatively between active reviews (rereading never compounds). The `automated` stage can ONLY be updated from active tasks, never passive reading.
+11. **Verified passages only.** Generated passages MUST pass the deterministic lexical coverage verifier before display, using thresholds from the active `LanguagePack` (`he-en`: `[0.98, 1]` for fluency, `[0.95, 0.98)` for i+1).
 
 ## Conventions
 
-- `*Pct` fields are 0–100. `LanguagePack.thresholds` ratios (coverage, accuracy, comprehension, CVRT) are 0–1. Convert explicitly when comparing.
+- ALL engine, pack and stored ratios (coverage, accuracy, comprehension, progress) are `0..1`. Convert to `%` only in UI display.
+- The engine never reads the clock: pass `now: Date` in.
+- Only `src/engine/fsrs.ts` may import `ts-fsrs`.
 - `*Ms` fields are milliseconds; `*Iso` fields are ISO 8601 strings.

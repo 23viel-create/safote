@@ -14,15 +14,20 @@ const unit = (pairId: string, id: string, text: string): LexicalUnit => ({
   pairId,
   text,
   glossL1: 'gloss',
-  difficulty: 5,
-  stability: 1,
-  lastReviewIso: null,
-  reps: 0,
-  lapses: 0,
+  fsrs: {
+    difficulty: 5,
+    stability: 1,
+    activeStability: 1,
+    lastReviewIso: '2026-01-04T08:00:00.000Z',
+    reps: 1,
+    lapses: 0,
+  },
   recentRtMs: [],
+  recentOutcomes: [true],
   meanRtMs: null,
   cvrt: null,
   stage: 'target_i_plus_1',
+  firstAutomatedIso: null,
 })
 
 const passage = (pairId: string): ReadingPassage => ({
@@ -30,7 +35,7 @@ const passage = (pairId: string): ReadingPassage => ({
   pairId,
   title: `passage ${pairId}`,
   unitCount: 2,
-  verifiedCoveragePct: 98,
+  verifiedCoverage: 0.98,
   audioUrl: '/audio/p1.mp3',
   phrases: [{ text: 'a b', prosodyMarkup: 'a B', startMs: 0, endMs: 500, unitIds: ['u1'] }],
   shadowingSentenceIndices: [0],
@@ -43,7 +48,7 @@ const probe = (pairId: string, weekNumber: number): WeeklyTransferProbe => ({
   dateIso: '2026-01-04T08:00:00.000Z',
   unseenReadingSpeed: 140,
   readingSpeedUnit: 'wpm',
-  comprehensionPct: 85,
+  comprehensionRatio: 0.85,
   semanticMeanRtMs: 800,
   semanticCvrt: 0.3,
   prunedSpeechRateSpm: 150,
@@ -74,7 +79,11 @@ describe('webStorage CRUD', () => {
     await storage.lexicalUnits.put(original)
     expect(await storage.lexicalUnits.get('he-en', 'u1')).toEqual(original)
 
-    const updated: LexicalUnit = { ...original, reps: 1, stage: 'declarative' }
+    const updated: LexicalUnit = {
+      ...original,
+      fsrs: { ...original.fsrs, reps: 2 },
+      stage: 'declarative',
+    }
     await storage.lexicalUnits.put(updated)
     expect(await storage.lexicalUnits.list('he-en')).toEqual([updated])
 

@@ -31,18 +31,28 @@ describe('language registry', () => {
 describe('he-en tokenizer', () => {
   const { tokenize } = getLanguagePack('he-en')
 
-  it('lowercases words and drops punctuation', () => {
-    expect(tokenize('Hello, world! It works.')).toEqual(['hello', 'world', 'it', 'works'])
+  it('drops punctuation and preserves case', () => {
+    expect(tokenize('Hello, world! It works.')).toEqual(['Hello', 'world', 'It', 'works'])
   })
 
   it('keeps contractions, hyphenated words and numbers whole', () => {
     expect(tokenize("Don’t panic: it's a well-known 1,000.5 km 'trip'.")).toEqual([
-      "don't", 'panic', "it's", 'a', 'well-known', '1,000.5', 'km', 'trip',
+      "Don't", 'panic', "it's", 'a', 'well-known', '1,000.5', 'km', 'trip',
     ])
   })
 
   it('returns no tokens for blank or punctuation-only text', () => {
     expect(tokenize('')).toEqual([])
     expect(tokenize(' … — !')).toEqual([])
+  })
+
+  it('ignores numbers but not words', () => {
+    const { isIgnorableToken } = getLanguagePack('he-en')
+    for (const token of ['42', '1,000.5', '3rd', '1990s', '—']) {
+      expect(isIgnorableToken?.(token), token).toBe(true)
+    }
+    for (const token of ['a', 'well-known', 'mp3']) {
+      expect(isIgnorableToken?.(token), token).toBe(false)
+    }
   })
 })

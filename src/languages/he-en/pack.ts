@@ -1,11 +1,14 @@
 import type { LanguagePack } from '../../engine/types'
+import { lemmatizeEnglish } from './lemmatizer'
 
 /** Decimal/grouped numbers first, then words with internal apostrophes or hyphens. */
 const TOKEN_PATTERN = /\d+(?:[.,]\d+)+|[\p{L}\p{M}\p{N}]+(?:['-][\p{L}\p{M}\p{N}]+)*/gu
 
-/** Lowercased surface tokens. Lemmatization arrives with the lexical verifier. */
+/** Numbers, ordinals and decades (`42`, `3rd`, `1990s`), and anything without a letter. */
+const IGNORABLE_PATTERN = /^(?:\d+(?:st|nd|rd|th|s)|[^\p{L}]*)$/iu
+
 function tokenizeEnglish(text: string): string[] {
-  return text.replace(/[‘’]/g, "'").toLowerCase().match(TOKEN_PATTERN) ?? []
+  return text.replace(/[‘’]/g, "'").match(TOKEN_PATTERN) ?? []
 }
 
 export const heEnPack: LanguagePack = {
@@ -28,4 +31,6 @@ export const heEnPack: LanguagePack = {
     comprehensionGateMin: 0.8,
   },
   tokenize: tokenizeEnglish,
+  lemmatize: lemmatizeEnglish,
+  isIgnorableToken: (token) => IGNORABLE_PATTERN.test(token),
 }

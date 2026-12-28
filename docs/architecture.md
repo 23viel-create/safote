@@ -16,7 +16,7 @@ features (React UI) ──► engine (pure domain logic)
 
 ## 2. Multi-language extensibility
 
-A pair is described entirely by a `LanguagePack` (`src/engine/types.ts`): codes, directions, speed unit, trap taxonomy, thresholds and `tokenize`. The engine receives the pack as an argument and never branches on a language code.
+A pair is described entirely by a `LanguagePack` (`src/engine/types.ts`): codes, directions, speed unit, trap taxonomy, thresholds, `tokenize`, `lemmatize` and `isIgnorableToken`. The engine receives the pack as an argument and never branches on a language code.
 
 Every domain table in IndexedDB is keyed by a compound primary key that starts with `pairId`:
 
@@ -53,19 +53,42 @@ In Milestone 5:
 
 Note for Milestone 2: the precache currently covers the app shell only. Audio needs its own cache route with HTTP range-request support, because iOS Safari requests media in ranges.
 
-## 5. Learning loop
+## 5. Engine modules
 
-### Daily session (15-minute MVP)
+All ratios are `0..1`. Time enters only as an injected `now: Date`.
 
-| Block | `full` | `receptive_only` |
+- **`metrics.ts`** — RT/CVRT statistics, stage evaluation, reading speed, speech fluency. A global CVRT (weekly probe) needs 20 valid trials; one unit's CVRT needs 5.
+- **`fsrs.ts`** — the only importer of `ts-fsrs`. It uses fractional elapsed days rather than calendar days, so results do not depend on time zone or midnight.
+- **`verifier.ts`** — lexical coverage. Bands do not overlap: fluency `[0.98, 1]`, i+1 `[0.95, 0.98)`, too hard below (values from the pack). Text with nothing to count never passes.
+- **`planner.ts`** — unit selection for `micro` sessions: due reviews, then slow trap-tagged declarative units, then new units if there is room.
+- **`milestones.ts`** — capability milestones that never move backwards.
+
+**Stages.** The first successful active review moves a unit to `declarative`. It becomes `automated` when accuracy, mean RT and CVRT all meet the pack's thresholds, and only an `again` rating demotes it.
+
+**FIRe.** Implicit credit is `factor × (Good stability − stability)` with `factor ≤ 0.84`, measured from the last active review (`activeStability`). Rereading a passage several times therefore cannot add up to more than one capped step. `lastReviewIso` does not move, because moving it would postpone the next review by more than the credit itself.
+
+**Milestones.** Lexical progress counts units that ever reached `automated` (`firstAutomatedIso`); probe-based progress uses the best probe so far, relative to the learner's first. An idle gap or a lapse therefore never lowers progress. The time estimate is `null` when there is too little or no recent practice.
+
+## 6. Learning loop
+
+### Daily session: three energy-matched modes
+
+| Mode | Length | Content |
 | --- | --- | --- |
-| Warmup: active retrieval | 3 min | — |
-| Phrase-cued reading with audio | 5 min | ✓ |
-| Micro-shadowing | 3 min | — |
-| Mini-4/3/2 speaking | 4 min | — |
-| Repeat listening to the same passage | — | ✓ |
+| `micro` | 1–2 min | Quick vocab retrieval, HVPT or flash items |
+| `receptive_only` | 5–7 min | Low-friction fluency reading with audio, then repeat listening |
+| `full` | 12–15 min | The complete loop below |
 
-The minute split is a provisional default that adds up to 15. `receptive_only` is a legitimate session, not a failed `full` one, and the UI must never frame it as a loss. It may grant capped FIRe credit but can never promote a unit to `automated`.
+The `full` loop (15 min):
+
+| Block | Time |
+| --- | --- |
+| Warmup | 3 min |
+| Repeated Reading Studio (phrase-cued, with audio) | 7 min |
+| Micro-shadowing | 2 min |
+| Mini-4/3/2 speaking | 3 min |
+
+The shorter modes are legitimate sessions, not failed `full` ones, and the UI must never frame them as a loss. Passive reading may grant capped FIRe credit but can never promote a unit to `automated`.
 
 ### Weekly Unseen Transfer Probe
 
