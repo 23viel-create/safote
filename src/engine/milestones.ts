@@ -1,4 +1,10 @@
-import type { DailySessionLog, LanguagePack, LexicalUnit, WeeklyTransferProbe } from './types'
+import type {
+  DailySessionLog,
+  LanguagePack,
+  LexicalUnit,
+  MilestoneTargets,
+  WeeklyTransferProbe,
+} from './types'
 
 /**
  * Capability milestones work like an odometer: progress only moves forward. There are no
@@ -24,30 +30,13 @@ export interface MilestoneReport {
   estimatedWeeksToNextMilestone: number | null
 }
 
-export interface MilestoneTargets {
-  /** Units that have reached `automated` at least once. */
-  automatedUnits: number
-  /** Relative gains over the learner's first probe (0.3 = 30%). */
-  readingSpeedGain: number
-  meanLengthOfRunGain: number
-  midClausePauseReduction: number
-}
-
-/** Provisional product defaults, not research thresholds. */
-export const DEFAULT_MILESTONE_TARGETS: MilestoneTargets = {
-  automatedUnits: 500,
-  readingSpeedGain: 0.3,
-  meanLengthOfRunGain: 0.3,
-  midClausePauseReduction: 0.3,
-}
-
 export interface MilestoneInput {
   units: readonly LexicalUnit[]
   probes: readonly WeeklyTransferProbe[]
   sessionLogs: readonly DailySessionLog[]
   thresholds: LanguagePack['thresholds']
   now: Date
-  targets?: MilestoneTargets
+  targets: MilestoneTargets
 }
 
 const MS_PER_WEEK = 7 * 86_400_000
@@ -133,7 +122,7 @@ function progressAt(
 
 /** Expects data of a single language pair. */
 export function computeMilestones(input: MilestoneInput): MilestoneReport {
-  const { units, probes, sessionLogs, thresholds, targets = DEFAULT_MILESTONE_TARGETS } = input
+  const { units, probes, sessionLogs, thresholds, targets } = input
   const nowMs = input.now.getTime()
   const probesInOrder = [...probes].sort((a, b) => a.weekNumber - b.weekNumber)
 

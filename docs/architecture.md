@@ -51,7 +51,13 @@ In Milestone 5:
 - **Runtime:** the service worker precaches the app shell; IndexedDB (`safote-db`) holds all learner state.
 - **Optional:** AI and STT are enhancements. `aiService` is `null` by default and every feature must work without it.
 
-Note for Milestone 2: the precache currently covers the app shell only. Audio needs its own cache route with HTTP range-request support, because iOS Safari requests media in ranges.
+### Seed pack and audio
+
+`src/languages/<pairId>/seed/` implements `SeedPack` (`src/languages/types.ts`): starter units, learning catalog, HVPT pairs and passages. On start, `seedLearner` adds units that are missing from IndexedDB and never rewrites existing ones, so progress survives reloads and lexicon updates.
+
+`scripts/generate-seed-audio.py` reads its job list from the seed itself, generates the clips with `edge-tts`, and writes `audioManifest.json` with phrase timestamps taken from the voice's word boundaries. If the service is unreachable it writes WAV placeholders instead, but never over existing neural audio. A passage whose phrases no longer match the manifest fails loudly.
+
+All audio is precached with the app shell (about 2.4 MB). The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a precache cannot answer.
 
 ## 5. Engine modules
 
@@ -60,10 +66,16 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 - **`metrics.ts`** — RT/CVRT statistics, stage evaluation, reading speed, speech fluency. A global CVRT (weekly probe) needs 20 valid trials; one unit's CVRT needs 5.
 - **`fsrs.ts`** — the only importer of `ts-fsrs`. It uses fractional elapsed days rather than calendar days, so results do not depend on time zone or midnight.
 - **`verifier.ts`** — lexical coverage. Bands do not overlap: fluency `[0.98, 1]`, i+1 `[0.95, 0.98)`, too hard below (values from the pack). Text with nothing to count never passes.
-- **`planner.ts`** — unit selection for `micro` sessions: due reviews, then slow trap-tagged declarative units, then new units if there is room.
-- **`milestones.ts`** — capability milestones that never move backwards.
+- **`planner.ts`** — unit selection for `micro` sessions: due reviews, then slow trap-tagged declarative units, then a few units flagged `needsIntro`, then introduced units that were never tested.
+- **`milestones.ts`** — capability milestones that never move backwards. Targets come from `LanguagePack.milestoneTargets`.
+- **`reading.ts`** — active phrase lookup, silent-reading pacer timeline, comprehension scoring by concept.
+- **`drills.ts`** — turns a drill response into an FSRS rating; the learner never self-grades.
 
-**Stages.** The first successful active review moves a unit to `declarative`. It becomes `automated` when accuracy, mean RT and CVRT all meet the pack's thresholds, and only an `again` rating demotes it.
+**Errorless Intro.** No `target_i_plus_1` unit may enter active testing before `markUnitIntroduced` has set `introducedAtIso` and moved it to `declarative`. The intro records no review, outcome or RT, and `applyActiveReview` throws for a unit that skipped it.
+
+**RT evidence.** Only correct responses add RT samples, and only Semantic Flash supplies them: the pack's RT threshold describes semantic access, so typing time (orthographic drill) affects the FSRS rating but not `recentRtMs`.
+
+**Stages.** Errorless Intro moves a unit to `declarative`. It becomes `automated` when accuracy, mean RT and CVRT all meet the pack's thresholds, and only an `again` rating demotes it.
 
 **FIRe.** Implicit credit is `factor × (Good stability − stability)` with `factor ≤ 0.84`, measured from the last active review (`activeStability`). Rereading a passage several times therefore cannot add up to more than one capped step. `lastReviewIso` does not move, because moving it would postpone the next review by more than the credit itself.
 

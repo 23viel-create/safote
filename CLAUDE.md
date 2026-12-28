@@ -6,6 +6,7 @@ Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
+Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`). Run it after changing any seed text, and commit the audio with its manifest.
 
 ## 4-layer architecture boundaries
 
@@ -37,8 +38,14 @@ Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three mu
 10. **FIRe cap.** Implicit reading credit MUST stay below 85% of an explicit "Good" FSRS step, cumulatively between active reviews (rereading never compounds). The `automated` stage can ONLY be updated from active tasks, never passive reading.
 11. **Verified passages only.** Generated passages MUST pass the deterministic lexical coverage verifier before display, using thresholds from the active `LanguagePack` (`he-en`: `[0.98, 1]` for fluency, `[0.95, 0.98)` for i+1).
 
+12. **Errorless Intro gate.** NO `target_i_plus_1` unit may enter active testing or drills before passing Errorless Intro (`introducedAtIso !== null`). The engine enforces it: `applyActiveReview` throws otherwise. An intro never records a review, outcome or RT.
+13. **RT purity.** Only correct responses contribute RT samples, and only semantic decisions feed `recentRtMs`; typing time may inform the FSRS rating but is never compared to `automatedRtMaxMs`.
+
 ## Conventions
 
+- Training clips come from the active `SeedPack` (`src/languages/<pairId>/seed/`), never from runtime TTS.
+- L1 strings that contain target-language words mark them with braces (`{affect}`) and render through `<MixedText>`.
+- Never return a browser call's value from `useEffect` (use braces): some now return promises, which React would call as a cleanup.
 - ALL engine, pack and stored ratios (coverage, accuracy, comprehension, progress) are `0..1`. Convert to `%` only in UI display.
 - The engine never reads the clock: pass `now: Date` in.
 - Only `src/engine/fsrs.ts` may import `ts-fsrs`.

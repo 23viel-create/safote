@@ -71,7 +71,7 @@ describe('evaluateUnitStage', () => {
   })
 
   it('leaves a unit without active evidence where it is', () => {
-    expect(evaluateUnitStage(makeUnit(), 1, THRESHOLDS)).toBe('target_i_plus_1')
+    expect(evaluateUnitStage(makeUnit({ stage: 'target_i_plus_1' }), 1, THRESHOLDS)).toBe('target_i_plus_1')
   })
 })
 

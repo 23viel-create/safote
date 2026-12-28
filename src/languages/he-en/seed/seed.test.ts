@@ -1,0 +1,123 @@
+import { existsSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { verifyLexicalCoverage } from '../../../engine/verifier'
+import { getLanguagePack, getSeedPack } from '../../index'
+import { lemmatizeEnglish } from '../lemmatizer'
+import { audioJobs } from './audioJobs'
+import { seedBaselineKnownLemmas } from './seedBaselineKnownLemmas'
+
+const pack = getLanguagePack('he-en')
+const seed = getSeedPack('he-en')
+const units = seed.createUnits(new Date('2026-01-01T08:00:00.000Z'))
+const assetExists = (url: string) => existsSync(`public${url}`)
+
+describe('seed lexicon', () => {
+  it('splits into ready-to-drill words and targets awaiting Errorless Intro', () => {
+    const targets = units.filter((unit) => unit.stage === 'target_i_plus_1')
+    const known = units.filter((unit) => unit.stage === 'declarative')
+    expect(targets.length).toBeGreaterThanOrEqual(6)
+    expect(targets.length).toBeLessThanOrEqual(8)
+    expect(known.length).toBeGreaterThanOrEqual(20)
+    expect(targets.every((unit) => unit.introducedAtIso === null)).toBe(true)
+    expect(known.every((unit) => unit.introducedAtIso !== null)).toBe(true)
+    expect(units.every((unit) => unit.fsrs.reps === 0)).toBe(true)
+  })
+
+  it('uses unique ids and trap tags declared by the pack', () => {
+    expect(new Set(units.map((unit) => unit.id)).size).toBe(units.length)
+    for (const unit of units) expect(pack.trapTags).toContain(unit.transferTrapTag)
+  })
+
+  it('offers enough units to reach the automatization target', () => {
+    expect(pack.milestoneTargets.automatedUnits).toBeLessThanOrEqual(units.length)
+  })
+})
+
+describe('seed catalog', () => {
+  it('covers exactly the lexicon', () => {
+    expect(Object.keys(seed.catalog).sort()).toEqual(units.map((unit) => unit.id).sort())
+  })
+
+  it.each(units.map((unit) => [unit.id, unit.text] as const))('%s is consistent', (id, text) => {
+    const { vowelSlots, exampleSentence, audioUrl, tipL1 } = seed.catalog[id]!
+    expect(tipL1.replace(/\{[^}]*\}/g, '')).not.toMatch(/[a-z{}]/i)
+    expect(vowelSlots).toHaveLength(text.length)
+    expect(vowelSlots).toContain('_')
+    expect([...vowelSlots].every((char, i) => char === '_' || char === text[i])).toBe(true)
+    const lemmas = pack.tokenize(exampleSentence).map(pack.lemmatize).join(' ')
+    expect(lemmas).toContain(pack.tokenize(text).map(pack.lemmatize).join(' '))
+    expect(assetExists(audioUrl)).toBe(true)
+  })
+})
+
+describe('seed passages', () => {
+  it('lists the baseline vocabulary as lemmas', () => {
+    const nonLemmas = [...seedBaselineKnownLemmas].filter((word) => lemmatizeEnglish(word) !== word)
+    expect(nonLemmas).toEqual([])
+  })
+
+  it('does not count units awaiting intro as known vocabulary', () => {
+    const targets = units.filter((unit) => unit.introducedAtIso === null).map((unit) => unit.text)
+    expect(targets.filter((text) => seedBaselineKnownLemmas.has(text))).toEqual([])
+  })
+
+  it.each(seed.passages.map((passage) => [passage.id, passage] as const))(
+    '%s is valid fluency material',
+    (_, passage) => {
+      const text = passage.phrases.map((phrase) => phrase.text).join(' ')
+      const report = verifyLexicalCoverage(text, seedBaselineKnownLemmas, pack, 'fluency')
+      expect(report, report.unknownLemmas.join(', ')).toMatchObject({ passesTargetBand: true })
+      expect(passage.verifiedCoverage).toBe(report.coverageRatio)
+
+      expect(passage.unitCount).toBe(pack.tokenize(text).length)
+      expect(passage.unitCount).toBeGreaterThanOrEqual(180)
+      expect(passage.unitCount).toBeLessThanOrEqual(220)
+
+      for (const phrase of passage.phrases) {
+        const words = phrase.text.split(' ').length
+        expect(words, phrase.text).toBeGreaterThanOrEqual(2)
+        expect(words, phrase.text).toBeLessThanOrEqual(5)
+        expect(phrase.glossL1).not.toBe('')
+        expect(phrase.text).not.toContain('*')
+        expect(phrase.prosodyMarkup.split('*').length % 2, phrase.prosodyMarkup).toBe(1)
+      }
+
+      const sentenceCount = passage.phrases.filter(({ text: t }) => /[.!?]"?$/.test(t)).length
+      expect(Math.max(...passage.shadowingSentenceIndices)).toBeLessThan(sentenceCount)
+      expect(passage.comprehensionQuestions).toHaveLength(2)
+      expect(new Set(passage.phrases.flatMap((phrase) => phrase.unitIds)).size).toBeGreaterThan(3)
+    },
+  )
+
+  it.each(seed.passages.map((passage) => [passage.id, passage] as const))(
+    '%s has ordered timestamps and an audio file',
+    (_, passage) => {
+      let previousEnd = 0
+      for (const { startMs, endMs } of passage.phrases) {
+        expect(startMs).toBeGreaterThanOrEqual(previousEnd)
+        expect(endMs).toBeGreaterThan(startMs)
+        previousEnd = endMs
+      }
+      expect(assetExists(passage.audioUrl)).toBe(true)
+    },
+  )
+})
+
+describe('HVPT pack', () => {
+  it('has all six voices for every word', () => {
+    const { pairs, speakerIds, audioUrl } = seed.hvpt
+    expect(pairs).toHaveLength(6)
+    expect(speakerIds).toHaveLength(6)
+    const urls = pairs.flatMap(({ words }) =>
+      words.flatMap((word) => speakerIds.map((speaker) => audioUrl(word, speaker))),
+    )
+    expect(new Set(urls).size).toBe(72)
+    expect(urls.filter((url) => !assetExists(url))).toEqual([])
+  })
+})
+
+it('generates audio for the current phrases', () => {
+  expect(audioJobs.passages.map((job) => job.phrases)).toEqual(
+    seed.passages.map((passage) => passage.phrases.map((phrase) => phrase.text)),
+  )
+})

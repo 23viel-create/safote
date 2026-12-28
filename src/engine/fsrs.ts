@@ -48,6 +48,20 @@ function elapsedDays(lastReviewIso: string, now: Date): number {
 const appendToWindow = <T>(window: readonly T[], value: T): T[] =>
   [...window, value].slice(-ROLLING_WINDOW)
 
+/**
+ * Records that the learner passed Errorless Intro. This is exposure, not a test, so no
+ * review, outcome or reaction time is written.
+ */
+export function markUnitIntroduced(unit: LexicalUnit, now: Date): LexicalUnit {
+  if (unit.introducedAtIso !== null) return unit
+  return {
+    ...unit,
+    introducedAtIso: now.toISOString(),
+    stage: unit.stage === 'target_i_plus_1' ? 'declarative' : unit.stage,
+  }
+}
+
+/** @throws if the unit has not passed Errorless Intro. */
 export function applyActiveReview(
   unit: LexicalUnit,
   rating: ReviewRating,
@@ -59,6 +73,9 @@ export function applyActiveReview(
   },
 ): LexicalUnit {
   const { now, rtMs, isCorrect, thresholds } = opts
+  if (unit.introducedAtIso === null) {
+    throw new Error(`Unit "${unit.id}" must pass Errorless Intro before active review`)
+  }
   const { fsrs: previous } = unit
   const isFirstReview = previous.lastReviewIso === null
   const isLapse = rating === 'again'
@@ -69,8 +86,9 @@ export function applyActiveReview(
     GRADES[rating],
   )
 
-  const isValidRt = rtMs !== undefined && filterValidRtSamples([rtMs]).length === 1
-  const recentRtMs = isValidRt ? appendToWindow(unit.recentRtMs, rtMs) : unit.recentRtMs
+  // Error RTs measure confusion, not access speed, so only correct responses count.
+  const isUsableRt = isCorrect && rtMs !== undefined && filterValidRtSamples([rtMs]).length === 1
+  const recentRtMs = isUsableRt ? appendToWindow(unit.recentRtMs, rtMs) : unit.recentRtMs
   const recentOutcomes = appendToWindow(unit.recentOutcomes, isCorrect && !isLapse)
   const { meanRtMs, cvrt } = computeRtStats(recentRtMs, MIN_SAMPLES_UNIT)
 

@@ -5,6 +5,7 @@
   --color-page: #e6ecef;
   --color-surface: #fafcfc;
   --color-tint: #e3eff0;
+  --color-highlight: #c4e2e4;
   --color-line: #d3dde0;
   --color-ink: #17282e;
   --color-muted: #53666d;
@@ -57,4 +58,25 @@
 @utility touch-target {
   min-width: 3rem;
   min-height: 3rem;
+}
+
+/* Silent-reading pacer: a thin line that grows along the phrase in reading direction. */
+@utility reading-pacer {
+  background: linear-gradient(var(--color-accent), var(--color-accent)) no-repeat 0 100% / 0 2px;
+  animation: reading-pacer var(--pacer-duration) linear forwards;
+
+  [dir='rtl'] > & {
+    background-position-x: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-size: 100% 2px;
+  }
+}
+
+@keyframes reading-pacer {
+  to {
+    background-size: 100% 2px;
+  }
 }

@@ -1,0 +1,34 @@
+import { passageSources, phraseText } from './passageSources'
+import { seedHvpt } from './seedHvpt'
+import { seedUnits } from './seedLexicon'
+
+/**
+ * Everything `scripts/generate-seed-audio.py` has to produce. Paths have no extension.
+ * Must not depend on the generated timings.
+ */
+
+/** Respellings for words the voice would read as a different homograph. */
+const SPOKEN: Record<string, string> = {
+  live: 'liv', // the verb /lɪv/, not the adjective /laɪv/
+}
+
+const spoken = (text: string) => SPOKEN[text] ?? text
+
+export const audioJobs = {
+  words: seedUnits.map(({ id, text }) => ({ path: `words/${id}`, text: spoken(text) })),
+  hvpt: seedHvpt.pairs.flatMap(({ words }) =>
+    words.flatMap((word, wordIndex) =>
+      seedHvpt.speakerIds.map((speakerId) => ({
+        path: `hvpt/${word}_${speakerId}`,
+        text: spoken(word),
+        speakerId,
+        wordIndex,
+      })),
+    ),
+  ),
+  passages: passageSources.map((source) => ({
+    id: source.id,
+    path: `passages/${source.id}`,
+    phrases: source.phrases.map(phraseText),
+  })),
+}

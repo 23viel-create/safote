@@ -1,18 +1,31 @@
 import type { LanguagePack } from '../engine/types'
 import { heEnPack } from './he-en/pack'
+import { heEnSeed } from './he-en/seed'
+import type { SeedPack } from './types'
 
 export const DEFAULT_PAIR_ID = 'he-en'
 
-const packs: ReadonlyMap<string, LanguagePack> = new Map(
-  [heEnPack].map((pack) => [pack.pairId, pack]),
+interface PairEntry {
+  pack: LanguagePack
+  seed: SeedPack
+}
+
+const pairs: ReadonlyMap<string, PairEntry> = new Map(
+  [{ pack: heEnPack, seed: heEnSeed }].map((entry) => [entry.pack.pairId, entry]),
 )
 
-export function getLanguagePack(pairId: string): LanguagePack {
-  const pack = packs.get(pairId)
-  if (!pack) throw new Error(`Unknown language pair: "${pairId}"`)
-  return pack
+function getPair(pairId: string): PairEntry {
+  const entry = pairs.get(pairId)
+  if (!entry) throw new Error(`Unknown language pair: "${pairId}"`)
+  return entry
 }
 
+export const getLanguagePack = (pairId: string): LanguagePack => getPair(pairId).pack
+
+export const getSeedPack = (pairId: string): SeedPack => getPair(pairId).seed
+
 export function listLanguagePacks(): LanguagePack[] {
-  return [...packs.values()]
+  return [...pairs.values()].map(({ pack }) => pack)
 }
+
+export type * from './types'

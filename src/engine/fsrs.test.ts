@@ -5,6 +5,7 @@ import {
   applyImplicitReadingCredit,
   getRetrievability,
   isUnitDue,
+  markUnitIntroduced,
 } from './fsrs'
 import { START, THRESHOLDS, daysAfterStart, makeUnit } from './testFixtures'
 import type { LexicalUnit } from './types'
@@ -26,7 +27,12 @@ const automated = () =>
   [600, 620, 610, 590, 605].reduce((unit, rt, i) => review(unit, 'good', i * 3, rt), makeUnit())
 
 describe('applyActiveReview', () => {
-  it('initializes FSRS state and moves a new unit to declarative on success', () => {
+  it('refuses a unit that has not passed Errorless Intro', () => {
+    const unit = makeUnit({ introducedAtIso: null, stage: 'target_i_plus_1' })
+    expect(() => review(unit, 'good', 0, 600)).toThrow('Errorless Intro')
+  })
+
+  it('initializes FSRS state on the first review', () => {
     const unit = makeUnit()
     const after = review(unit, 'good', 0, 900)
     expect(after.stage).toBe('declarative')
@@ -39,7 +45,7 @@ describe('applyActiveReview', () => {
 
   it('keeps a new unit in place, without a lapse, when the first attempt fails', () => {
     const after = review(makeUnit(), 'again', 0, 900)
-    expect(after.stage).toBe('target_i_plus_1')
+    expect(after.stage).toBe('declarative')
     expect(after.fsrs).toMatchObject({ reps: 1, lapses: 0 })
   })
 
@@ -78,9 +84,19 @@ describe('applyActiveReview', () => {
     expect(unit.firstAutomatedIso).toBe(daysAfterStart(12).toISOString())
   })
 
+  it('keeps RTs of incorrect answers out of the statistics but records the outcome', () => {
+    const before = automated()
+    const wrong = review(before, 'again', 20, 700)
+    expect(wrong.recentRtMs).toEqual(before.recentRtMs)
+    expect(wrong.meanRtMs).toBe(before.meanRtMs)
+    expect(wrong.cvrt).toBe(before.cvrt)
+    expect(wrong.recentOutcomes).toEqual([...before.recentOutcomes, false])
+    expect(review(before, 'hard', 20, 700, false).recentRtMs).toEqual(before.recentRtMs)
+  })
+
   it('does not promote when a recent answer was wrong', () => {
     let unit = review(makeUnit(), 'hard', 0, 600, false)
-    for (let i = 1; i < 6; i++) unit = review(unit, 'good', i * 3, 600 + i)
+    for (let i = 1; i < 7; i++) unit = review(unit, 'good', i * 3, 600 + i)
     expect(unit.stage).toBe('declarative')
   })
 
@@ -96,6 +112,20 @@ describe('applyActiveReview', () => {
   it('tolerates a clock that moved backwards', () => {
     const after = review(declarative(), 'good', -5)
     expect(after.fsrs.stability).toBeGreaterThan(0)
+  })
+})
+
+describe('markUnitIntroduced', () => {
+  it('opens the unit for drills without recording a review', () => {
+    const unit = makeUnit({ introducedAtIso: null, stage: 'target_i_plus_1' })
+    expect(markUnitIntroduced(unit, START)).toEqual({
+      ...unit, introducedAtIso: START.toISOString(), stage: 'declarative',
+    })
+  })
+
+  it('keeps the first introduction date', () => {
+    const unit = makeUnit()
+    expect(markUnitIntroduced(unit, daysAfterStart(9))).toBe(unit)
   })
 })
 

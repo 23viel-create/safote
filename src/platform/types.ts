@@ -51,6 +51,8 @@ export interface AudioPlaybackService {
   setPlaybackRate(rate: number): Promise<void>
   /** Reports position in media time (independent of rate). Returns an unsubscribe function. */
   subscribeToCurrentTime(listener: (currentTimeMs: number) => void): () => void
+  /** Fires when playback reaches the end. Returns an unsubscribe function. */
+  subscribeToEnd(listener: () => void): () => void
   /** Releases the audio and all subscriptions. A later `load` starts afresh. */
   dispose(): Promise<void>
 }

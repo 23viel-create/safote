@@ -35,6 +35,16 @@ export interface CognitiveThresholds {
   readonly comprehensionGateMin: number
 }
 
+/** What it takes to complete each capability milestone (see `milestones.ts`). */
+export interface MilestoneTargets {
+  /** Units that have reached `automated` at least once. */
+  readonly automatedUnits: number
+  /** Relative gains over the learner's first probe (0.25 = 25%). */
+  readonly readingSpeedGain: number
+  readonly meanLengthOfRunGain: number
+  readonly midClausePauseReduction: number
+}
+
 export interface LanguagePack {
   readonly pairId: string
   /** BCP 47 codes, usable directly as an HTML `lang` value. */
@@ -48,6 +58,7 @@ export interface LanguagePack {
   /** Known L1→L2 transfer traps; values for `LexicalUnit.transferTrapTag`. */
   readonly trapTags: readonly string[]
   readonly thresholds: CognitiveThresholds
+  readonly milestoneTargets: MilestoneTargets
   /** Splits L2 text into tokens in reading order, preserving case. */
   tokenize(text: string): string[]
   /** Maps a token to its normalized dictionary form; must be deterministic. */
@@ -77,11 +88,13 @@ export interface LexicalUnit {
   /** Meaning, written in L1. */
   glossL1: string
   transferTrapTag?: string
+  /** When Errorless Intro was passed; `null` bars the unit from active drills. */
+  introducedAtIso: string | null
 
   fsrs: FsrsState
 
   // Automatization state, written by active tasks only
-  /** Rolling window of valid reaction times, oldest first. */
+  /** Rolling window of valid reaction times from correct responses, oldest first. */
   recentRtMs: number[]
   /** Rolling window of active-task outcomes, oldest first. */
   recentOutcomes: boolean[]
@@ -96,7 +109,9 @@ export interface LexicalUnit {
 
 export interface PhraseChunk {
   text: string
-  /** Phrase text annotated with stress/intonation marks. */
+  /** Meaning of the phrase, written in L1. */
+  glossL1: string
+  /** Phrase text with each stressed word between asterisks: `She *woke* up`. */
   prosodyMarkup: string
   /** Position of the phrase within the passage audio. */
   startMs: number
@@ -107,9 +122,10 @@ export interface PhraseChunk {
 /** Open-response question, matched by concept (not multiple choice). */
 export interface ComprehensionQuestion {
   id: string
+  /** Written in L1. */
   prompt: string
-  /** Each inner array lists interchangeable keywords for one required concept. */
-  requiredConcepts: string[][]
+  /** Each inner array lists interchangeable L2 keywords for one expected concept. */
+  expectedConcepts: string[][]
   /** Shown only after an attempt. */
   modelAnswer: string
 }

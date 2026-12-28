@@ -14,6 +14,7 @@ const unit = (pairId: string, id: string, text: string): LexicalUnit => ({
   pairId,
   text,
   glossL1: 'gloss',
+  introducedAtIso: null,
   fsrs: {
     difficulty: 5,
     stability: 1,
@@ -37,7 +38,7 @@ const passage = (pairId: string): ReadingPassage => ({
   unitCount: 2,
   verifiedCoverage: 0.98,
   audioUrl: '/audio/p1.mp3',
-  phrases: [{ text: 'a b', prosodyMarkup: 'a B', startMs: 0, endMs: 500, unitIds: ['u1'] }],
+  phrases: [{ text: 'a b', glossL1: 'gloss', prosodyMarkup: 'a B', startMs: 0, endMs: 500, unitIds: ['u1'] }],
   shadowingSentenceIndices: [0],
   comprehensionQuestions: [],
 })

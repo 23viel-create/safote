@@ -3,21 +3,34 @@ import type { LexicalUnit } from './types'
 
 const byId = (a: LexicalUnit, b: LexicalUnit) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
+/** New units per session by default: enough to progress without overloading memory. */
+const MAX_INTROS = 3
+
+export interface MicroSessionItem {
+  unit: LexicalUnit
+  /** The unit must pass Errorless Intro before any active drill. */
+  needsIntro: boolean
+}
+
 /**
- * Units for a 1–2 minute `micro` session, in priority order:
+ * Units for a short drill session, in priority order:
  * 1. reviewed units that are due, most forgotten first;
  * 2. declarative trap-tagged units that are not automatic yet, slowest first, then
  *    most variable (units without RT data last);
- * 3. never-reviewed units, only if there is room, so new material cannot crowd out reviews.
+ * 3. up to `maxIntros` units that still need Errorless Intro;
+ * 4. introduced units that were never tested.
  *
- * Expects units of a single language pair. The result does not depend on input order.
+ * New material only gets the space reviews leave over. Expects units of a single
+ * language pair. The result does not depend on input order.
  */
 export function selectMicroSessionUnits(
   units: readonly LexicalUnit[],
   now: Date,
   maxItems = 12,
-): LexicalUnit[] {
-  const reviewed = units.filter((unit) => unit.fsrs.lastReviewIso !== null)
+  maxIntros = MAX_INTROS,
+): MicroSessionItem[] {
+  const introduced = units.filter((unit) => unit.introducedAtIso !== null)
+  const reviewed = introduced.filter((unit) => unit.fsrs.lastReviewIso !== null)
 
   const due = reviewed
     .filter((unit) => isUnitDue(unit, now))
@@ -37,7 +50,13 @@ export function selectMicroSessionUnits(
         (b.meanRtMs ?? 0) - (a.meanRtMs ?? 0) || (b.cvrt ?? 0) - (a.cvrt ?? 0) || byId(a, b),
     )
 
-  const unseen = units.filter((unit) => unit.fsrs.lastReviewIso === null).sort(byId)
+  const awaitingIntro = units
+    .filter((unit) => unit.introducedAtIso === null)
+    .sort(byId)
+    .slice(0, maxIntros)
+  const untested = introduced.filter((unit) => unit.fsrs.lastReviewIso === null).sort(byId)
 
-  return [...due, ...slowTraps, ...unseen].slice(0, Math.max(0, maxItems))
+  return [...due, ...slowTraps, ...awaitingIntro, ...untested]
+    .slice(0, Math.max(0, maxItems))
+    .map((unit) => ({ unit, needsIntro: unit.introducedAtIso === null }))
 }

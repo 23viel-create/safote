@@ -1,0 +1,95 @@
+import { selectMicroSessionUnits } from '../../engine/planner'
+import type { LexicalUnit } from '../../engine/types'
+import type { HvptPack } from '../../languages'
+
+export interface HvptTrial {
+  words: readonly [string, string]
+  answer: 0 | 1
+  speakerId: string
+}
+
+export type DrillStep =
+  | { kind: 'intro' | 'orthographic' | 'semantic'; unitId: string }
+  | { kind: 'hvpt'; trial: HvptTrial }
+
+export type DrillKind = DrillStep['kind']
+
+export interface DrillPlan {
+  maxUnits: number
+  maxIntros: number
+  hvptTrials: number
+}
+
+/** 1–2 minutes, at most 12 steps: 8 units, 2 repeats of new units, 2 HVPT trials. */
+export const MICRO_PLAN: DrillPlan = { maxUnits: 8, maxIntros: 2, hvptTrials: 2 }
+/** About 3 minutes. */
+export const WARMUP_PLAN: DrillPlan = { maxUnits: 14, maxIntros: 3, hvptTrials: 4 }
+
+const pick = <T>(items: readonly T[], random: () => number): T =>
+  items[Math.floor(random() * items.length)]!
+
+export function buildHvptTrials(hvpt: HvptPack, count: number, random: () => number): HvptTrial[] {
+  const trials: HvptTrial[] = []
+  let remaining = [...hvpt.pairs]
+  while (trials.length < count) {
+    // Every pair appears once before any repeats, and the voice always changes.
+    if (remaining.length === 0) remaining = [...hvpt.pairs]
+    const pair = pick(remaining, random)
+    remaining = remaining.filter((candidate) => candidate !== pair)
+    const previous = trials.at(-1)?.speakerId
+    trials.push({
+      words: pair.words,
+      answer: random() < 0.5 ? 0 : 1,
+      speakerId: pick(hvpt.speakerIds.filter((id) => id !== previous), random),
+    })
+  }
+  return trials
+}
+
+/**
+ * Errorless Intro always comes first. New units are drilled only at the very end, so that
+ * recalling them takes a little effort but follows a successful introduction.
+ */
+export function buildDrillSteps(
+  units: readonly LexicalUnit[],
+  hvpt: HvptPack,
+  plan: DrillPlan,
+  now: Date,
+  random: () => number = Math.random,
+): DrillStep[] {
+  const items = selectMicroSessionUnits(units, now, plan.maxUnits, plan.maxIntros)
+  const newUnits = items.filter((item) => item.needsIntro).map(({ unit }) => unit)
+  const readyUnits = items.filter((item) => !item.needsIntro).map(({ unit }) => unit)
+  // Alternates the two drills within a session, and for each unit from review to review.
+  const drill = (unit: LexicalUnit, index: number): DrillStep => ({
+    kind: (unit.fsrs.reps + index) % 2 === 0 ? 'semantic' : 'orthographic',
+    unitId: unit.id,
+  })
+
+  return [
+    ...newUnits.map((unit): DrillStep => ({ kind: 'intro', unitId: unit.id })),
+    ...readyUnits.map(drill),
+    ...buildHvptTrials(hvpt, plan.hvptTrials, random).map(
+      (trial): DrillStep => ({ kind: 'hvpt', trial }),
+    ),
+    ...newUnits.map(drill),
+  ]
+}
+
+/** A single exercise type, for focused practice. */
+export function buildFocusedSteps(
+  kind: DrillKind,
+  units: readonly LexicalUnit[],
+  hvpt: HvptPack,
+  now: Date,
+): DrillStep[] {
+  const count = 10
+  if (kind === 'hvpt') {
+    return buildHvptTrials(hvpt, count, Math.random).map((trial) => ({ kind, trial }))
+  }
+  const maxIntros = kind === 'intro' ? count : 0
+  return selectMicroSessionUnits(units, now, units.length, maxIntros)
+    .filter((item) => item.needsIntro === (kind === 'intro'))
+    .slice(0, count)
+    .map(({ unit }) => ({ kind, unitId: unit.id }))
+}

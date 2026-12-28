@@ -13,7 +13,9 @@ export function createWebAudioPlayback(): AudioPlaybackService {
   let rate = 1
   let frame = 0
   let cancelPendingLoad: (() => void) | null = null
+  let objectUrl: string | null = null
   const listeners = new Set<(currentTimeMs: number) => void>()
+  const endListeners = new Set<() => void>()
 
   const emit = () => {
     if (!audio) return
@@ -36,6 +38,16 @@ export function createWebAudioPlayback(): AudioPlaybackService {
     emit()
   }
 
+  const handleEnded = () => {
+    stopTicking()
+    endListeners.forEach((listener) => listener())
+  }
+
+  const releaseObjectUrl = () => {
+    if (objectUrl) URL.revokeObjectURL(objectUrl)
+    objectUrl = null
+  }
+
   const applyRate = (element: HTMLAudioElement) => {
     element.preservesPitch = true
     // Loading a source resets playbackRate to defaultPlaybackRate, so set both.
@@ -49,7 +61,7 @@ export function createWebAudioPlayback(): AudioPlaybackService {
       audio.preload = 'auto'
       audio.addEventListener('playing', startTicking)
       audio.addEventListener('pause', stopTicking)
-      audio.addEventListener('ended', stopTicking)
+      audio.addEventListener('ended', handleEnded)
       audio.addEventListener('timeupdate', emit)
       audio.addEventListener('seeked', emit)
       applyRate(audio)
@@ -61,25 +73,39 @@ export function createWebAudioPlayback(): AudioPlaybackService {
     load(url) {
       cancelPendingLoad?.()
       const element = getElement()
+      element.pause()
       return new Promise<void>((resolve, reject) => {
         const settled = new AbortController()
+        const { signal } = settled
         const settle = (finish: () => void) => {
           settled.abort()
           cancelPendingLoad = null
           finish()
         }
-        const { signal } = settled
-        // Not `canplay`: iOS may hold it back until the user starts playback.
-        element.addEventListener('loadedmetadata', () => settle(resolve), { signal })
-        element.addEventListener(
-          'error',
-          () => settle(() => reject(new Error(`Could not load audio: ${url}`))),
-          { signal },
-        )
+        const fail = () => settle(() => reject(new Error(`Could not load audio: ${url}`)))
         cancelPendingLoad = () =>
           settle(() => reject(new DOMException('Audio load was superseded', 'AbortError')))
-        element.src = url
-        element.load()
+
+        // Fetching the whole file, rather than streaming it, lets the service worker serve
+        // it offline: iOS requests media in byte ranges, which a precache cannot answer.
+        fetch(url, { signal })
+          .then((response) => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`)
+            return response.blob()
+          })
+          .then((blob) => {
+            if (signal.aborted) return
+            releaseObjectUrl()
+            objectUrl = URL.createObjectURL(blob)
+            // Not `canplay`: iOS may hold it back until the user starts playback.
+            element.addEventListener('loadedmetadata', () => settle(resolve), { signal })
+            element.addEventListener('error', fail, { signal })
+            element.src = objectUrl
+            element.load()
+          })
+          .catch(() => {
+            if (!signal.aborted) fail()
+          })
       })
     },
     async play() {
@@ -104,19 +130,27 @@ export function createWebAudioPlayback(): AudioPlaybackService {
         listeners.delete(listener)
       }
     },
+    subscribeToEnd(listener) {
+      endListeners.add(listener)
+      return () => {
+        endListeners.delete(listener)
+      }
+    },
     async dispose() {
       cancelPendingLoad?.()
       listeners.clear()
+      endListeners.clear()
       cancelAnimationFrame(frame)
       if (!audio) return
       const element = audio
       audio = null
       element.removeEventListener('playing', startTicking)
       element.removeEventListener('pause', stopTicking)
-      element.removeEventListener('ended', stopTicking)
+      element.removeEventListener('ended', handleEnded)
       element.pause()
       element.removeAttribute('src')
       element.load()
+      releaseObjectUrl()
     },
   }
 }

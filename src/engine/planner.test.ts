@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { selectMicroSessionUnits } from './planner'
+import { type MicroSessionItem, selectMicroSessionUnits } from './planner'
 import { START, daysAfterStart, makeUnit } from './testFixtures'
 import type { LexicalUnit } from './types'
 
@@ -17,13 +17,16 @@ const reviewed = (id: string, stability: number, overrides: Partial<LexicalUnit>
     ...overrides,
   })
 
-const ids = (units: LexicalUnit[]) => units.map((unit) => unit.id)
+const ids = (items: MicroSessionItem[]) => items.map(({ unit }) => unit.id)
 const trap = (meanRtMs: number | null, cvrt: number | null = null) => ({
   transferTrapTag: 'trap', meanRtMs, cvrt,
 })
 
 const POOL = [
-  makeUnit({ id: 'new' }),
+  makeUnit({ id: 'untested' }),
+  ...['new-d', 'new-c', 'new-b', 'new-a'].map((id) =>
+    makeUnit({ id, introducedAtIso: null, stage: 'target_i_plus_1' }),
+  ),
   reviewed('trap-unmeasured', 100, trap(null)),
   reviewed('trap-fast', 100, trap(800, 0.2)),
   reviewed('due-mild', 5),
@@ -37,19 +40,30 @@ const POOL = [
 ]
 
 describe('selectMicroSessionUnits', () => {
-  it('orders due reviews, then slow traps, then new units', () => {
-    expect(ids(selectMicroSessionUnits(POOL, NOW))).toEqual([
+  it('orders due reviews, then slow traps, then intros, then untested units', () => {
+    expect(ids(selectMicroSessionUnits(POOL, NOW, 20))).toEqual([
       'due-forgotten', 'due-tie-a', 'due-tie-b', 'due-mild',
       'trap-slow-unstable', 'trap-slow-steady', 'trap-fast', 'trap-unmeasured',
-      'new',
+      'new-a', 'new-b', 'new-c',
+      'untested',
     ])
   })
 
+  it('flags exactly the units that still need Errorless Intro', () => {
+    const items = selectMicroSessionUnits(POOL, NOW, 20)
+    expect(ids(items.filter((item) => item.needsIntro))).toEqual(['new-a', 'new-b', 'new-c'])
+  })
+
+  it('limits introductions', () => {
+    const items = selectMicroSessionUnits(POOL, NOW, 20, 1)
+    expect(ids(items.filter((item) => item.needsIntro))).toEqual(['new-a'])
+  })
+
   it('does not depend on input order or modify the input', () => {
-    const before = ids(POOL)
+    const before = [...POOL]
     const expected = ids(selectMicroSessionUnits(POOL, NOW))
     expect(ids(selectMicroSessionUnits([...POOL].reverse(), NOW))).toEqual(expected)
-    expect(ids(POOL)).toEqual(before)
+    expect(POOL).toEqual(before)
   })
 
   it('never exceeds maxItems and keeps the highest priorities', () => {

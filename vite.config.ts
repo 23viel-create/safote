@@ -12,6 +12,8 @@ export default defineConfig({
       // Plain registration: updates apply on the next visit and never reload mid-session.
       injectRegister: 'script-defer',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      // Training audio is part of the offline app, not an optional download.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,mp3,wav}'] },
       manifest: {
         name: 'Safote',
         short_name: 'Safote',
