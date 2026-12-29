@@ -265,7 +265,7 @@ export const foundationSources: readonly FoundationSource[] = [
     targetTrackLevel: 1,
     titleL1: 'בלי ה״א הידיעה, עם שלושה מינים',
     summaryL1: 'הסיומת מגלה את המין, והסדר מגלה מה חדש.',
-    relatedTags: ['pattern:have-or-describe'],
+    relatedTags: ['pattern:have-or-describe', 'pattern:word-order'],
     explanationBlocks: [
       {
         ruleL1: 'לרוב מספיקה האות האחרונה: עיצור הוא זכר, {-а} או {-я} נקבה, {-о} או {-е} מין סתמי.',
@@ -346,7 +346,7 @@ export const foundationSources: readonly FoundationSource[] = [
     targetTrackLevel: 3,
     titleL1: 'יש לי, אין לי, קר לי',
     summaryL1: 'שלושה צירופים שזוכרים שלמים, בלי טבלה.',
-    relatedTags: ['pattern:have-or-describe', 'pattern:absence', 'pattern:to-me'],
+    relatedTags: ['pattern:have-or-describe', 'pattern:absence', 'pattern:to-me', 'pattern:quantity', 'pattern:from-until', 'pattern:dative-people'],
     explanationBlocks: [
       {
         ruleL1: '{У меня́ есть} אומר שמשהו קיים אצלי. בתיאור של גוף, כאב או חום אומרים {У меня́} בלי {есть}.',
@@ -388,7 +388,7 @@ export const foundationSources: readonly FoundationSource[] = [
     targetTrackLevel: 4,
     titleL1: 'שתי מצלמות על אותו פועל',
     summaryL1: 'באמצע הדרך, או בקו הסיום.',
-    relatedTags: ['pattern:aspect-view'],
+    relatedTags: ['pattern:aspect-view', 'pattern:aspect-choice', 'trap:aspect'],
     explanationBlocks: [
       {
         ruleL1: 'מצלמה אחת עומדת בתוך הפעולה: מה עשו, כמה זמן, באיזו תדירות. אין הבטחה שהגיעו לסוף.',
@@ -427,7 +427,7 @@ export const foundationSources: readonly FoundationSource[] = [
     targetTrackLevel: 5,
     titleL1: 'מפה של פעלי תנועה',
     summaryL1: 'ברגל או בנסיעה, פעם אחת או שוב ושוב.',
-    relatedTags: ['pattern:motion-verbs'],
+    relatedTags: ['pattern:motion-verbs', 'pattern:prefixed-motion', 'trap:motion_prefix'],
     explanationBlocks: [
       {
         ruleL1: 'חץ אחד, עכשיו: {иду́} ברגל, {е́ду} בנסיעה.',
@@ -467,7 +467,7 @@ export const foundationSources: readonly FoundationSource[] = [
     targetTrackLevel: 6,
     titleL1: '{Ты}, {Вы} וסביב השולחן',
     summaryL1: 'איך פונים, איך מרככים ואיך מתארחים.',
-    relatedTags: ['pattern:polite-requests', 'pattern:softening-diminutives', 'pattern:with-instrumental'],
+    relatedTags: ['pattern:polite-requests', 'pattern:softening-diminutives', 'pattern:with-instrumental', 'pattern:instrumental-verbs', 'pattern:indirect-refusal'],
     explanationBlocks: [
       {
         ruleL1: 'למבוגר, לזר ולבעל תפקיד אומרים {Вы}. עוברים ל-{ты} רק כשמציעים, והמבוגר מציע.',

@@ -1,4 +1,5 @@
 import type { ComprehensionQuestion } from '../../../engine/types'
+import { advancedPassages } from './passageSourcesAdvanced'
 
 /** `[text with stress marks, glossL1]`. A mark follows each stressed vowel except ё. */
 type SourcePhrase = readonly [text: string, glossL1: string]
@@ -328,4 +329,5 @@ export const passageSources: readonly PassageSource[] = [
       },
     ],
   },
+  ...advancedPassages,
 ]

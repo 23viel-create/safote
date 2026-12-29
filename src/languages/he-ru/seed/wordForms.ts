@@ -1,4 +1,5 @@
 import { stripStress } from '../../../engine/stress'
+import { ADVANCED_TABLE } from './wordFormsAdvanced'
 
 /**
  * Every word form of the stories and the probe passages, by dictionary form:
@@ -20,7 +21,7 @@ const TABLE = `
 бо́льше: бо́льше=יותר
 брат: брат=אח
 брать: беру́=אני לוקח/ת; берёт=לוקח; берём=לוקחים
-быть: был=היה; была́=הייתה; бы́ло=היה
+быть: был=היה; была́=הייתה; бы́ло=היה; было=היה
 в: в=ב, אל
 ваш: ваш=שלך, שלכם
 вдруг: вдруг=פתאום
@@ -291,7 +292,7 @@ export const normalizeRussian = (word: string): string =>
 const lemmas = new Map<string, string>()
 const glosses = new Map<string, string>()
 
-for (const line of TABLE.trim().split('\n')) {
+for (const line of (TABLE.trim() + ADVANCED_TABLE.trimEnd()).split('\n')) {
   const at = line.indexOf(':')
   const lemma = normalizeRussian(line.slice(0, at))
   for (const entry of line.slice(at + 1).split(';')) {

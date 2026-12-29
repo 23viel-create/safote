@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { getLanguagePack, getSeedPack } from '../languages'
 import { tierOfStage } from '../languages/contentTiers'
 import { applyActiveReview } from './fsrs'
-import { type ProgressionInput, computeProgressionSnapshot, stagePosition } from './levels'
+import {
+  type ProgressionInput,
+  automatedWordsGoal,
+  computeProgressionSnapshot,
+  stagePosition,
+} from './levels'
 import { passageBlock } from './passageOrder'
 import {
   START,
@@ -339,8 +344,14 @@ it('ignores records of other language pairs', () => {
   ).toEqual(snapshot())
 })
 
-describe('the way through a real pack', () => {
-  const pairId = 'he-en'
+/** A reading speed that reaches the last level of each pack, and one that stops short of it. */
+const SPEEDS = [
+  ['he-en', 230, 150],
+  ['he-ru', 160, 100],
+  ['he-ar', 125, 80],
+] as const
+
+describe.each(SPEEDS)('the way through the %s pack, offline', (pairId, fastSpeed, slowSpeed) => {
   const pack = getLanguagePack(pairId)
   const seed = getSeedPack(pairId)
 
@@ -373,13 +384,13 @@ describe('the way through a real pack', () => {
       probes: [
         makeProbe({
           pairId,
-          unseenReadingSpeed: 230,
+          unseenReadingSpeed: fastSpeed,
           meanLengthOfRun: 11,
           semanticMeanRtMs: 780,
           semanticCvrt: 0.25,
         }),
       ],
-      sessions: Array.from({ length: 24 }, (_, i) =>
+      sessions: Array.from({ length: 30 }, (_, i) =>
         makeSession(i, {
           pairId,
           completedBlocks: ['reading', 'speaking', passageBlock(passages[i % passages.length]!.id)],
@@ -398,11 +409,22 @@ describe('the way through a real pack', () => {
 
   it('ends at stage 12, which still has to be earned in every track', () => {
     expect(withContentOf(12)).toMatchObject({ currentStage: 12, nextStage: null })
-    const slower = [makeProbe({ pairId, unseenReadingSpeed: 150, meanLengthOfRun: 11 })]
+    const slower = [makeProbe({ pairId, unseenReadingSpeed: slowSpeed, meanLengthOfRun: 11 })]
     expect(withContentOf(12, { probes: slower }).blockingTracks).toEqual(['reading'])
-    const halting = [makeProbe({ pairId, unseenReadingSpeed: 230, meanLengthOfRun: 5 })]
+    const halting = [makeProbe({ pairId, unseenReadingSpeed: fastSpeed, meanLengthOfRun: 5 })]
     expect(withContentOf(12, { probes: halting }).blockingTracks).toEqual(['speaking'])
     expect(withContentOf(12, { patterns: [] }).blockingTracks).toEqual(['patterns'])
     expect(withContentOf(12, { units: [], probes: slower }).blockingTracks).toContain('vocabulary')
+  })
+
+  it('asks for more automated words at every stage, and never for more than the pack has', () => {
+    const goals = pack.stages.map((_, i) =>
+      automatedWordsGoal(pack, { nextStageDef: pack.stages[i + 1] ?? null }),
+    )
+    expect(goals).toEqual([...goals].sort((a, b) => a - b))
+    expect(goals[0]).toBeLessThan(10)
+    expect(goals[11]).toBe(60)
+    expect(goals[11]).toBeLessThanOrEqual(seed.createUnits(START).length)
+    expect(automatedWordsGoal(pack, withContentOf(12))).toBe(60)
   })
 })

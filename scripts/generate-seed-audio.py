@@ -11,7 +11,7 @@
 
 Every recording is saved in .cache/seed-audio as soon as it arrives, so a run that stops or fails
 loses nothing: the next one asks only for what is still missing. A request gets 20 seconds and
-three more tries with growing pauses. When something is still missing at the end, the run changes
+three more tries with growing pauses, the later ones in a plainer form that needs ffmpeg. When something is still missing at the end, the run changes
 no file of the app, lists what failed, and exits with an error.
 
 Writes public/audio/he-en/ and the manifest that carries the phrase timestamps
@@ -105,6 +105,8 @@ RATE = "-10%"
 # Requests at a time. The Russian voices answer slowly and refuse more than a few.
 CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2}
 ATTEMPT_TIMEOUT_S = 20
+# An answer that comes at all starts within a few seconds, so a silent request is dropped early.
+FIRST_CHUNK_TIMEOUT_S = 7
 MAX_RETRIES = 3
 FIRST_PAUSE_S = 2
 # After this many recordings in a row that failed for good, a voice is taken to be down, and the
@@ -144,7 +146,9 @@ def align_phrases(phrases: list[str], boundaries: list[dict]) -> list[tuple[int,
         end = last["offset"] + last["duration"]
         timings.append((first["offset"] // TICKS_PER_MS, end // TICKS_PER_MS))
         position += length
-    return timings
+    # Sentence times may run a little into the next sentence; phrases must not.
+    starts = [start for start, _ in timings[1:]] + [timings[-1][1]]
+    return [(start, min(end, limit)) for (start, end), limit in zip(timings, starts)]
 
 
 def voice_of(group: str, job: dict, lock: dict) -> str:
@@ -180,6 +184,115 @@ class RecordingsMissing(Exception):
     """Some recordings failed. Those that succeeded are in the cache."""
 
 
+def slowed(audio: bytes, tempo: float) -> tuple[bytes, array.array]:
+    """The same voice at another tempo, as MP3 of the service's own format and as samples."""
+    if not shutil.which("ffmpeg"):
+        raise FileNotFoundError("ffmpeg is needed for voices that answer only at normal speed")
+    command = ["ffmpeg", "-v", "error", "-i", "pipe:0", "-ar", "24000", "-ac", "1"]
+    tempo_filter = ["-filter:a", f"atempo={tempo}"]
+    mp3 = ["-b:a", "48k", "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", "pipe:1"]
+
+    def run(options: list[str], data: bytes) -> bytes:
+        return subprocess.run(
+            [*command, *options], input=data, check=True, capture_output=True
+        ).stdout
+
+    result = run([*tempo_filter, *mp3], audio)
+    return result, array.array("h", run(["-f", "s16le", "pipe:1"], result))
+
+
+def pauses_in(samples: array.array, start_ms: float, end_ms: float) -> list[tuple[int, int]]:
+    """The silences of at least 80 ms in a stretch of a recording, its two ends included."""
+    step, per_step = 10, 240
+    first, last = int(start_ms) // step, min(int(end_ms) // step, len(samples) // per_step)
+    loudness = [
+        sum(map(abs, samples[i * per_step : (i + 1) * per_step])) for i in range(first, last)
+    ]
+    quiet = sorted(loudness)[len(loudness) * 8 // 10] * 0.06 if loudness else 0
+    pauses, since = [], None
+    for i, value in enumerate([*loudness, quiet + 1]):
+        if value <= quiet:
+            since = i if since is None else since
+        elif since is not None:
+            if i - since >= 8:
+                pauses.append(((first + since) * step, (first + i) * step))
+            since = None
+    return pauses
+
+
+def match_pauses(
+    pauses: list[tuple[int, int]], spoken_before: list[float], edges: list[tuple[float, bool]]
+) -> dict[int, int]:
+    """Says which pause belongs to which gap between words, keeping both in order.
+
+    `spoken_before` is the speech before each pause, `edges` the speech expected before each gap
+    and whether a punctuation mark stands there. Every number is in milliseconds.
+    """
+    missing_pause = 120
+    best: list[list[tuple[float, dict[int, int]]]] = [[(0.0, {})] * (len(edges) + 1)]
+    for e, (_, marked) in enumerate(edges):
+        cost, chosen = best[0][e]
+        best[0][e + 1] = (cost + missing_pause * marked, chosen)
+    for p, (begin, end) in enumerate(pauses):
+        row = [(best[p][0][0] + (end - begin), best[p][0][1])]
+        for e, (expected, marked) in enumerate(edges):
+            cost, chosen = best[p][e]
+            # The longer a pause, the surer it is that it belongs to a punctuation mark.
+            distance = abs(spoken_before[p] - expected)
+            distance = distance * 300 / (300 + end - begin) if marked else distance + end - begin
+            row.append(min(
+                (cost + distance, {**chosen, e: p}),
+                (best[p][e + 1][0] + (end - begin), best[p][e + 1][1]),
+                (row[e][0] + missing_pause * marked, row[e][1]),
+                key=lambda option: option[0],
+            ))
+        best.append(row)
+    return best[-1][-1][1]
+
+
+def words_of_sentences(sentences: list[dict], samples: array.array) -> list[dict]:
+    """Estimates where each word is: the pauses that are heard are matched to the gaps between
+    words, above all to punctuation, and the words between two pauses share the time by length."""
+    words = []
+    for sentence in sentences:
+        start = sentence["offset"] / TICKS_PER_MS
+        end = start + sentence["duration"] / TICKS_PER_MS
+        parts = [part for part in sentence["text"].split() if letters(part)]
+        # A word also takes a little time that does not depend on its length.
+        sizes = [len(letters(part)) + 1 for part in parts]
+        pauses = pauses_in(samples, start, end)
+        # The time the service gives a sentence runs on into the silence after it.
+        if pauses and pauses[0][0] <= start:
+            start = pauses.pop(0)[1]
+        if pauses and pauses[-1][1] >= end - 20:
+            end = pauses.pop()[0]
+        spoken_before, silence = [], 0
+        for begin, stop in pauses:
+            spoken_before.append(begin - start - silence)
+            silence += stop - begin
+        spoken = end - start - silence
+        edges = [
+            (spoken * sum(sizes[: i + 1]) / sum(sizes), not parts[i][-1].isalnum())
+            for i in range(len(parts) - 1)
+        ]
+        matched = match_pauses(pauses, spoken_before, edges)
+
+        first, since = 0, start
+        for gap in [*sorted(matched), len(parts) - 1]:
+            until, next_since = pauses[matched[gap]] if gap in matched else (end, end)
+            group, position = sizes[first : gap + 1], 0
+            for part, size in zip(parts[first : gap + 1], group):
+                begin = since + (until - since) * position / sum(group)
+                words.append({
+                    "text": part,
+                    "offset": round(begin * TICKS_PER_MS),
+                    "duration": round((until - since) * size / sum(group) * TICKS_PER_MS),
+                })
+                position += size
+            first, since = gap + 1, next_since
+    return words
+
+
 class Recorder:
     """Gets recordings from the service, a few at a time, and keeps each one on disk."""
 
@@ -190,19 +303,33 @@ class Recorder:
         self.failed_in_a_row: dict[str, int] = {}
 
     async def request(self, text: str, voice: str) -> tuple[bytes, list[dict]]:
-        import edge_tts
-
         name, _, setting = voice.partition("@")
         pitch, rate = setting.split(",") if setting else ("+0Hz", RATE)
+        return await self.stream(text, name, rate=rate, pitch=pitch, boundary="WordBoundary")
+
+    async def request_plain(self, text: str, voice: str) -> tuple[bytes, list[dict]]:
+        """The Russian voices often stay silent when asked for word times or another speed, and
+        answer a plain request at once. The tempo and the word times are then worked out here."""
+        audio, sentences = await self.stream(text, voice, boundary="SentenceBoundary")
+        tempo = 1 + int(RATE.rstrip("%")) / 100
+        audio, samples = await asyncio.to_thread(slowed, audio, tempo)
+        for sentence in sentences:
+            for key in ("offset", "duration"):
+                sentence[key] /= tempo
+        return audio, words_of_sentences(sentences, samples)
+
+    async def stream(self, text: str, voice: str, **options: str) -> tuple[bytes, list[dict]]:
+        import edge_tts
+
         audio, boundaries = b"", []
-        stream = edge_tts.Communicate(
-            text, name, rate=rate, pitch=pitch, boundary="WordBoundary"
-        ).stream()
-        async for chunk in stream:
+        chunks = edge_tts.Communicate(text, voice, **options).stream()
+        chunk = await asyncio.wait_for(anext(chunks), FIRST_CHUNK_TIMEOUT_S)
+        while chunk:
             if chunk["type"] == "audio":
                 audio += chunk["data"]
             else:
                 boundaries.append(chunk)
+            chunk = await anext(chunks, None)
         if not audio or not boundaries:
             raise ValueError("The service sent no speech")
         return audio, boundaries
@@ -220,9 +347,9 @@ class Recorder:
                 if self.failed_in_a_row.get(voice, 0) >= VOICE_DOWN_AFTER:
                     return self.fail(text, voice, "not tried again: this voice does not answer")
                 try:
-                    audio, boundaries = await asyncio.wait_for(
-                        self.request(text, voice), ATTEMPT_TIMEOUT_S
-                    )
+                    # A voice with a pitch of its own has no plain form.
+                    ask = self.request_plain if attempt and "@" not in voice else self.request
+                    audio, boundaries = await asyncio.wait_for(ask(text, voice), ATTEMPT_TIMEOUT_S)
                     break
                 except Exception as error:  # noqa: BLE001 - reported at the end
                     if attempt == MAX_RETRIES:

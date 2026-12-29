@@ -42,10 +42,7 @@ export const heEnPack: LanguagePack = {
     automatedAccuracyMin: 0.92,
     comprehensionGateMin: 0.8,
   },
-  // Sized to the current seed lexicon. Raise only together with it, since a higher
-  // target lowers progress already shown to the learner.
   milestoneTargets: {
-    automatedUnits: 25,
     readingSpeedGain: 0.25,
     meanLengthOfRunGain: 0.25,
     midClausePauseReduction: 0.25,

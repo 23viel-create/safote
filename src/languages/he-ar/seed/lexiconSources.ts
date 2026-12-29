@@ -1,5 +1,7 @@
+import { advancedLexicon } from './lexiconSourcesAdvanced'
+
 /**
- * The 60 core words of the he-ar pack, in urban (Madani) spelling. `root` lists the root
+ * The 180 words of the he-ar pack, in urban (Madani) spelling. `root` lists the root
  * letters as the word shows them; a weak letter may be missing from it.
  */
 export interface LexiconEntry {
@@ -116,4 +118,5 @@ export const lexiconSources: readonly LexiconEntry[] = [
   falseFriend(3, 'kharif', 'خريف', 'خرف', 'סתיו', 'לא חריף, אלא עונה. חריף הוא {حارّ}.', 'الخريف حلو هون.', ['טעם', 'עונה'], 1),
   falseFriend(3, 'yirtah', 'يرتاح', 'روح', 'לנוח', 'לא להרתיח ולא לרתוח, אלא להירגע ולנוח.', 'بدّه يرتاح شويّ.', ['מנוחה', 'בישול'], 0),
   falseFriend(3, 'abad', 'عبد', 'عبد', 'סגד, עבד את האל', 'שייכת לאמונה. עבודה בשביל פרנסה היא {اشتغل}.', 'زمان الناس عبدوا الشمس.', ['אמונה', 'פרנסה'], 0),
+  ...advancedLexicon,
 ]

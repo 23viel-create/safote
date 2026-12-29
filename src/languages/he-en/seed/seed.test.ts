@@ -5,7 +5,7 @@ import {
   findRelatedFoundationId,
   recordFoundationDrillResult,
 } from '../../../engine/foundations'
-import { computeProgressionSnapshot } from '../../../engine/levels'
+import { automatedWordsGoal, computeProgressionSnapshot } from '../../../engine/levels'
 import { basicSymbolIds, createLetterProgress, parseMarkedWord } from '../../../engine/letters'
 import {
   SLOT,
@@ -66,8 +66,8 @@ describe('seed lexicon', () => {
     for (const tag of pack.spokenTrapTags) expect(pack.trapTags).toContain(tag)
   })
 
-  it('offers enough units to reach the automatization target', () => {
-    expect(pack.milestoneTargets.automatedUnits).toBeLessThanOrEqual(units.length)
+  it('offers enough units for the word goal of the last stage', () => {
+    expect(automatedWordsGoal(pack, { nextStageDef: null })).toBeLessThanOrEqual(units.length)
   })
 })
 

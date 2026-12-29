@@ -43,6 +43,8 @@ export const heRuPack: LanguagePack = {
     'final_devoicing',
     'soft_consonant',
     'consonant_cluster',
+    'aspect',
+    'motion_prefix',
   ],
   spokenTrapTags: ['case_ending', 'false_friend', 'vowel_reduction', 'soft_consonant'],
   // Russian words are longer than English ones, so fewer of them pass in a minute.
@@ -59,7 +61,6 @@ export const heRuPack: LanguagePack = {
     comprehensionGateMin: 0.8,
   },
   milestoneTargets: {
-    automatedUnits: 20,
     readingSpeedGain: 0.25,
     meanLengthOfRunGain: 0.25,
     midClausePauseReduction: 0.25,

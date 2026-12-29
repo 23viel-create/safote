@@ -7,10 +7,17 @@ const PHRASES: readonly (readonly [string, string])[] = [
   ['الحمد لله', 'אִל־חַמְדֻלִלַּאה'],
   ['سيارة عمي', 'סַיַארֵת עַמִּי'],
   ['شنطة إمي', 'שַנְטֵת אִמִי'],
+  ['عطلة أسبوع', 'עֻטְלֵת אֻסְבּוּע'],
+  ['طبخة اليوم', 'טַבְּחֵ׳ת אִל־יוֹם'],
+  ['طبخة ستي', 'טַבְּחֵ׳ת סִתִי'],
+  ['شجرة الليمون', 'שַגַ׳רֵת אִל־לַיְמוּן'],
+  ['شجرة ليمون', 'שַגַ׳רֵת לַיְמוּן'],
 ]
 
 /** Single letters, as in a list of root letters. */
-const LETTERS: Readonly<Record<string, string>> = { ك: 'כּ', ت: 'ת', ب: 'בּ' }
+const LETTERS: Readonly<Record<string, string>> = {
+  ك: 'כּ', ت: 'ת', ب: 'בּ', ط: 'ט', خ: 'ח׳',
+}
 
 const WORD = /[\p{L}\p{M}\u0640\u200d]+/gu
 const PUNCTUATION: Readonly<Record<string, string>> = { '،': ',', '؟': '?', '؛': ';' }

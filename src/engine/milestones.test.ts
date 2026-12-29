@@ -5,7 +5,6 @@ import { THRESHOLDS, daysAfterStart, makeUnit } from './testFixtures'
 import type { DailySessionLog, WeeklyTransferProbe } from './types'
 
 const TARGETS = {
-  automatedUnits: 10,
   readingSpeedGain: 0.3,
   meanLengthOfRunGain: 0.3,
   midClausePauseReduction: 0.3,
@@ -55,6 +54,7 @@ const compute = (input: Partial<MilestoneInput>) =>
     thresholds: THRESHOLDS,
     now: daysAfterStart(28),
     targets: TARGETS,
+    wordsGoal: 10,
     ...input,
   })
 

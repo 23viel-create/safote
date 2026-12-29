@@ -1,7 +1,9 @@
 import { useActivePack } from '../../components/ActivePackContext'
 import { countsForReading } from '../../engine/probe'
+import { automatedWordsGoal } from '../../engine/levels'
 import { type MilestoneId, computeMilestones } from '../../engine/milestones'
 import { useLearner } from '../learner/LearnerContext'
+import { useCoach } from '../learner/useCoach'
 
 const LABELS: Record<MilestoneId, string> = {
   core_lexical_automatization: 'מילים שנשלפות מיד',
@@ -15,14 +17,19 @@ const LABELS: Record<MilestoneId, string> = {
  * nothing to lose. The level scale is the main measure; this is a detail of Advanced Mode.
  */
 export function CapabilityOdometer() {
-  const { thresholds, milestoneTargets } = useActivePack()
+  const pack = useActivePack()
+  const { thresholds, milestoneTargets } = pack
+  const { snapshot } = useCoach()
   const { units, probes, sessionLogs } = useLearner()
+  const wordsGoal = automatedWordsGoal(pack, snapshot)
+  const words = units.filter((unit) => unit.firstAutomatedIso !== null).length
   const { milestones, estimatedWeeksToNextMilestone } = computeMilestones({
     units,
     probes,
     sessionLogs,
     thresholds,
     targets: milestoneTargets,
+    wordsGoal,
     now: new Date(),
   })
 
@@ -31,6 +38,12 @@ export function CapabilityOdometer() {
     fluent_unseen_reading: probes.some((probe) => countsForReading(probe, thresholds)),
     stable_rapid_processing: probes.some((probe) => probe.semanticCvrt !== null),
     connected_spoken_fluency: probes.some((probe) => probe.meanLengthOfRun !== null),
+  }
+
+  const valueOf = (id: MilestoneId, percent: number) => {
+    if (!isMeasured[id]) return 'בהמשך'
+    if (id !== 'core_lexical_automatization') return `${percent}%`
+    return words < wordsGoal ? `${words} מתוך ${wordsGoal}` : `${words}, היעד הושג`
   }
 
   const stages = milestones.map(({ id, progress }) => {
@@ -70,7 +83,7 @@ export function CapabilityOdometer() {
             <p className="mb-1.5 flex items-baseline justify-between gap-2">
               {LABELS[id]}
               <span className="text-sm text-muted tabular-nums">
-                {isMeasured[id] ? `${percent}%` : 'בהמשך'}
+                {valueOf(id, percent)}
               </span>
             </p>
             {bar}

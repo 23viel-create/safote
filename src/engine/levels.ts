@@ -366,6 +366,23 @@ function snapshotTrack(
   }
 }
 
+/**
+ * Automated words that by themselves give the vocabulary level of the next stage, or of the
+ * last stage once it is reached. It is a goal to show; levels are never computed from it.
+ */
+export function automatedWordsGoal(
+  { stages, tracks }: Pick<LanguagePack, 'stages' | 'tracks'>,
+  { nextStageDef }: Pick<ProgressionSnapshot, 'nextStageDef'>,
+): number {
+  const stage = nextStageDef ?? stages.at(-1)!
+  const goals = tracks.flatMap(({ id, levelSources }) =>
+    levelSources.flatMap((source) =>
+      source.kind === 'units' ? Math.ceil(requirement(stage, id) / source.levelsPerItem) : [],
+    ),
+  )
+  return Math.max(1, ...goals)
+}
+
 /** Stage and the way to the next one as one number: 2.4 is 40% of the way from 2 to 3. */
 export const stagePosition = ({ currentStage, nextStage, progressToNext }: ProgressionSnapshot) =>
   currentStage + (nextStage === null ? 0 : progressToNext)

@@ -11,8 +11,9 @@ import {
 import { hideAnswer } from './tileOrder'
 
 const exchanges = exchangeSources.map(
-  ({ id, call, callL1, reply, replyL1, noteL1 }): SentencePatternItem => ({
+  ({ id, tier, call, callL1, reply, replyL1, noteL1 }): SentencePatternItem => ({
     id,
+    tier,
     frame: `${call} [${reply}]`,
     contrastTipL1: noteL1,
     intro: {
@@ -52,6 +53,7 @@ const patterns = patternSources.map(
 export const seedPatterns: readonly SentencePatternItem[] = [
   ...exchanges.slice(0, 2),
   ...patterns.slice(0, 6),
-  ...exchanges.slice(2),
+  ...exchanges.slice(2, 5),
   ...patterns.slice(6),
+  ...exchanges.slice(5),
 ]

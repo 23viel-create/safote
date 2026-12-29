@@ -1,17 +1,5 @@
-import type { ChunkSlotDrill, ImitationSentence } from '../../types'
-
-export interface ExchangeSource {
-  id: string
-  call: string
-  callL1: string
-  reply: string
-  replyL1: string
-  /** Root that the reply takes up from the call. Empty when the reply is a fixed phrase. */
-  echoRoot: string
-  noteL1: string
-  /** Pronunciation where the general transliteration does not fit. */
-  replyTransliteration?: string
-}
+import { type ExchangeSource, type PatternSource, drill, imitate } from './patternSourceTypes'
+import { advancedPatterns } from './patternSourcesAdvanced'
 
 /** Twelve social reflexes: what one side says, and what the other has to answer. */
 export const exchangeSources: readonly ExchangeSource[] = [
@@ -100,32 +88,6 @@ export const exchangeSources: readonly ExchangeSource[] = [
     noteL1: 'זו פרידה, לא שאלה אמיתית. לא מבקשים כלום, רק מאחלים בריאות.',
   },
 ]
-
-type DrillSource = Omit<ChunkSlotDrill, 'id'>
-type ImitationSource = Omit<ImitationSentence, 'id' | 'audioUrl'>
-
-export interface PatternSource {
-  id: string
-  frame: string
-  contrastTipL1: string
-  intro: { chunks: readonly string[]; slotIndices: readonly number[]; meaningL1: string }
-  drills: readonly DrillSource[]
-  imitations: readonly ImitationSource[]
-}
-
-const drill = (
-  cueL1: string,
-  frame: string,
-  tiles: readonly string[],
-  ...answer: readonly string[]
-): DrillSource => ({ cueL1, frame, tiles, acceptedVariants: [answer] })
-
-const imitate = (
-  sentence: string,
-  questionL1: string,
-  options: readonly [string, string],
-  answer: 0 | 1 = 0,
-): ImitationSource => ({ sentence, questionL1, options, answer })
 
 export const patternSources: readonly PatternSource[] = [
   {
@@ -338,6 +300,7 @@ export const patternSources: readonly PatternSource[] = [
       imitate('الحمد لله، أنا منيح.', 'מה שלומו?', ['טוב', 'הוא עייף']),
     ],
   },
+  ...advancedPatterns,
 ]
 
 export const callPath = (id: string) => `patterns/${id}-call`

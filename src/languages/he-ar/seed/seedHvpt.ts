@@ -38,3 +38,14 @@ export const qalbVariants = [
 ] as const
 
 export const qalbPath = (dialect: string) => `hvpt/qalb-${dialect}`
+
+/** One known word as another community says it. `heard` spells the sound for the voice. */
+export const dialectWords = [
+  { id: 'qahwe-druze', heard: 'قَهوة', dialect: 'druze' },
+  { id: 'qahwe-rural', heard: 'كَهوة', dialect: 'rural' },
+  { id: 'qahwe-bedouin', heard: 'جَهوة', dialect: 'bedouin' },
+  { id: 'kifak-rural', heard: 'تشيفَك', dialect: 'rural' },
+  { id: 'suq-druze', heard: 'سوق', dialect: 'druze' },
+] as const
+
+export const dialectPath = (id: string) => `hvpt/${id}`

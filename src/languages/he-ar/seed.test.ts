@@ -98,7 +98,7 @@ describe('stages', () => {
     }
   })
 
-  it('reaches stage 9 with everything in the pack done', () => {
+  it('reaches stage 12 with everything in the pack done', () => {
     const now = new Date('2026-03-01T08:00:00.000Z')
     const iso = now.toISOString()
     const snapshot = computeProgressionSnapshot({
@@ -143,12 +143,12 @@ describe('stages', () => {
         pairId: 'he-ar',
         dateIso: iso,
         mode: 'full' as const,
-        completedBlocks: ['reading', 'speaking', `passage:${seed.passages[i % 14]!.id}`],
+        completedBlocks: ['reading', 'speaking', `passage:${seed.passages[i % 22]!.id}`],
         durationSec: 800,
       })),
       now,
     })
-    expect(snapshot).toMatchObject({ currentStage: 9, blockingTracks: ['patterns'] })
+    expect(snapshot).toMatchObject({ currentStage: 12, blockingTracks: [] })
   })
 })
 
@@ -211,9 +211,9 @@ describe('letters', () => {
 })
 
 describe('lexicon', () => {
-  it('has 60 words, 15 of them false friends', () => {
-    expect(units).toHaveLength(60)
-    expect(new Set(units.map(({ id }) => id)).size).toBe(60)
+  it('has 180 words, 15 of them false friends', () => {
+    expect(units).toHaveLength(180)
+    expect(new Set(units.map(({ id }) => id)).size).toBe(180)
     expect(units.filter(({ transferTrapTag }) => transferTrapTag === 'false_friend')).toHaveLength(15)
     expect(units.every(({ introducedAtIso, pairId }) => introducedAtIso === null && pairId === 'he-ar')).toBe(true)
   })
@@ -262,9 +262,9 @@ describe('sound pairs', () => {
 })
 
 describe('patterns', () => {
-  it('has 12 exchanges and 10 sentence patterns', () => {
+  it('has 12 exchanges and 14 sentence patterns', () => {
     expect(exchanges).toHaveLength(12)
-    expect(frames).toHaveLength(10)
+    expect(frames).toHaveLength(14)
     const ids = seed.patterns.flatMap(({ id, drills, imitations }) => [
       id, ...drills.map((drill) => drill.id), ...imitations.map((item) => item.id),
     ])
@@ -317,11 +317,11 @@ describe('patterns', () => {
 })
 
 describe('passages', () => {
-  it('has ten dialogues for stages 1 to 5 and four texts from stage 5 on', () => {
-    expect(dialogues).toHaveLength(10)
-    expect(texts).toHaveLength(4)
+  it('has 14 dialogues for stages 1 to 5 and eight texts from stage 5 on', () => {
+    expect(dialogues).toHaveLength(14)
+    expect(texts).toHaveLength(8)
     expect(dialogues.every(({ fromStage }) => fromStage! >= 1 && fromStage! <= 5)).toBe(true)
-    expect(texts.map(({ fromStage }) => fromStage)).toEqual([5, 5, 6, 6])
+    expect(texts.map(({ fromStage }) => fromStage)).toEqual([5, 5, 6, 6, 7, 8, 10, 12])
     expect(dialogues.filter(({ fromStage }) => fromStage === 1).length).toBeGreaterThanOrEqual(2)
   })
 
@@ -357,8 +357,8 @@ describe('passages', () => {
     }
   })
 
-  it('keeps three probe passages and 30 probe words out of practice', () => {
-    expect(seed.probePassages).toHaveLength(3)
+  it('keeps six probe passages and 30 probe words out of practice', () => {
+    expect(seed.probePassages).toHaveLength(6)
     expect(seed.semanticProbeItems).toHaveLength(30)
     const practiced = new Set(seed.passages.map(({ title }) => title))
     for (const { title, paragraphs, comprehensionQuestions } of seed.probePassages) {
@@ -379,8 +379,8 @@ describe('passages', () => {
 describe('foundation cards', () => {
   const cards = seed.foundations
 
-  it('has 12 in order, linked from every sound pair and trap', () => {
-    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1))
+  it('has 17 in order, linked from every sound pair and trap', () => {
+    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 17 }, (_, i) => i + 1))
     const missing = [
       ...seed.hvpt.pairs.map(({ id }) => ({ kind: 'sound' as const, contrastId: id })),
       ...units.filter((unit) => unit.transferTrapTag).map((unit) => ({ kind: 'unit' as const, unit })),

@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.2 complete: verified offline packs, backup and restore, and an English pack that reaches stage 12. **Next:** have an Arabic and a Russian speaker review their packs, proofread the new English content, record human audio for Arabic, and test on real phones; then Capacitor (5.3).
+**Current:** Milestone 5.3 complete: all three languages reach stage 12 of 12 offline. **Next:** have an Arabic and a Russian speaker review their packs, proofread the English content, record human audio for Arabic, and test on real phones; then Capacitor (Milestone 6.0).
 
 ## Milestones
 
@@ -21,7 +21,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [ ] **Real-phone test of the web MVP**
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
 - [x] **Milestone 5.2** — Offline packs in three tiers with a verified ready badge, JSON backup and restore, resilient audio script, `he-en` expanded to stage 12
-- [ ] **Milestone 5.3** — Capacitor wrap & native plugins
+- [x] **Milestone 5.3** — `he-ru` and `he-ar` expanded to stage 12, word goal on the Dashboard that follows the next stage
+- [ ] **Milestone 6.0** — Capacitor wrap & native plugins
 
 ## Milestone 0 notes
 
@@ -89,7 +90,6 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - 380 draft clips, 6.5 MB, all marked `synthetic_placeholder`. Voices are Jordanian and Lebanese. The Bedouin hard g comes from an Egyptian voice, because the others cannot say it.
 - `ة` and `ى` show two forms, not four, because they only end words.
 - Transliteration closes per word after three recalls from the script, and altogether at stage 8.
-- Practice alone reaches stage 9 in `he-ar` as well. Patterns hold back stage 10.
 - Audio is no longer precached with the app. The active language is saved in the background, so the very first visit needs a minute or so online before everything works offline.
 - Checked in headless Chromium at 390 px light and 320 px dark, in both languages. The browser scripts are not in the repository. Their reading flow now takes its answers from the story on screen.
 
@@ -110,7 +110,6 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Checked in headless Chromium at 390 px light and 320 px dark, with the real audio, including the diagnostic, the stage jump, three-way switching and offline playback.
 - In printed italics (Literata) `д` looks like `∂`, not like `g`; the `g` shape belongs to handwriting. The letter's note and card say both.
 - All stress marks were compared with an automatic stress tool, and all word forms with a Russian dictionary. The remaining differences are words with two valid stresses.
-- Practice alone reaches stage 9 in `he-ru` too. Patterns hold back stage 10.
 - The letters drill moved its buttons by 4 px between drill types at 320 px. Fixed for all languages.
 
 ## Milestone 5.2 notes
@@ -124,23 +123,33 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - The audio script keeps every finished recording in `.cache/seed-audio` (not in git). One run made all 177 clips with no failures; failure handling was tested against a simulated service.
 - Checked in Chromium at 390 light and 320 dark with the web server really switched off: all 606 clips load and decode, and the badge goes away when one clip is deleted.
 
+## Milestone 5.3 notes
+
+- **Stage 12 of 12 is reachable offline in `he-en`, `he-ru` and `he-ar`**, without AI, a stage jump or a lower threshold. `levels.test.ts` walks every pack stage by stage with only the content that is open there. It still takes the skill: the last reading levels need 160 wpm in Russian and 125 in Arabic at the most, or fewer with more stories and sessions.
+- **`he-ru`:** 190 units, 26 patterns (19 frames and 7 exchanges), 10 stories, 8 probe texts. New trap tags: `aspect` and `motion_prefix`.
+- **`he-ar`:** 180 units, 26 patterns (14 frames and 12 exchanges), 14 dialogues, 8 texts, 6 probe texts.
+- **Five more `he-ar` foundation cards** (17 now). 26 Arabic patterns are worth 0.75 of a level each, so with the first seven cards they ended at level 26 of 30. The new cards close that gap with what was asked for anyway: other accents, root moulds, time and condition, tact in business, and signs.
+- Every earlier id keeps its place, text and clip. 169 Arabic drafts and 153 Russian clips were added, none failed, and no earlier file changed. Offline sizes as Settings shows them: `he-en` 606 clips and 13.2 MB, `he-ar` 549 and 10.5 MB, `he-ru` 605 and 12.1 MB.
+- **Russian voices:** the service was overloaded for these two voices. It left most requests unanswered, above all those for word times or a slower speed. After a first failed try the script now makes a plain request, slows it to the same tempo with `ffmpeg`, and works out the word times itself from the sentence times and the pauses it hears. Most of the five new stories got their times this way. Against speech recognition, half of their phrase starts are within about 0.1 s. In earlier stories with known times, nine of ten phrases that begin inside a sentence were within 0.25 s, the worst 0.9 s off.
+- **Word goal:** the Dashboard (Advanced Mode) shows automated words against the number that the next stage takes, and the stage 12 number at the top. It replaces the fixed 25 and 20 of the packs. The bar can step back when a new stage sets a larger goal; the count itself never does, and no level depends on it.
+- **Checked by speech recognition:** all new Russian clips (story texts match to 99%; only `идти` and `дойти` were never recognized, so listen to those two first) and all new Arabic drafts (many single words were misheard, as is usual for a word without a sentence). It cannot check stress, dialect or naturalness.
+- **Checked in Chromium** at 390 light and 320 dark, with the web server really switched off: every clip of both languages loads and decodes; new Tier 3 patterns, a new story with its questions, the five Arabic cards and the word goal work; clearing one language's audio leaves the other two and their records untouched.
+
 ## Open items
 
-- **`he-ru` needs a Russian speaker's review.** Nobody has checked the wording, the Hebrew explanations or the clips by ear. Listen first to the sound pairs, above all the soft endings (`мат`/`мать`) and the two shifted voicings.
+- **`he-ru` needs a Russian speaker's review.** Nobody has checked the wording, the Hebrew explanations or the clips by ear, including the 120 units, 10 patterns and 5 stories of Milestone 5.3. Listen first to the sound pairs, above all the soft endings (`мат`/`мать`) and the two shifted voicings.
 
-- **`he-ar` needs an Arabic speaker before learners rely on it.** Nobody has checked the Arabic wording, the transliterations or the clips by ear. The voices lean towards standard Arabic, and emphatics (`ص ض ط ظ`) and gutturals (`ح ع`) are the least reliable, which is exactly what the sound pairs train.
+- **`he-ar` needs an Arabic speaker before learners rely on it.** Nobody has checked the Arabic wording, the transliterations or the clips by ear, including the 120 units, 4 patterns, 5 cards and 8 texts and dialogues of Milestone 5.3. The voices lean towards standard Arabic, and emphatics (`ص ض ط ظ`) and gutturals (`ح ع`) are the least reliable, which is exactly what the sound pairs train.
 - **Human recordings for `he-ar`:** put the file in `public/audio/he-ar/` and change the clip's entry in `manifest.json` (`path`, `source: human_recording`, `speakerId`, `dialect`, `speechEndMs`). For a passage, update `passageTimings` too. The script never overwrites a human recording. The notice in Settings and the badge disappear by themselves.
 - Reply latency is measured from the microphone's level. Loud speakers or background noise can make a reply look early, so the learner's own "I said it" is always needed too.
 
-- **In `he-ar` and `he-ru`, stage 9 is the highest that practice alone can reach now.** Only patterns hold back stage 10. The stage jump test can go further. `he-en` reaches stage 12.
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **Probe passages:** ten in `he-en`, fewer in the others, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, eight in `he-ru`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.
 - **Needs a real key:** the Gemini request follows the published docs, but a successful answer was tested only against a simulated server. Use the check button in Settings, then one round of speaking.
 - **Content review:** Hebrew glosses, tips and coach wording, foundation cards, letter roles, and English passages and patterns, above all the 135 units, 12 patterns and 6 stories of Milestone 5.2, should be proofread by a bilingual editor.
-- `milestoneTargets.automatedUnits` (25) was set for the first lexicon. Raising it lowers progress already shown, so it was left alone in Milestone 5.2; it needs a decision.
 - Hyphenated words (`well-known`) count as one lemma, so vocabulary lists must include them whole.
 - **Tooling:** `npm audit` reports 4 moderate advisories in `vite-plugin-pwa`'s build-time dependencies. Accepted: they do not ship to users.

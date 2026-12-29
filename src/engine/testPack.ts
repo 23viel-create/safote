@@ -235,7 +235,6 @@ export const TEST_PACK: LanguagePack = {
   pacerSpeed: { min: 120, max: 220, step: 10, initial: 170 },
   thresholds: THRESHOLDS,
   milestoneTargets: {
-    automatedUnits: 1,
     readingSpeedGain: 0.25,
     meanLengthOfRunGain: 0.25,
     midClausePauseReduction: 0.25,

@@ -1,5 +1,6 @@
 import { stripProsody } from '../../../engine/prosody'
 import type { ComprehensionQuestion } from '../../../engine/types'
+import { advancedDialogues, advancedPassages } from './passageSourcesAdvanced'
 
 /**
  * `[prosodyMarkup, glossL1]`. The asterisks surround whole stressed words: the letters of a
@@ -42,7 +43,7 @@ export const phraseText = (markup: string) => stripProsody(markup)
 /** Said to a woman: the same letters, another vowel. */
 const TO_WOMAN = { يسلمك: 'יְסַלְמֵכּ', يعافيك: 'יְעַאפִיכִּי' }
 
-/** Ten short exchanges to listen to, shadow and re-enact. */
+/** Fourteen short exchanges to listen to, shadow and re-enact. */
 export const dialogueSources: readonly DialogueSource[] = [
   {
     id: 'good-morning',
@@ -220,6 +221,7 @@ export const dialogueSources: readonly DialogueSource[] = [
     speakingPromptL1: 'חבר מציע קפה. הסבירו למה לא היום, ומתי כן.',
     speakingCues: ['ما بقدرش', 'تعبان', 'بكرا'],
   },
+  ...advancedDialogues,
 ]
 
 /** Four connected, unvoweled stories. All their words come from the lexicon of the pack. */
@@ -392,4 +394,5 @@ export const passageSources: readonly PassageSource[] = [
       },
     ],
   },
+  ...advancedPassages,
 ]

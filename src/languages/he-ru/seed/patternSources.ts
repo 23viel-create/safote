@@ -1,15 +1,7 @@
-import type { ChunkSlotDrill, ImitationSentence } from '../../types'
+import { type ExchangeSource, type PatternSource, drill, imitate } from './patternSourceTypes'
+import { advancedExchanges, advancedPatterns } from './patternSourcesAdvanced'
 
-export interface ExchangeSource {
-  id: string
-  call: string
-  callL1: string
-  reply: string
-  replyL1: string
-  noteL1: string
-}
-
-/** Five social exchanges: what one side says, and a natural answer. */
+/** Seven social exchanges: what one side says, and a natural answer. */
 export const exchangeSources: readonly ExchangeSource[] = [
   {
     id: 'call-hello',
@@ -41,35 +33,10 @@ export const exchangeSources: readonly ExchangeSource[] = [
     reply: 'Наве́рное, не полу́чится.', replyL1: 'כנראה לא יסתדר',
     noteL1: '״לא״ לבד נשמע חד. {не полу́чится} אומר שהנסיבות מפריעות, לא שאינכם רוצים.',
   },
+  ...advancedExchanges,
 ]
 
-type DrillSource = Omit<ChunkSlotDrill, 'id'>
-type ImitationSource = Omit<ImitationSentence, 'id' | 'audioUrl'>
-
-export interface PatternSource {
-  id: string
-  frame: string
-  contrastTipL1: string
-  intro: { chunks: string[]; slotIndices: number[]; meaningL1: string }
-  drills: DrillSource[]
-  imitations: ImitationSource[]
-}
-
-const drill = (cueL1: string, frame: string, tiles: string[], ...answer: string[]): DrillSource => ({
-  cueL1,
-  frame,
-  tiles,
-  acceptedVariants: [answer],
-})
-
-const imitate = (
-  sentence: string,
-  questionL1: string,
-  options: readonly [string, string],
-  answer: 0 | 1 = 0,
-): ImitationSource => ({ sentence, questionL1, options, answer })
-
-/** Eleven sentence patterns, roughly in the order in which learners come to control them. */
+/** Nineteen sentence patterns, roughly in the order in which learners come to control them. */
 export const patternSources: readonly PatternSource[] = [
   {
     id: 'place-direction',
@@ -302,6 +269,7 @@ export const patternSources: readonly PatternSource[] = [
       imitate('Мы пое́дем на авто́бусе.', 'איך הם ייסעו?', ['במונית', 'באוטובוס'], 1),
     ],
   },
+  ...advancedPatterns,
 ]
 
 export const callPath = (id: string) => `patterns/${id}-call`

@@ -84,7 +84,7 @@ describe('pack', () => {
 
   it('finds the dictionary form of a word, and does not guess for short ones', () => {
     const lemmas = (text: string) => pack.tokenize(text).map((token) => pack.lemmatize(token))
-    expect(lemmas('В го́роде, по-ру́сски! Шёл')).toEqual(['в', 'город', 'по-русски', 'шел'])
+    expect(lemmas('В го́роде, по-ру́сски! Пёс')).toEqual(['в', 'город', 'по-русски', 'пес'])
     expect(lemmas('рестораном собаками аккуратная')).toEqual(['ресторан', 'собака', 'аккуратный'])
     expect(lemmas('почти водка')).toEqual(['почти', 'водка'])
   })
@@ -117,7 +117,7 @@ describe('stages', () => {
     expect(speeds).toEqual([...speeds].sort((a, b) => a - b))
   })
 
-  it('reaches stage 9 with everything in the pack done', () => {
+  it('reaches stage 12 with everything in the pack done', () => {
     const now = new Date('2026-03-01T08:00:00.000Z')
     const iso = now.toISOString()
     const snapshot = computeProgressionSnapshot({
@@ -162,12 +162,12 @@ describe('stages', () => {
         pairId: 'he-ru',
         dateIso: iso,
         mode: 'full' as const,
-        completedBlocks: ['reading', 'speaking', `passage:${seed.passages[i % 5]!.id}`],
+        completedBlocks: ['reading', 'speaking', `passage:${seed.passages[i % 10]!.id}`],
         durationSec: 800,
       })),
       now,
     })
-    expect(snapshot).toMatchObject({ currentStage: 9, blockingTracks: ['patterns'] })
+    expect(snapshot).toMatchObject({ currentStage: 12, blockingTracks: [] })
   })
 })
 
@@ -241,10 +241,10 @@ describe('letters', () => {
 })
 
 describe('lexicon', () => {
-  it('has 70 words: 25 known from Hebrew, and all nine false friends', () => {
-    expect(units).toHaveLength(70)
-    expect(new Set(units.map(({ id }) => id)).size).toBe(70)
-    expect(new Set(units.map(({ text }) => text)).size).toBe(70)
+  it('has 190 words: 25 known from Hebrew, and all nine false friends', () => {
+    expect(units).toHaveLength(190)
+    expect(new Set(units.map(({ id }) => id)).size).toBe(190)
+    expect(new Set(units.map(({ text }) => text)).size).toBe(190)
     expect(
       units.filter(({ transferTrapTag }) => transferTrapTag === 'false_friend').map(({ text }) => text).sort(),
     ).toEqual(
@@ -290,9 +290,9 @@ describe('sound pairs', () => {
 })
 
 describe('patterns', () => {
-  it('has 12 topics: 11 sentence patterns and the social exchanges', () => {
-    expect(frames).toHaveLength(11)
-    expect(exchanges).toHaveLength(5)
+  it('has 26 topics: 19 sentence patterns and the social exchanges', () => {
+    expect(frames).toHaveLength(19)
+    expect(exchanges).toHaveLength(7)
     // In the order in which learners come to control them.
     expect(frames.map(({ id }) => id)).toEqual(patternSources.map(({ id }) => id))
     const ids = seed.patterns.flatMap(({ id, drills, imitations }) => [
@@ -342,8 +342,8 @@ describe('patterns', () => {
 })
 
 describe('passages', () => {
-  it('has five, for stages 1 to 5', () => {
-    expect(seed.passages.map(({ fromStage }) => fromStage)).toEqual([1, 2, 3, 4, 5])
+  it('has ten, for stages 1 to 10', () => {
+    expect(seed.passages.map(({ fromStage }) => fromStage)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
   it.each(seed.passages.map((passage) => [passage.id, passage] as const))('%s is complete', (_, passage) => {
@@ -412,8 +412,8 @@ describe('passages', () => {
     expect(met('Брат ещё на рабо́те,')).toContain('na-rabote')
   })
 
-  it('keeps four probe passages, without marks, and 30 probe words out of practice', () => {
-    expect(seed.probePassages).toHaveLength(4)
+  it('keeps eight probe passages, without marks, and 30 probe words out of practice', () => {
+    expect(seed.probePassages).toHaveLength(8)
     expect(seed.semanticProbeItems).toHaveLength(30)
     const practiced = new Set(seed.passages.map(({ title }) => stripStress(title)))
     for (const { title, paragraphs, comprehensionQuestions } of seed.probePassages) {

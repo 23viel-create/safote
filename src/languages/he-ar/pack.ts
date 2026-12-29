@@ -48,7 +48,6 @@ export const heArPack: LanguagePack = {
     comprehensionGateMin: 0.8,
   },
   milestoneTargets: {
-    automatedUnits: 20,
     readingSpeedGain: 0.25,
     meanLengthOfRunGain: 0.25,
     midClausePauseReduction: 0.25,

@@ -1,4 +1,5 @@
 import { stripStress } from '../../../engine/stress'
+import { advancedLexicon } from './lexiconSourcesAdvanced'
 
 export type TrapTag =
   | 'false_friend'
@@ -7,8 +8,10 @@ export type TrapTag =
   | 'final_devoicing'
   | 'soft_consonant'
   | 'consonant_cluster'
+  | 'aspect'
+  | 'motion_prefix'
 
-/** The 70 core words of the he-ru pack, each with its stress mark. */
+/** The 190 words of the he-ru pack, each with its stress mark. */
 export interface LexiconEntry {
   id: string
   stressed: string
@@ -135,4 +138,5 @@ export const lexiconSources: readonly LexiconEntry[] = [
   ...falseFriends,
   ...everyday,
   ...deeper,
+  ...advancedLexicon,
 ]

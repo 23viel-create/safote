@@ -9,7 +9,7 @@ import {
   patternSources,
   replyPath,
 } from './patternSources'
-import { hvptPath, hvptWordIds, qalbPath, qalbVariants, seedHvpt } from './seedHvpt'
+import { dialectPath, dialectWords, hvptPath, hvptWordIds, qalbPath, qalbVariants, seedHvpt } from './seedHvpt'
 import { letterAudioPath, letterAudioWords } from './seedLetters'
 import { wordPath } from './seedLexicon'
 import { passagePath } from './seedPassages'
@@ -57,6 +57,12 @@ export const audioJobs = {
     ...qalbVariants.map(({ dialect }) => ({
       path: qalbPath(dialect),
       text: QALB_SPELLINGS[dialect],
+      speakerId: dialect === 'bedouin' ? HARD_G : MALE,
+      dialect,
+    })),
+    ...dialectWords.map(({ id, heard, dialect }) => ({
+      path: dialectPath(id),
+      text: heard,
       speakerId: dialect === 'bedouin' ? HARD_G : MALE,
       dialect,
     })),

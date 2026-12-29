@@ -470,9 +470,14 @@ describe('switching between he-en, he-ar and he-ru', () => {
         firstAutomatedIso: iso,
       })),
     )
-    await storage.patterns.put(
-      applyPatternReview(markPatternIntroduced(patterns[0]!, now), 'good', { now, isCorrect: true }),
+    // The newest content of the last tier lives by the same rules.
+    await storage.lexicalUnits.putMany(
+      units.slice(-3).map((unit) => ({ ...unit, introducedAtIso: iso })),
     )
+    await storage.patterns.putMany([
+      applyPatternReview(markPatternIntroduced(patterns[0]!, now), 'good', { now, isCorrect: true }),
+      markPatternIntroduced(patterns.at(-1)!, now),
+    ])
     await storage.letters.putMany(
       markLettersTestedOut(symbols.slice(0, 5).map(({ id }) => id), [], pairId, now),
     )
@@ -503,8 +508,8 @@ describe('switching between he-en, he-ar and he-ru', () => {
     expect(arabic.progression).toMatchObject({ pairId: 'he-ar', currentStage: 1 })
     expect(russian.progression).toMatchObject({ pairId: 'he-ru', currentStage: 1 })
     expect(english.rows.units).toHaveLength(210)
-    expect(arabic.rows.units).toHaveLength(60)
-    expect(russian.rows.units).toHaveLength(70)
+    expect(arabic.rows.units).toHaveLength(180)
+    expect(russian.rows.units).toHaveLength(190)
 
     await practise('he-ar', 5)
     const practisedArabic = await open('he-ar')

@@ -37,8 +37,6 @@ export interface CognitiveThresholds {
 
 /** What it takes to complete each capability milestone (see `milestones.ts`). */
 export interface MilestoneTargets {
-  /** Units that have reached `automated` at least once. */
-  readonly automatedUnits: number
   /** Relative gains over the learner's first probe (0.25 = 25%). */
   readonly readingSpeedGain: number
   readonly meanLengthOfRunGain: number

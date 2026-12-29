@@ -1,57 +1,8 @@
-import type {
-  FoundationBlock,
-  FoundationBuildItem,
-  FoundationCard,
-  FoundationExample,
-  SoundPickItem,
-} from '../../types'
 import { textSlug } from './audioPaths'
+import { type FoundationSource, build, change, hear, qalb } from './foundationSourceTypes'
+import { advancedFoundations } from './foundationSourcesAdvanced'
 
-/** `clip` names a recording that is not simply this text in the voice of the city. */
-interface ExampleSource extends Omit<FoundationExample, 'audioUrl'> {
-  clip?: string
-}
-
-interface FoundationSource extends Omit<FoundationCard, 'order' | 'explanationBlocks' | 'drills'> {
-  explanationBlocks: readonly (Omit<FoundationBlock, 'examples'> & {
-    examples: readonly ExampleSource[]
-  })[]
-  drills: readonly (
-    | (Omit<SoundPickItem, 'id' | 'audioUrl'> & { clip?: string })
-    | Omit<FoundationBuildItem, 'id'>
-  )[]
-}
-
-type DrillSource = FoundationSource['drills'][number]
-
-const hear = (word: string, options: readonly string[], clip?: string): DrillSource => ({
-  type: 'sound_pick',
-  promptL1: 'איזו מילה שמעתם?',
-  word,
-  options,
-  answer: options.indexOf(word),
-  clip,
-})
-
-const build = (
-  cueL1: string,
-  frame: string,
-  tiles: readonly string[],
-  ...answer: string[]
-): DrillSource => ({ type: 'slot_build', cueL1, frame, tiles, acceptedVariants: [answer] })
-
-const change = (
-  cueL1: string,
-  source: string,
-  frame: string,
-  tiles: readonly string[],
-  ...answer: string[]
-): DrillSource => ({ type: 'transform', cueL1, source, frame, tiles, acceptedVariants: [answer] })
-
-/** Clips of قلب as four communities say it; also listed in `seedHvpt.ts`. */
-const qalb = (dialect: string) => `hvpt/qalb-${dialect}`
-
-/** The 12 cards in teaching order: ear and manners first, script later. */
+/** The 17 cards in teaching order: ear and manners first, script later, tact and signs last. */
 export const foundationSources: readonly FoundationSource[] = [
   {
     id: 'dialect-map',
@@ -549,6 +500,7 @@ export const foundationSources: readonly FoundationSource[] = [
       build('אני רוצה קפה', 'بدّي ___', ['قلب', 'قهوة', 'قمر'], 'قهوة'),
     ],
   },
+  ...advancedFoundations,
 ]
 
 /** What is read aloud: the text without the marks around the part to notice. */

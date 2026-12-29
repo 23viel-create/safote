@@ -19,7 +19,7 @@ export type MilestoneId =
 
 export interface CapabilityMilestone {
   id: MilestoneId
-  /** 0–1, never decreasing. */
+  /** 0–1. It decreases only when a new stage sets a larger goal for words. */
   progress: number
   /** At the pace of the last 28 days; `null` if reached or there is too little to go on. */
   estimatedWeeks: number | null
@@ -38,6 +38,8 @@ export interface MilestoneInput {
   thresholds: LanguagePack['thresholds']
   now: Date
   targets: MilestoneTargets
+  /** Words that have ever become automated to aim for; see `automatedWordsGoal`. */
+  wordsGoal: number
 }
 
 const MS_PER_WEEK = 7 * 86_400_000
@@ -67,6 +69,7 @@ function progressAt(
   probesInOrder: readonly WeeklyTransferProbe[],
   thresholds: LanguagePack['thresholds'],
   targets: MilestoneTargets,
+  wordsGoal: number,
 ): Record<MilestoneId, number> {
   const automatedCount = units.filter(
     (unit) => unit.firstAutomatedIso !== null && Date.parse(unit.firstAutomatedIso) <= timeMs,
@@ -85,7 +88,7 @@ function progressAt(
   )
 
   return {
-    core_lexical_automatization: clamp01(automatedCount / targets.automatedUnits),
+    core_lexical_automatization: clamp01(automatedCount / wordsGoal),
     fluent_unseen_reading: bestScore(readingSpeeds, (speed, baseline) =>
       shareOfWay(baseline, speed, baseline * (1 + targets.readingSpeedGain)),
     ),
@@ -113,7 +116,7 @@ function progressAt(
 
 /** Expects data of a single language pair. */
 export function computeMilestones(input: MilestoneInput): MilestoneReport {
-  const { units, probes, sessionLogs, thresholds, targets } = input
+  const { units, probes, sessionLogs, thresholds, targets, wordsGoal } = input
   const nowMs = input.now.getTime()
   const probesInOrder = [...probes].sort((a, b) => a.weekNumber - b.weekNumber)
 
@@ -125,8 +128,8 @@ export function computeMilestones(input: MilestoneInput): MilestoneReport {
     sessionTimes.some((time) => time >= nowMs - VELOCITY_WINDOW_MS) &&
     nowMs - windowStart >= MIN_HISTORY_MS
 
-  const current = progressAt(nowMs, units, probesInOrder, thresholds, targets)
-  const earlier = progressAt(windowStart, units, probesInOrder, thresholds, targets)
+  const current = progressAt(nowMs, units, probesInOrder, thresholds, targets, wordsGoal)
+  const earlier = progressAt(windowStart, units, probesInOrder, thresholds, targets, wordsGoal)
   const windowWeeks = (nowMs - windowStart) / MS_PER_WEEK
 
   const milestones = (Object.keys(current) as MilestoneId[]).map((id): CapabilityMilestone => {

@@ -52,7 +52,7 @@ The same `id` can therefore exist in two pairs without collision, and all reads 
 
 `src/platform/index.ts` checks `Capacitor.isNativePlatform()` on the global object that the native shell injects, so `@capacitor/core` is not a dependency today. Until native adapters exist, both runtimes use the web adapters, which also work inside a Capacitor WebView.
 
-In Milestone 5.3:
+In Milestone 6.0:
 
 1. Add `src/platform/native.ts` implementing the same interfaces (SQLite storage, native audio, mic, STT).
 2. Select it in `src/platform/index.ts` when the runtime is native.
@@ -93,7 +93,7 @@ The script is incremental: `scripts/seed-audio-lock.json` records the voice and 
 
 `-- --pack he-ar` does the same for Arabic, with its own lock file. There the script writes `public/audio/he-ar/manifest.json`, which maps every clip id to `path`, `source` (`synthetic_placeholder` or `human_recording`), `speakerId`, `dialect` and `speechEndMs`, and holds the phrase times of the passages. The app reads all of this from the manifest, so replacing a clip needs no code. The script never touches a clip marked `human_recording`.
 
-`-- --pack he-ru` works the same way, with `source: synthetic_voice`: speech that is good enough to learn from, so the app shows no draft notice. Only two Russian voices exist, Svetlana and Dmitry. For the sound pairs each also speaks at another pitch and pace (`ru-f1-low`, `ru-m1-high`), so the ear meets four voicings by two people. The voices get the text without stress marks: at a mark they break the word and read the rest of it letter by letter. They stress ordinary words correctly on their own, but always say `за́мок` and `ре́ки`, so `audioJobs.ts` respells `замо́к` and `реки́`. A new pair of words that differ only in stress has to be checked by ear, or by its vowels in Praat. The Russian voices are sometimes out of order for minutes, or drop every request that takes over 21 s. So the script records passages in parts of one or two sentences, gives each request 20 s and three retries, and then lists what is missing. Finished recordings wait in the system's temporary folder, and the next run goes on from there.
+`-- --pack he-ru` works the same way, with `source: synthetic_voice`: speech that is good enough to learn from, so the app shows no draft notice. Only two Russian voices exist, Svetlana and Dmitry. For the sound pairs each also speaks at another pitch and pace (`ru-f1-low`, `ru-m1-high`), so the ear meets four voicings by two people. The voices get the text without stress marks: at a mark they break the word and read the rest of it letter by letter. They stress ordinary words correctly on their own, but always say `за́мок` and `ре́ки`, so `audioJobs.ts` respells `замо́к` and `реки́`. A new pair of words that differ only in stress has to be checked by ear, or by its vowels in Praat. The Russian voices are sometimes out of order for minutes, or drop every request that takes over 21 s. So the script records passages in parts of one or two sentences, gives each request 20 s and three retries, and then lists what is missing. They may also ignore any request that asks for word times or another speed, and still answer a plain one within a second. So from the second try on the script sends a plain request, brings it to the usual tempo with `ffmpeg` (`atempo`, same MP3 format), and works out where each word is: the pauses it hears are matched to the punctuation, and the words between two pauses share the time by length. The service's sentence times include the silence after the sentence, so that is trimmed first.
 
 The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a cache cannot answer.
 
@@ -132,7 +132,7 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 - **`conductor.ts`** — `buildDailyPlan`: today's focus, the reason for it, and a plan for each duration.
 - **`passageOrder.ts`** — which practice passage comes next.
 - **`planner.ts`** — unit selection for `micro` sessions: due reviews, then slow trap-tagged declarative units, then a few units flagged `needsIntro`, then introduced units that were never tested.
-- **`milestones.ts`** — capability milestones that never move backwards. Targets come from `LanguagePack.milestoneTargets`.
+- **`milestones.ts`** — capability milestones. Targets come from `LanguagePack.milestoneTargets`, and the word goal from `automatedWordsGoal` in `levels.ts`: the automated words that the next stage's vocabulary level takes, or those of stage 12 once it is reached. Only the word bar can step back, when a new stage sets a larger goal.
 - **`reading.ts`** — active phrase lookup, silent-reading pacer (the recording's rhythm scaled to a target speed), comprehension scoring by concept.
 - **`prosody.ts`** — stress markup parser and sentence boundaries for Micro-Shadowing.
 - **`vad.ts`** — pauses and syllable nuclei from raw samples (see below).

@@ -1,3 +1,5 @@
+import { ADVANCED_TABLE } from './wordFormsAdvanced'
+
 /**
  * Every Arabic word that the pack shows, by dictionary form: `form=Hebrew transliteration`.
  * The transliteration follows city speech, not the spelling. ח is ح and ח׳ is خ; ע is ع
@@ -328,14 +330,37 @@ export interface WordForm {
 /** Marks and the lengthening stroke: بدّي and بدي are one word to the learner. */
 export const normalizeArabic = (text: string) => text.replace(/[\u064b-\u0652\u0670\u0640\u200d]/g, '')
 
+/** Before these letters the article sounds like the first letter of the word. */
+const ASSIMILATING = 'تثدذرزسشصضطظلنج'
+
+/** The same word after the article alone, and after the article with a preposition or "and". */
+const withArticle = (form: string, sound: string): (readonly [string, string])[] => {
+  const [, first, geresh = ''] = /^(\p{Script=Hebrew})\p{M}*(׳)?/u.exec(sound)!
+  const article = ASSIMILATING.includes(form[0]!) ? first! + geresh : 'ל'
+  return [
+    [`ال${form}`, `אִ${article}־${sound}`],
+    [`بال${form}`, `בִּ${article}־${sound}`],
+    [`عال${form}`, `עַ${article}־${sound}`],
+    [`وال${form}`, `וִ${article}־${sound}`],
+    [`لل${form}`, `לַ${article}־${sound}`],
+  ]
+}
+
+const ENTRY = /^([^=*+]+)(\*?)(\+?)=(.+)$/
+
 export const wordForms: ReadonlyMap<string, WordForm> = new Map(
-  TABLE.trim()
+  // The first table comes last, so that its forms are the ones that count.
+  (ADVANCED_TABLE + TABLE.trimStart())
+    .trim()
     .split('\n')
     .flatMap((line) => {
       const [lemma, forms] = line.split(': ') as [string, string]
-      return forms.split(' ').map((entry): [string, WordForm] => {
-        const [form, transliteration] = entry.split('=') as [string, string]
-        return [form, { lemma, transliteration }]
+      return forms.split(' ').flatMap((entry) => {
+        const [, form, star, plus, sound] = ENTRY.exec(entry) as unknown as [string, string, string, string, string]
+        const all: (readonly [string, string])[] = [[form, sound]]
+        if (star) all.push(...withArticle(form, sound))
+        if (plus) all.push([`و${form}`, `וּ־${sound}`])
+        return all.map(([text, transliteration]): [string, WordForm] => [text, { lemma, transliteration }])
       })
     }),
 )

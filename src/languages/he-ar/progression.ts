@@ -5,9 +5,8 @@ const steps = (from: number, to: number, by: number) =>
   Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by)
 
 /**
- * With today's seed (31 signs, 5 + 7 cards, 6 sound pairs, 60 units, 22 patterns, 4 texts)
- * practice alone can reach 10, 30, 23, 30 and 30, which is stage 9. More patterns open the last
- * three stages; more content never lowers anyone.
+ * With today's seed (31 signs, 5 + 12 cards, 6 sound pairs, 180 units, 26 patterns, 8 texts)
+ * practice alone can reach level 30, and so stage 12. More content never lowers anyone.
  */
 export const heArTracks: readonly TrackDefinition[] = [
   {
