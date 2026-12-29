@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.1 in progress: the third pack, `he-ru`, is written, but its audio is still being generated, so tests and build fail until `manifest.json` is filled. **Next:** have an Arabic and a Russian speaker review their packs, record human audio for Arabic, and test on real phones; then Capacitor.
+**Current:** Milestone 5.1 complete: a third pack, `he-ru`. **Next:** have an Arabic and a Russian speaker review their packs, record human audio for Arabic, and test on real phones; then Capacitor.
 
 ## Milestones
 
@@ -17,7 +17,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 4.10** — Letters and script lab for any script, diagnostic that can be repeated and only promotes, stage jump test on blocking tracks only, `he-en` content for stages 8-9
 - [x] **Milestone 5.0** — Second pack `he-ar` (urban spoken Arabic): right-to-left target text with its own font, transliteration that fades out, call-and-response drill, 31 script symbols by shape, swap-ready audio manifest; audio saved per language
 - [x] **Recording and AI connection fix** — recording without encoding and decoding, failure codes in Advanced Mode, key check in Settings
-- [ ] **Milestone 5.1** — Third pack `he-ru` (Russian): stress marks that fade over three readings, word notes on tap, Cyrillic with true italics and an italic drill, 33 letters in five groups
+- [x] **Milestone 5.1** — Third pack `he-ru` (Russian): stress marks that fade over three readings, word notes on tap, Cyrillic with true italics and an italic drill, 33 letters in five groups
 - [ ] **Real-phone test of the web MVP**
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
 - [ ] **Milestone 5.2** — Capacitor wrap & native plugins
@@ -104,7 +104,9 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - The database schema stays at version 4. No `he-en` or `he-ar` id, clip or record changed.
 - `he-ru` content: 70 units (25 known from Hebrew, 9 false friends, 36 everyday words), 9 sound pairs, 33 letters, 12 pattern topics, 12 foundation cards, 5 stories of 120 to 170 words, 4 probe passages, 30 probe words.
 - The 12 pattern topics are 16 records: 11 sentence patterns, and the twelfth topic, social exchanges, as 5 separate call-and-response items.
-- 452 clips, @@SIZE@@, all `synthetic_voice`. There is no third Russian voice, so the sound pairs use two people in two voicings each.
+- 452 clips, 7.5 MB, all `synthetic_voice`. There is no third Russian voice, so the sound pairs use two people in two voicings each.
+- The voices cannot read stress marks, so they get plain text; `замо́к` and `реки́` are respelled for them. Every clip was checked by speech recognition, and the stress pairs by their vowels in Praat.
+- Checked in headless Chromium at 390 px light and 320 px dark, with the real audio, including the diagnostic, the stage jump, three-way switching and offline playback.
 - In printed italics (Literata) `д` looks like `∂`, not like `g`; the `g` shape belongs to handwriting. The letter's note and card say both.
 - All stress marks were compared with an automatic stress tool, and all word forms with a Russian dictionary. The remaining differences are words with two valid stresses.
 - Practice alone reaches stage 9 in `he-ru` too. Patterns hold back stage 10.
