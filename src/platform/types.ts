@@ -84,16 +84,15 @@ export interface AudioPlaybackService {
 }
 
 export interface AudioRecording {
+  /** 16-bit mono WAV at the rate of the device. */
   blob: Blob
   /** Playable with `AudioPlaybackService.load` until the recorder is disposed. */
   url: string
   durationMs: number
-  /** Mono samples in −1..1, for local analysis. */
+  /** Mono samples in −1..1 for analysis, at 16 kHz or the device's rate if that is lower. */
   pcmSamples: Float32Array
   sampleRate: number
 }
-
-export type MicrophonePermission = 'granted' | 'denied' | 'unavailable'
 
 export interface RecordingOptions {
   /** Called about 20 times a second while recording, with the current loudness as 0..1. */
@@ -101,10 +100,10 @@ export interface RecordingOptions {
 }
 
 export interface AudioRecorderService {
-  isAvailable(): boolean
-  /** Asks the user if needed. The microphone is released again right away. */
-  requestPermission(): Promise<MicrophonePermission>
-  /** Resolves once recording has begun. Rejects if disposed or stopped meanwhile. */
+  /**
+   * Asks for permission if needed, and resolves once sound is arriving. Like `stop`, rejects
+   * with a `RecorderError`, also when disposed meanwhile.
+   */
   start(options?: RecordingOptions): Promise<void>
   /** Ends the recording and releases the microphone. */
   stop(): Promise<AudioRecording>
@@ -146,11 +145,17 @@ export const MAX_TRANSFER_CORRECTIONS = 2
 
 /**
  * Optional runtime AI with the user's own key. It is `null` in offline mode, which is the
- * default; every feature must work without it and when any call fails.
+ * default; every feature must work without it and when any call fails. Calls reject with an
+ * `AIServiceError`.
  */
 export interface AIService {
+  /** Sends one tiny request, the way a real one is sent, to see whether the key works. */
+  checkConnection(): Promise<void>
   /** At most `MAX_TRANSFER_CORRECTIONS` items. Sends the recording to the provider. */
-  getMini432Feedback(audio: Blob, context: SpeakingContext): Promise<TransferCorrection[]>
+  getMini432Feedback(
+    recording: Pick<AudioRecording, 'pcmSamples' | 'sampleRate'>,
+    context: SpeakingContext,
+  ): Promise<TransferCorrection[]>
   /**
    * Returns raw, unverified text in `l2Code`. Only `generateVerifiedPassage` may call this;
    * nothing it returns may be displayed directly.

@@ -63,11 +63,15 @@ In Milestone 5.1:
 
 ### Recording
 
-`AudioRecorderService` records with `MediaRecorder` (Opus, or AAC in MP4 on Safari) and decodes the result to 16 kHz mono samples for local analysis. The microphone is open only while recording. Recordings are object URLs that `dispose()` revokes when the exercise closes; nothing is written to storage.
+`AudioRecorderService` reads the microphone's samples straight from the Web Audio engine (`pcmCapture.ts`), so there is no compressed file that would have to be decoded again. An `AudioWorklet` collects them, and a `ScriptProcessorNode` takes over where the worklet cannot load or stays silent. `start` resolves when the first samples arrive, so a microphone that delivers nothing is noticed at the start, not after the learner has spoken. `stop` collects the last samples before anything is closed.
+
+The recording is a 16-bit WAV at the device's own rate, for playback. Analysis and the optional upload use the same samples at 16 kHz (`resample`), so results do not depend on the microphone. Failures are `RecorderError`s with a `code` that names the stage; they are logged with `console.warn`, and Advanced Mode shows the code under the message. The microphone is open only while recording. Recordings are object URLs that `dispose()` revokes when the exercise closes; nothing is written to storage.
 
 ### Optional AI feedback (user's own key)
 
-`createAIService(key)` returns `null` without a key. The key is stored unencrypted in IndexedDB on the device and is sent only to Google. `getMini432Feedback` sends the round 1 recording as WAV to the Gemini Interactions API with `store: false`, and enforces the limit of two corrections again on the response. `generatePassageDraft` sends only the topic, or the draft being repaired. Any error or a 20-second timeout falls back to the offline reminders, which are on screen from the start.
+`createAIService(key)` returns `null` without a key. The key is stored unencrypted in IndexedDB on the device and is sent only to Google. `getMini432Feedback` sends the round 1 recording as WAV to the Gemini Interactions API with `store: false`, and enforces the limit of two corrections again on the response. `generatePassageDraft` sends only the topic, or the draft being repaired. Any error or a 45-second timeout falls back to the offline reminders, which are on screen from the start, with a short note below them that says why.
+
+Every failure is an `AIServiceError` with a `reason` (`invalid_key`, `quota`, `blocked`, `network`, …), logged without the key. `checkConnection` sends one tiny request to the same address and model as real ones; the button in Settings uses it. Requests carry only the `Content-Type` and `x-goog-api-key` headers, because the server refuses any request from a browser that adds the `Api-Revision` header shown in its docs.
 
 ### Navigation
 

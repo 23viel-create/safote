@@ -44,5 +44,6 @@ export const createAIService = (apiKey: string | null): AIService | null =>
   apiKey ? createGeminiService(apiKey) : null
 
 export { type Preferences, loadPreferences, savePreferences } from './preferences'
+export { type AIFailureReason, AIServiceError, RecorderError, type RecorderErrorCode } from './errors'
 export { MAX_TRANSFER_CORRECTIONS } from './types'
 export type * from './types'

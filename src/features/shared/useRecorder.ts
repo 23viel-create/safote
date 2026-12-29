@@ -1,14 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { type AudioRecording, audioRecorderService, feedbackService } from '../../platform'
+import {
+  type AudioRecording,
+  RecorderError,
+  type RecorderErrorCode,
+  audioRecorderService,
+  feedbackService,
+} from '../../platform'
 
 export type RecorderStatus = 'idle' | 'starting' | 'recording' | 'processing'
-export type RecorderProblem = 'denied' | 'unavailable' | 'failed'
+
+export interface RecorderProblem {
+  kind: 'denied' | 'unavailable' | 'failed'
+  /** Technical, for Advanced Mode. */
+  code: RecorderErrorCode | 'unknown'
+}
+
+function problemOf(error: unknown): RecorderProblem {
+  const code = error instanceof RecorderError ? error.code : 'unknown'
+  if (code === 'permission_denied') return { kind: 'denied', code }
+  if (code === 'no_microphone') return { kind: 'unavailable', code }
+  return { kind: 'failed', code }
+}
 
 /** Recordings stay playable, and only in memory, until the component unmounts. */
 export function useRecorder() {
   const [status, setStatus] = useState<RecorderStatus>('idle')
   const [problem, setProblem] = useState<RecorderProblem | null>(null)
-  const isPermittedRef = useRef(false)
   const levelListenersRef = useRef(new Set<(level01: number) => void>())
 
   useEffect(
@@ -25,25 +42,13 @@ export function useRecorder() {
     setStatus('starting')
     feedbackService.setPaused(true)
     try {
-      if (!isPermittedRef.current) {
-        const permission = await audioRecorderService.requestPermission()
-        if (permission !== 'granted') {
-          setProblem(permission)
-          setStatus('idle')
-          feedbackService.setPaused(false)
-          return false
-        }
-        isPermittedRef.current = true
-      }
       await audioRecorderService.start({
         onLevel: (level01) => levelListenersRef.current.forEach((listener) => listener(level01)),
       })
       setStatus('recording')
       return true
-    } catch {
-      // The permission may have been withdrawn, so ask again next time.
-      isPermittedRef.current = false
-      setProblem('failed')
+    } catch (error) {
+      setProblem(problemOf(error))
       setStatus('idle')
       feedbackService.setPaused(false)
       return false
@@ -54,8 +59,8 @@ export function useRecorder() {
     setStatus('processing')
     try {
       return await audioRecorderService.stop()
-    } catch {
-      setProblem('failed')
+    } catch (error) {
+      setProblem(problemOf(error))
       return null
     } finally {
       feedbackService.setPaused(false)

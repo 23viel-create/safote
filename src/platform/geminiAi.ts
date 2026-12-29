@@ -1,5 +1,6 @@
 import type { PassageRequest } from '../engine/passagePipeline'
-import { decodeToMono, encodeWav } from './pcm'
+import { type AIFailureReason, AIServiceError, logFailure } from './errors'
+import { encodeWav } from './pcm'
 import {
   type AIService,
   MAX_TRANSFER_CORRECTIONS,
@@ -9,7 +10,9 @@ import {
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 const MODEL = 'gemini-3.8-flash'
-const TIMEOUT_MS = 20_000
+/** A minute and a half of speech takes the model a while. */
+const TIMEOUT_MS = 45_000
+const CHECK_TIMEOUT_MS = 20_000
 
 const CORRECTIONS_SCHEMA = {
   type: 'object',
@@ -101,19 +104,29 @@ function outputText(response: unknown): string {
     .join('')
 }
 
+function parseOutput(response: unknown): Record<string, unknown> {
+  const text = outputText(response)
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch (error) {
+    throw new AIServiceError('bad_response', text === '' ? 'no output' : 'not JSON', error)
+  }
+  if (!isRecord(parsed)) throw new AIServiceError('bad_response', 'unexpected shape')
+  return parsed
+}
+
 export function parsePassage(response: unknown): string {
-  const parsed: unknown = JSON.parse(outputText(response))
-  if (!isRecord(parsed) || typeof parsed.text !== 'string') throw new Error('Unexpected AI response')
-  return parsed.text
+  const { text } = parseOutput(response)
+  if (typeof text !== 'string') throw new AIServiceError('bad_response', 'unexpected shape')
+  return text
 }
 
 /** Never trusts the model: checks every field and enforces the limit again. */
 export function parseCorrections(response: unknown): TransferCorrection[] {
-  const parsed: unknown = JSON.parse(outputText(response))
-  if (!isRecord(parsed) || !Array.isArray(parsed.corrections)) {
-    throw new Error('Unexpected AI response')
-  }
-  return parsed.corrections
+  const { corrections } = parseOutput(response)
+  if (!Array.isArray(corrections)) throw new AIServiceError('bad_response', 'unexpected shape')
+  return corrections
     .filter(
       (item): item is TransferCorrection =>
         isRecord(item) &&
@@ -124,41 +137,102 @@ export function parseCorrections(response: unknown): TransferCorrection[] {
     .slice(0, MAX_TRANSFER_CORRECTIONS)
 }
 
+/**
+ * Reads a refusal. The provider uses two formats: the gateway answers with an upper-case
+ * `status` and a `reason` in `details`, the model service with a lower-case `code`.
+ */
+export function classifyHttpFailure(status: number, body: unknown): AIServiceError {
+  const error = isRecord(body) && isRecord(body.error) ? body.error : {}
+  const message = typeof error.message === 'string' ? error.message : ''
+  const detailReason = asArray(error.details)
+    .filter(isRecord)
+    .map((detail) => detail.reason)
+    .find((reason) => typeof reason === 'string')
+  const label = [detailReason, error.status, error.code].find((part) => typeof part === 'string')
+  const fail = (reason: AIFailureReason) =>
+    new AIServiceError(reason, `HTTP ${status}${label ? `, ${String(label)}` : ''}`)
+
+  if (status === 401 || detailReason === 'API_KEY_INVALID' || /API key (not valid|expired)/i.test(message)) {
+    return fail('invalid_key')
+  }
+  if (/location is not supported/i.test(message)) return fail('region')
+  if (status === 402 || status === 429) return fail('quota')
+  if (status === 403 || /failed_precondition/i.test(String(label))) return fail('blocked')
+  if (status === 404) return fail('model_unavailable')
+  if (status === 408 || status === 504) return fail('timeout')
+  if (status >= 500) return fail('overloaded')
+  return fail('bad_request')
+}
+
+/** A request that never got an answer, or an answer that broke off. */
+export function classifyRequestError(error: unknown): AIServiceError {
+  if (error instanceof AIServiceError) return error
+  const name = error instanceof Error ? error.name : ''
+  if (name === 'TimeoutError' || name === 'AbortError') return new AIServiceError('timeout', name, error)
+  if (name === 'SyntaxError') return new AIServiceError('bad_response', name, error)
+  return new AIServiceError('network', name, error)
+}
+
+/** Copying in a right-to-left page can add invisible marks, which no header may contain. */
+export const cleanKey = (apiKey: string): string => apiKey.replace(/[^\x21-\x7e]/g, '')
+
 export function createGeminiService(apiKey: string): AIService {
-  const request = async (input: object[], schema: object): Promise<unknown> => {
+  const key = cleanKey(apiKey)
+
+  const request = async (body: object, timeoutMs = TIMEOUT_MS): Promise<unknown> => {
+    // No `Api-Revision` header, although the docs show one: the server refuses it from browsers.
     const response = await fetch(ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      body: JSON.stringify({
-        model: MODEL,
-        // Otherwise the provider keeps the learner's data for days or weeks.
-        store: false,
-        input,
-        response_format: { type: 'text', mime_type: 'application/json', schema },
-      }),
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      signal: AbortSignal.timeout(timeoutMs),
+      // Without `store: false` the provider keeps the learner's data for days or weeks.
+      body: JSON.stringify({ model: MODEL, store: false, ...body }),
     })
-    if (!response.ok) throw new Error(`AI request failed with status ${response.status}`)
-    return response.json()
+    if (response.ok) return response.json()
+    throw classifyHttpFailure(response.status, await response.json().catch(() => null))
   }
 
+  /** Every failure is logged here and leaves as an `AIServiceError`. */
+  const attempt = async <T>(stage: string, run: () => Promise<T>): Promise<T> => {
+    try {
+      return await run()
+    } catch (error) {
+      const failure = classifyRequestError(error)
+      logFailure('ai', stage, failure)
+      throw failure
+    }
+  }
+
+  const jsonFormat = (schema: object) => ({
+    response_format: { type: 'text', mime_type: 'application/json', schema },
+  })
+  /** These tasks need little reasoning, and the learner is waiting. */
+  const quick = { generation_config: { thinking_level: 'low' } }
+
   return {
-    async getMini432Feedback(audio, context) {
-      // Not every recording format is accepted (Safari's MP4 is not), but WAV always is.
-      const wav = encodeWav(await decodeToMono(audio))
-      const response = await request(
-        [
+    checkConnection: () =>
+      attempt('check', async () => {
+        const input = [{ type: 'text', text: 'Reply with the word OK.' }]
+        await request({ input, ...quick }, CHECK_TIMEOUT_MS)
+      }),
+
+    getMini432Feedback: ({ pcmSamples, sampleRate }, context) =>
+      attempt('feedback', async () => {
+        // The analysis rate is also what the model listens at, and keeps the upload small.
+        const wav = encodeWav({ samples: pcmSamples, sampleRate })
+        const input = [
           { type: 'text', text: buildFeedbackPrompt(context) },
           { type: 'audio', data: toBase64(wav), mime_type: 'audio/wav' },
-        ],
-        CORRECTIONS_SCHEMA,
-      )
-      return parseCorrections(response)
-    },
+        ]
+        return parseCorrections(
+          await request({ input, ...quick, ...jsonFormat(CORRECTIONS_SCHEMA) }),
+        )
+      }),
 
-    async generatePassageDraft(passageRequest, l2Code) {
-      const text = buildPassagePrompt(passageRequest, l2Code)
-      return parsePassage(await request([{ type: 'text', text }], PASSAGE_SCHEMA))
-    },
+    generatePassageDraft: (passageRequest, l2Code) =>
+      attempt('passage', async () => {
+        const input = [{ type: 'text', text: buildPassagePrompt(passageRequest, l2Code) }]
+        return parsePassage(await request({ input, ...jsonFormat(PASSAGE_SCHEMA) }))
+      }),
   }
 }

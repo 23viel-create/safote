@@ -51,6 +51,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - `prosodyMarkup` puts asterisks around each stressed SYLLABLE (`de*ci*ded`) and renders only through `<StressedText>`.
 - Probe passages and probe words (`seedProbes.ts`) are for measuring only and must never appear in practice. Reading speed counts only on an unseen passage with comprehension passed (`countsForReading`); a metric that was not measured is `null`, never 0.
 - Generated text reaches the UI only through `generateVerifiedPassage`; never render `generatePassageDraft` output directly.
+- Recordings are captured as raw samples, never through `MediaRecorder` or `decodeAudioData`. A new failure in `src/platform/` gets a code and a `console.warn` (`errors.ts`); codes reach the screen only through `<FailureCode>`.
 - Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key.
 - Screens above Home are history entries (`navigationService`); anything to save on leaving must be saved on unmount, because the system's Back action skips exit buttons.
 - Coach wording (headlines, rationales, `reasonL1`, stage and track titles) lives in the pack (`coachCopy`, `stages`, `tracks`), never in the engine.

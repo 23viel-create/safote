@@ -6,11 +6,13 @@ import { TargetText } from '../../components/TargetText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { selectTrapReminders } from '../../engine/traps'
 import type { LexicalUnit, ReadingPassage } from '../../engine/types'
-import type { AudioRecording, TransferCorrection } from '../../platform'
+import { AIServiceError, type AudioRecording, type TransferCorrection } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
+import { FailureCode } from '../shared/FailureCode'
+import { AI_FAILURE_TEXT } from '../shared/aiFailureText'
 import { useClipPlayer } from '../shared/useClipPlayer'
 
-type AiFeedback = 'off' | 'loading' | 'failed' | TransferCorrection[]
+type AiFeedback = 'off' | 'loading' | AIServiceError | TransferCorrection[]
 
 interface CalibrationPauseProps {
   passage: ReadingPassage
@@ -35,14 +37,16 @@ export function CalibrationPause({ passage, recording, onContinue }: Calibration
   useEffect(() => {
     if (!ai || !recording) return
     let active = true
-    ai.getMini432Feedback(recording.blob, {
+    ai.getMini432Feedback(recording, {
       l1Code: pack.l1Code,
       l2Code: pack.l2Code,
       topic: passage.title,
       focusTraps: reminders.map((unit) => unit.text),
     }).then(
       (corrections) => active && setFeedback(corrections),
-      () => active && setFeedback('failed'),
+      (error: unknown) =>
+        active &&
+        setFeedback(error instanceof AIServiceError ? error : new AIServiceError('network', '', error)),
     )
     return () => {
       active = false
@@ -70,12 +74,12 @@ export function CalibrationPause({ passage, recording, onContinue }: Calibration
 
       <p role="status" className="text-sm text-muted">
         {feedback === 'loading' && 'המשוב בדרך. בינתיים, הנה מה שכדאי לבדוק:'}
-        {feedback === 'failed' && 'המשוב לא הגיע הפעם. הנה מה שכדאי לבדוק לבד:'}
         {Array.isArray(feedback) &&
           (corrections.length > 0
             ? 'מתוך מה שאמרתם:'
             : 'לא נמצא משהו לתקן. הנה מה שכדאי לשמור עליו:')}
-        {feedback === 'off' && reminders.length > 0 && 'אם השתמשתם בביטויים האלה, בדקו:'}
+        {(feedback === 'off' || feedback instanceof AIServiceError) &&
+          reminders.length > 0 && 'אם השתמשתם בביטויים האלה, בדקו:'}
       </p>
       <ul className="divide-y divide-line">
         {corrections.length > 0
@@ -86,6 +90,15 @@ export function CalibrationPause({ passage, recording, onContinue }: Calibration
               <Reminder key={unit.id} unit={unit} tip={seed.catalog[unit.id]?.tipL1} />
             ))}
       </ul>
+      {/* Below the reminders, so that they stay where they are. */}
+      <div role="status" data-ai-failure className="text-sm text-muted">
+        {feedback instanceof AIServiceError && (
+          <>
+            <p>משוב ה-AI לא הגיע הפעם. {AI_FAILURE_TEXT[feedback.reason]}</p>
+            <FailureCode code={feedback.code} />
+          </>
+        )}
+      </div>
 
       <PrimaryButton className="mt-auto" onClick={onContinue}>
         לסבב 2

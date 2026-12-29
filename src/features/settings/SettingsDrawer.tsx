@@ -1,8 +1,9 @@
-import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { SecondaryButton } from '../../components/buttons'
 import { type OfflineAudioStatus, type ThemePreference, offlineAudioService } from '../../platform'
 import { useActivePack } from '../../components/ActivePackContext'
 import { useLearner } from '../learner/LearnerContext'
+import { AiKeySection } from './AiKeySection'
 import { usePreferences } from './PreferencesContext'
 import { AdvancedModeSwitch } from './toggles'
 
@@ -21,21 +22,14 @@ interface SettingsDrawerProps {
 }
 
 export function SettingsDrawer({ onRediagnose, onClose }: SettingsDrawerProps) {
-  const { ai, probes, setAiKey } = useLearner()
+  const { probes } = useLearner()
   const { theme, isSoundOn, setTheme, setSoundOn } = usePreferences()
-  const [draft, setDraft] = useState('')
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     const dialog = dialogRef.current
     if (dialog && !dialog.open) dialog.showModal()
   }, [])
-
-  const save = (event: FormEvent) => {
-    event.preventDefault()
-    setAiKey(draft.trim())
-    setDraft('')
-  }
 
   return (
     <dialog
@@ -104,32 +98,7 @@ export function SettingsDrawer({ onRediagnose, onClose }: SettingsDrawerProps) {
         ל-<bdi lang="en">Google</bdi>. המפתח נשמר רק במכשיר הזה, בלי
         הצפנה.
       </p>
-      {ai ? (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p role="status">מפתח שמור במכשיר</p>
-          <SecondaryButton onClick={() => setAiKey(null)}>למחוק את המפתח</SecondaryButton>
-        </div>
-      ) : (
-        <form onSubmit={save} className="mt-4 flex flex-col gap-3">
-          <label className="text-sm">
-            מפתח אישי
-            <input
-              type="password"
-              dir="ltr"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              className="mt-1 w-full rounded-xl border-2 border-edge bg-elevated px-4 py-3 focus:border-accent focus:outline-none"
-            />
-          </label>
-          <PrimaryButton type="submit" disabled={draft.trim() === ''}>
-            לשמור במכשיר
-          </PrimaryButton>
-        </form>
-      )}
+      <AiKeySection />
     </dialog>
   )
 }

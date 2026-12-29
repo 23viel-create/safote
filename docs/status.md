@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.0 complete: a second language, spoken Arabic (`he-ar`), with draft audio. **Next:** have an Arabic speaker review it, record human audio, and test on real phones; then Capacitor.
+**Current:** Milestone 5.0 complete, followed by a fix for recording on real microphones and a testable Gemini connection. **Next:** have an Arabic speaker review it, record human audio, and test on real phones; then Capacitor.
 
 ## Milestones
 
@@ -16,6 +16,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 4.9** — 12 stages over five whole-level tracks, track screens, 12 foundation cards (letters to tenses) with audio and micro-drills, card links from drills
 - [x] **Milestone 4.10** — Letters and script lab for any script, diagnostic that can be repeated and only promotes, stage jump test on blocking tracks only, `he-en` content for stages 8-9
 - [x] **Milestone 5.0** — Second pack `he-ar` (urban spoken Arabic): right-to-left target text with its own font, transliteration that fades out, call-and-response drill, 31 script symbols by shape, swap-ready audio manifest; audio saved per language
+- [x] **Recording and AI connection fix** — recording without encoding and decoding, failure codes in Advanced Mode, key check in Settings
 - [ ] **Real-phone test of the web MVP**
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
 - [ ] **Milestone 5.1** — Capacitor wrap & native plugins
@@ -90,6 +91,13 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Audio is no longer precached with the app. The active language is saved in the background, so the very first visit needs a minute or so online before everything works offline.
 - Checked in headless Chromium at 390 px light and 320 px dark, in both languages. The browser scripts are not in the repository. Their reading flow now takes its answers from the story on screen.
 
+## Recording and AI connection notes
+
+- The failure on a Windows desktop came from decoding the compressed recording. The same error was reproduced with a recording that has a header but no sound frames. Which microphone or driver caused it there is not known, and the fix still has to be confirmed on that computer.
+- The microphone is now opened once for each recording. Before, the first recording opened it twice.
+- Checked in Chromium at 16, 44.1 and 48 kHz (48 kHz in unit tests only) and through both capture paths: the speech measurements were identical.
+- The live Gemini server was checked with an invalid key only: address, browser access and error format. A successful answer still needs a real key.
+
 ## Open items
 
 - **`he-ar` needs an Arabic speaker before learners rely on it.** Nobody has checked the Arabic wording, the transliterations or the clips by ear. The voices lean towards standard Arabic, and emphatics (`ص ض ط ظ`) and gutturals (`ح ع`) are the least reliable, which is exactly what the sound pairs train.
@@ -103,7 +111,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.
-- **Needs a real key:** the Gemini request follows the published docs but was tested only against a simulated server.
+- **Needs a real key:** the Gemini request follows the published docs, but a successful answer was tested only against a simulated server. Use the check button in Settings, then one round of speaking.
 - **Content review:** Hebrew glosses, tips and coach wording, foundation cards, letter roles, and English passages and patterns, should be proofread by a bilingual editor.
 - `milestoneTargets.automatedUnits` (25) was set for the first lexicon. Raising it lowers progress already shown, so decide on it together with the next content expansion.
 - Hyphenated words (`well-known`) count as one lemma, so vocabulary lists must include them whole.
