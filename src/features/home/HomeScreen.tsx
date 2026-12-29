@@ -1,8 +1,10 @@
 import { useActivePack } from '../../components/ActivePackContext'
 import { IconButton } from '../../components/buttons'
 import { Icon } from '../../components/icons'
+import { hasScriptChecks } from '../../engine/conductor'
 import { isFoundationDone } from '../../engine/foundations'
 import { isLetterDone } from '../../engine/letters'
+import { isDialogue, openPassages } from '../../engine/passageOrder'
 import { getProbeStatus } from '../../engine/probeSchedule'
 import type { TrackId } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
@@ -10,6 +12,7 @@ import { useCoach } from '../learner/useCoach'
 import { StageCard } from '../progress/StageCard'
 import type { Launch } from '../session/SessionScreen'
 import { SoundToggle, ThemeToggle } from '../settings/toggles'
+import { isReadyToSpell } from '../warmup/buildDrillSteps'
 import { FocusCard } from './FocusCard'
 import { WorkspacePicker } from './WorkspacePicker'
 
@@ -48,10 +51,20 @@ export function HomeScreen({
   onOpenCustomPassages,
   onOpenSettings,
 }: HomeScreenProps) {
-  const { scriptSystem } = useActivePack()
-  const { seed, foundations, letters, hasSaveError, ai, probes, sessionLogs } = useLearner()
+  const pack = useActivePack()
+  const { scriptSystem } = pack
+  const { seed, units, passages, foundations, letters, hasSaveError, ai, probes, sessionLogs } = useLearner()
   const { snapshot, plan, stageJump } = useCoach()
   const { kind, isDue } = getProbeStatus(probes, new Date())
+
+  const isTalkFirst = openPassages(passages, snapshot.currentStage, 'reading').every(isDialogue)
+  const focused = FOCUSED.filter(
+    ({ focus }) =>
+      focus !== 'orthographic' || units.some((unit) => isReadyToSpell({ pack, letters }, unit)),
+  ).map(({ focus, title }) => ({
+    focus,
+    title: (focus === 'reading' && isTalkFirst && pack.coachCopy.stepLabels.dialogue) || title,
+  }))
 
   return (
     <>
@@ -84,7 +97,7 @@ export function HomeScreen({
           onStart={(mode) => onLaunch({ mode })}
           onMeasure={onMeasure}
           probeInvitation={
-            !isDue
+            !isDue || !hasScriptChecks(pack, snapshot.currentStage)
               ? null
               : kind === 'baseline'
                 ? 'מתי שנוח: בדיקת פתיחה, חמש דקות'
@@ -111,7 +124,7 @@ export function HomeScreen({
             תרגול ממוקד חופשי
           </summary>
           <ul className="divide-y divide-line">
-            {FOCUSED.map(({ focus, title }) => (
+            {focused.map(({ focus, title }) => (
               <li key={focus}>
                 <button
                   type="button"

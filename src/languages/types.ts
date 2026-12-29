@@ -17,6 +17,30 @@ export interface UnitLearningMetadata {
   semanticCategories: readonly [string, string]
   semanticAnswer: 0 | 1
   audioUrl: string
+  /** Root letters as the unit's text shows them, for languages built on roots. */
+  rootLetters?: readonly string[]
+}
+
+/** Who speaks in a clip, and whether it is a person. */
+export interface ClipInfo {
+  readonly source: 'synthetic_placeholder' | 'human_recording'
+  readonly speakerId: string
+  /** Variety of the target language that is heard, in the pack's own terms. */
+  readonly dialect: string
+  /** When the last word ends. Clips may go on in silence. */
+  readonly speechEndMs?: number
+}
+
+/** A social formula and the reply it calls for. */
+export interface CallResponse {
+  call: string
+  callL1: string
+  callAudioUrl: string
+  reply: string
+  replyL1: string
+  replyAudioUrl: string
+  /** Letters of the root that the reply takes up; empty when the reply is a fixed phrase. */
+  echoRoot: readonly string[]
 }
 
 /** Chunks with which to complete a sentence frame. */
@@ -60,12 +84,16 @@ export interface SentencePatternItem {
   }
   drills: readonly ChunkSlotDrill[]
   imitations: readonly ImitationSentence[]
+  /** Present for `call_and_response`, which then replaces the drills and imitations. */
+  exchange?: CallResponse
 }
 
 export interface FoundationExample {
   /** Word or sentence, with the part that shows the rule in square brackets: `[ph]one`. */
   target: string
   glossL1: string
+  /** How this clip says it, when that is not the usual way, as in another dialect. */
+  soundL1?: string
   audioUrl?: string
 }
 
@@ -127,6 +155,8 @@ export interface SemanticProbeItem {
   /** Concepts in L1 that classify the word without translating it. */
   categories: readonly [string, string]
   answer: 0 | 1
+  /** For checks in which the word is heard. */
+  audioUrl?: string
 }
 
 export interface SeedPack {
@@ -153,4 +183,8 @@ export interface SeedPack {
   baselineLemmas: ReadonlySet<string>
   /** `placeholder` means the audio is only timing cues, not speech. */
   audioSource: 'edge-tts' | 'placeholder'
+  /** How a target text sounds, in L1 letters. `null` when any of it is not covered. */
+  transliterate?(text: string): string | null
+  /** For packs that keep a record of every clip. */
+  clipInfo?(url: string): ClipInfo | null
 }

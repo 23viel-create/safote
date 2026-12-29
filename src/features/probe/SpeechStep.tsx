@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { MIN_PROBE_SPEECH_SEC } from '../../engine/probe'
 import {
@@ -26,6 +27,7 @@ export function SpeechStep({
   prompt?: string
   onDone: (fluency: FluencyEstimate | null) => void
 }) {
+  const { uiCopy } = useActivePack()
   const recorder = useRecorder()
   const [analysis, setAnalysis] = useState<SpeechAnalysis | null>(null)
   const [takeCount, setTakeCount] = useState(0)
@@ -67,7 +69,7 @@ export function SpeechStep({
       key={takeCount}
       title={takeCount === 0 ? title : 'ממשיכים'}
       seconds={takeCount === 0 ? SECONDS : EXTRA_SECONDS}
-      hint="דברו באנגלית, במילים שלכם. לא חייבים למלא את כל הזמן."
+      hint={uiCopy.speakHintL1}
       prompt={prompt}
       recorder={recorder}
       onFinish={addTake}

@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { ChoiceButton, PrimaryButton } from '../../components/buttons'
+import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { heardRtMs } from '../../engine/drills'
 import { type SemanticTrial, needsMoreTrials } from '../../engine/probe'
 import type { SemanticProbeItem } from '../../languages'
 import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
+import { useSpokenWord } from '../shared/useSpokenWord'
 import { useWordFlash } from '../shared/useWordFlash'
 import { WordStage } from '../warmup/WordStage'
 import { orderProbeItems } from './orderProbeItems'
@@ -14,11 +16,13 @@ const NEW_LABELS_MS = 2500
 interface SemanticTrialsProps {
   /** Unusable answers are replaced beyond this number while words remain. */
   plannedCount: number
+  /** Words are heard, for learners who are not expected to read yet. */
+  isHeard?: boolean
   onDone: (trials: SemanticTrial[]) => void
 }
 
-/** Quick judgements without feedback, timed from the moment the word appears. */
-export function SemanticTrials({ plannedCount, onDone }: SemanticTrialsProps) {
+/** Quick judgements without feedback, timed from the moment the word appears or was said. */
+export function SemanticTrials({ plannedCount, isHeard = false, onDone }: SemanticTrialsProps) {
   const { seed } = useLearner()
   const [items] = useState(() => orderProbeItems(seed.semanticProbeItems))
   const [trials, setTrials] = useState<SemanticTrial[]>([])
@@ -31,7 +35,8 @@ export function SemanticTrials({ plannedCount, onDone }: SemanticTrialsProps) {
       <section className="flex flex-1 flex-col gap-4">
         <h2 className="text-xl font-bold">החלטות מהירות</h2>
         <p>
-          מילה תופיע לרגע, ומתחתיה שתי אפשרויות. בחרו את המתאימה, מהר ככל שנוח לכם ובלי לתרגם.
+          {isHeard ? 'תשמעו מילה, ומתחתיה' : 'מילה תופיע לרגע, ומתחתיה'} שתי אפשרויות. בחרו את
+          המתאימה, מהר ככל שנוח לכם ובלי לתרגם.
         </p>
         <p className="text-muted">האפשרויות מתחלפות כל כמה מילים.</p>
         <PrimaryButton className="mt-auto" onClick={() => setHasStarted(true)}>
@@ -56,6 +61,7 @@ export function SemanticTrials({ plannedCount, onDone }: SemanticTrialsProps) {
       </p>
       <Trial
         key={item.id}
+        isHeard={isHeard && item.audioUrl !== undefined}
         item={item}
         hasNewLabels={item.contrastId !== items[index - 1]?.contrastId}
         onAnswer={answer}
@@ -64,32 +70,55 @@ export function SemanticTrials({ plannedCount, onDone }: SemanticTrialsProps) {
   )
 }
 
+/** A short breath between two spoken words. */
+const NEXT_WORD_MS = 500
+
 function Trial({
   item,
+  isHeard,
   hasNewLabels,
   onAnswer,
 }: {
   item: SemanticProbeItem
+  isHeard: boolean
   hasNewLabels: boolean
   onAnswer: (trial: SemanticTrial) => void
 }) {
-  const { phase, shownAtRef } = useWordFlash(item.id, hasNewLabels ? NEW_LABELS_MS : undefined)
+  const { phase, shownAtRef } = useWordFlash(
+    item.id,
+    hasNewLabels ? NEW_LABELS_MS : undefined,
+    isHeard,
+  )
+  const { playWord, spokenAtRef, hasHeard, hasFailed, isPlaying } = useSpokenWord(
+    isHeard ? item.audioUrl! : null,
+    hasNewLabels ? NEW_LABELS_MS : NEXT_WORD_MS,
+  )
+  const canAnswer = isHeard ? hasHeard : phase !== 'ready'
 
   return (
     <>
       <div className="flex flex-1 flex-col justify-center">
-        <WordStage word={item.text} isVisible={phase === 'flash'} />
+        <WordStage word={item.text} isVisible={phase === 'flash'} isPlaying={isHeard ? isPlaying : undefined} />
       </div>
       <p className="min-h-6 text-center text-muted">
-        {hasNewLabels && phase === 'ready' && 'אפשרויות חדשות:'}
+        {hasNewLabels && !canAnswer && !hasFailed && 'אפשרויות חדשות:'}
       </p>
+      {hasFailed && !hasHeard && (
+        <SecondaryButton onClick={playWord}>להשמיע</SecondaryButton>
+      )}
       <div className="grid grid-cols-2 gap-3">
         {item.categories.map((category, i) => (
           <ChoiceButton
             key={category}
-            disabled={phase === 'ready'}
+            disabled={!canAnswer}
             onChoose={() => {
-              onAnswer({ isCorrect: i === item.answer, rtMs: performance.now() - shownAtRef.current })
+              const pressedAtMs = performance.now()
+              onAnswer({
+                isCorrect: i === item.answer,
+                rtMs: isHeard
+                  ? heardRtMs(pressedAtMs, spokenAtRef.current)
+                  : pressedAtMs - shownAtRef.current,
+              })
               // The same tap for every answer: a check gives no hint of what was right.
               feedbackService.tap()
             }}

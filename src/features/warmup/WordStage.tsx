@@ -1,10 +1,13 @@
 import { type CSSProperties, type PointerEvent, type ReactNode, useRef, useState } from 'react'
+import { PlayingBars } from '../../components/PlayingBars'
 import { TargetText } from '../../components/TargetText'
 import { type SwipeSide, swipeSide } from './swipe'
 
 interface WordStageProps {
   word: string
   isVisible: boolean
+  /** The word is heard instead of read; true while it plays. */
+  isPlaying?: boolean
   /** Set once an answer was given: the word leaves towards this side. */
   exitSide?: SwipeSide | null
   /** Enables swiping. Called the moment the drag commits, not when the finger lifts. */
@@ -14,7 +17,14 @@ interface WordStageProps {
 }
 
 /** A card of fixed height that flashes one word, so nothing around it ever moves. */
-export function WordStage({ word, isVisible, exitSide = null, onSwipe, children }: WordStageProps) {
+export function WordStage({
+  word,
+  isVisible,
+  isPlaying,
+  exitSide = null,
+  onSwipe,
+  children,
+}: WordStageProps) {
   const originRef = useRef<{ x: number; y: number; atMs: number } | null>(null)
   const [dragPx, setDragPx] = useState(0)
   const isExiting = exitSide !== null
@@ -49,10 +59,15 @@ export function WordStage({ word, isVisible, exitSide = null, onSwipe, children 
       onPointerCancel={endDrag}
       className="grid h-44 shrink-0 touch-pan-y place-items-center overflow-hidden rounded-2xl border border-line bg-surface px-4 text-center select-none *:col-start-1 *:row-start-1"
     >
-      {!isVisible && !isExiting && (
+      {isPlaying !== undefined && !isExiting && (
+        <div style={{ transform: `translateX(${dragPx}px)` }}>
+          <PlayingBars isPlaying={isPlaying} className="h-12" />
+        </div>
+      )}
+      {isPlaying === undefined && !isVisible && !isExiting && (
         <span aria-hidden="true" className="h-0.5 w-12 rounded bg-line" />
       )}
-      {(isVisible || isExiting) && (
+      {isPlaying === undefined && (isVisible || isExiting) && (
         // The outer element follows the finger and the inner one leaves from there.
         <div style={{ transform: `translateX(${dragPx}px)` }}>
           <div
@@ -66,7 +81,7 @@ export function WordStage({ word, isVisible, exitSide = null, onSwipe, children 
         </div>
       )}
       {isExiting && children && (
-        <div className="animate-enter [animation-delay:120ms]">{children}</div>
+        <div className="animate-enter max-w-full [animation-delay:120ms]">{children}</div>
       )}
     </div>
   )

@@ -224,3 +224,37 @@ describe('contribution to the letters track', () => {
     expect(levelWith([...foreign, ...markLettersTestedOut(['zz'], [], PAIR, NOW)]).score).toBe(1)
   })
 })
+
+describe('letters shaped by their position', () => {
+  const form = (labelL1: string, glyph: string) => ({ labelL1, glyph })
+  const [first] = TEST_SCRIPT.symbols
+  const letter = (id: string, order: number) => ({
+    ...first!,
+    id,
+    order,
+    glyph: id,
+    secondaryGlyph: undefined,
+    confusableWith: [],
+    forms: [form('alone', id), form('start', `${id}-`), form('end', `-${id}`)],
+  })
+  const script = { ...TEST_SCRIPT, symbols: ['p', 'q', 'r'].map(letter) }
+
+  it('matches the letter alone with a connected form, among the same form of others', () => {
+    const progress = script.symbols.map(({ id }) => introduced(id))
+    const drills = Array.from({ length: 10 }, (_, i) =>
+      buildLetterPracticeQueue(script, progress, { random: seeded(i + 1) }),
+    )
+      .flat()
+      .filter((drill) => drill.kind === 'case_form_match')
+    expect(drills.length).toBeGreaterThan(0)
+    for (const { symbolId, shown, options, answer } of drills) {
+      const { forms } = script.symbols.find(({ id }) => id === symbolId)!
+      const glyphs: string[] = forms.map(({ glyph }) => glyph)
+      expect(glyphs).toContain(shown)
+      expect(glyphs).toContain(options[answer]!.glyph)
+      expect(options[answer]!.glyph).not.toBe(shown)
+      const shape = ({ glyph }: { glyph: string }) => glyph.replace(/\w/, '?')
+      expect(new Set(options.map(shape)).size).toBe(1)
+    }
+  })
+})

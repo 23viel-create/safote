@@ -1,9 +1,34 @@
+import { useScaffold } from './ScaffoldContext'
 import { TargetText } from './TargetText'
+import { Transliteration } from './Transliteration'
+
+/** Single letters and endings are named in the text around them. */
+const HAS_LETTERS = /\p{L}{2}/u
 
 /** L1 text whose `{target-language}` parts are isolated with `<TargetText>`. */
-export function MixedText({ children }: { children: string }) {
+export function MixedText({
+  children,
+  isPlain = false,
+}: {
+  children: string
+  /** For titles: no transliteration beside the target parts. */
+  isPlain?: boolean
+}) {
+  const { transliterate } = useScaffold()
   // Splitting on a capture group puts the braced parts at the odd positions.
-  return children
-    .split(/\{([^}]*)\}/)
-    .map((part, i) => (i % 2 === 1 ? <TargetText key={i}>{part}</TargetText> : part))
+  return children.split(/\{([^}]*)\}/).map((part, i) => {
+    if (i % 2 === 0) return part
+    const sound = !isPlain && HAS_LETTERS.test(part) ? transliterate(part) : null
+    return (
+      <span key={i}>
+        <TargetText>{part}</TargetText>
+        {sound !== null && (
+          <>
+            {' '}
+            (<Transliteration>{sound}</Transliteration>)
+          </>
+        )}
+      </span>
+    )
+  })
 }

@@ -454,3 +454,8 @@ describe('selectJumpDrills', () => {
     expect(selectJumpDrills([], 9, 8, () => 0)).toEqual([])
   })
 })
+
+it('leaves exchanges, which have no drills, out of a stage jump', () => {
+  const patterns = [{ drills: [] }, { drills: [] }, { drills: ['a', 'b', 'c'] }]
+  expect(selectJumpDrills(patterns, 1, 2, () => 0)).toHaveLength(2)
+})

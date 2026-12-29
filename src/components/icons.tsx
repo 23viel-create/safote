@@ -6,6 +6,7 @@ const PATHS = {
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
   back: 'M15 5l-7 7 7 7',
   down: 'M6 9.5l6 6 6-6',
+  erase: 'M9 6h11v12H9l-5.5-6zM12 9.5l5 5M17 9.5l-5 5',
   check: 'M5 12.5l4.5 4.5L19 7.5',
 } as const
 
@@ -26,7 +27,7 @@ export function Icon({ name, className = 'size-6' }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       // "Back" points to where the interface starts reading: right in RTL.
-      className={`${className} shrink-0 ${name === 'back' ? 'rtl:-scale-x-100' : ''}`}
+      className={`${className} shrink-0 ${name === 'back' || name === 'erase' ? 'rtl:-scale-x-100' : ''}`}
     >
       <path d={PATHS[name]} />
     </svg>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseProsody, splitSentences, stripProsody } from './prosody'
+import { parseProsody, soundMarkup, splitSentences, stripProsody } from './prosody'
 import type { PhraseChunk } from './types'
 
 describe('parseProsody', () => {
@@ -48,4 +48,11 @@ describe('splitSentences', () => {
       [3500, 4200],
     ])
   })
+})
+
+it('carries stress over to a transliteration with the same words', () => {
+  const phrase = { text: 'a b', prosodyMarkup: 'a *b*' }
+  expect(soundMarkup({ ...phrase, transliterationL1: 'x y' })).toBe('x *y*')
+  expect(soundMarkup({ ...phrase, transliterationL1: 'x y z' })).toBe('x y z')
+  expect(soundMarkup(phrase)).toBe('')
 })

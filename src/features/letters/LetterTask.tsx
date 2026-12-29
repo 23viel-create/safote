@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
 import { PlayingBars } from '../../components/PlayingBars'
 import { TargetText } from '../../components/TargetText'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
+import { joinParts } from '../../engine/joining'
 import type { LetterDrill, MarkedWord } from '../../engine/letters'
 import type { ScriptGroup, ScriptSymbol } from '../../engine/types'
 import { feedbackService } from '../../platform'
@@ -168,6 +170,9 @@ function Word({
   isHidden: boolean
   isRight: boolean | null
 }) {
+  const { scriptSystem } = useActivePack()
+  // Each part keeps the shape it has inside the word.
+  const shapes = joinParts([before, symbol, after], scriptSystem)
   const look =
     isRight === null
       ? isHidden
@@ -178,11 +183,11 @@ function Word({
         : 'border-warn text-warn'
   return (
     <TargetText className="flex items-center font-reading text-4xl font-semibold">
-      {before}
+      {shapes[0]}
       <span className={`mx-0.5 grid h-12 min-w-11 place-items-center rounded-lg border-2 px-1 ${look}`}>
-        {isHidden ? <span aria-label="___">{'\u00a0'}</span> : symbol}
+        {isHidden ? <span aria-label="___">{'\u00a0'}</span> : shapes[1]}
       </span>
-      {after}
+      {shapes[2]}
     </TargetText>
   )
 }

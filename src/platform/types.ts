@@ -206,3 +206,19 @@ export interface FeedbackService {
   /** Silences everything, so that the microphone does not pick it up. */
   setPaused(isPaused: boolean): void
 }
+
+export interface OfflineAudioStatus {
+  /** `paused`: the connection was lost midway, and the rest follows next time. */
+  state: 'idle' | 'saving' | 'ready' | 'paused'
+  /** Clips that are on the device, out of all clips of the language. */
+  saved: number
+  total: number
+}
+
+/** Keeps the recordings of the active language on the device, and leaves other languages out. */
+export interface OfflineAudioService {
+  /** Saves what is missing or has changed, in the background. Returns a function that stops it. */
+  prepare(pairId: string): () => void
+  getStatus(): OfflineAudioStatus
+  subscribe(listener: () => void): () => void
+}

@@ -1,6 +1,7 @@
 import { type SessionPlan, planUnits, soundReason } from '../../engine/conductor'
 import { type HvptAccuracy, selectContrasts } from '../../engine/hvpt'
-import type { LanguagePack, LexicalUnit } from '../../engine/types'
+import { recallModeOf } from '../../engine/transliteration'
+import type { LanguagePack, LetterProgress, LexicalUnit } from '../../engine/types'
 import type { HvptPack } from '../../languages'
 
 export interface HvptTrial {
@@ -27,7 +28,16 @@ export interface DrillSource {
   units: readonly LexicalUnit[]
   hvpt: HvptPack
   accuracy: HvptAccuracy
+  /** Letters met so far; they decide whether a word can be spelled. */
+  letters: readonly LetterProgress[]
 }
+
+/** Spelling asks for the script, so the unit has to be familiar in it. */
+export const isReadyToSpell = (
+  { pack, letters }: Pick<DrillSource, 'pack' | 'letters'>,
+  unit: LexicalUnit,
+): boolean =>
+  recallModeOf(pack.scriptPolicy, unit, pack.scriptSystem, letters) === 'script'
 
 const pick = <T>(items: readonly T[], random: () => number): T =>
   items[Math.floor(random() * items.length)]!
@@ -87,12 +97,17 @@ export function buildDrillSteps(
 ): DrillStep[] {
   const { units, hvpt, accuracy } = source
   const reps = new Map(units.map((unit) => [unit.id, unit.fsrs.reps]))
+  const spellable = new Set(
+    units.filter((unit) => isReadyToSpell(source, unit)).map(({ id }) => id),
+  )
   const newUnits = plan.units.filter(({ needsIntro }) => needsIntro)
   const readyUnits = plan.units.filter(({ needsIntro }) => !needsIntro)
   // Alternates the two drills within a session, and for each unit from review to review.
   const drill = ({ unitId, reasonL1 }: SessionPlan['units'][number], index: number): DrillStep => ({
     kind:
-      plan.isSpeedFocus || ((reps.get(unitId) ?? 0) + index) % 2 === 0
+      plan.isSpeedFocus ||
+      ((reps.get(unitId) ?? 0) + index) % 2 === 0 ||
+      !spellable.has(unitId)
         ? 'semantic'
         : 'orthographic',
     unitId,
@@ -118,7 +133,9 @@ export function buildFocusedSteps(kind: DrillKind, source: DrillSource, now: Dat
     return hvptSteps(source, buildHvptTrials(hvpt, accuracy, count, Math.random))
   }
   const maxIntros = kind === 'intro' ? count : 0
-  return planUnits({ pack, units, now }, units.length, maxIntros)
+  const candidates =
+    kind === 'orthographic' ? units.filter((unit) => isReadyToSpell(source, unit)) : units
+  return planUnits({ pack, units: candidates, now }, units.length, maxIntros)
     .filter(({ needsIntro }) => needsIntro === (kind === 'intro'))
     .slice(0, count)
     .map(({ unitId, reasonL1 }) => ({ kind, unitId, reasonL1 }))

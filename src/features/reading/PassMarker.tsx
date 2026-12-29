@@ -2,11 +2,11 @@ import type { PassNumber } from './PassageText'
 
 const LABELS: Record<PassNumber, string> = { 1: '1.0x', 2: '1.12x', 3: 'שקט' }
 
-/** Where this reading stands among the three. */
-export function PassMarker({ pass }: { pass: PassNumber }) {
+/** Where this reading stands among the passes. */
+export function PassMarker({ pass, count = 3 }: { pass: PassNumber; count?: 2 | 3 }) {
   return (
     <ol aria-label="סבבי קריאה" className="flex gap-1.5 text-sm">
-      {([1, 2, 3] as const).map((number) => (
+      {([1, 2, 3] as const).slice(0, count).map((number) => (
         <li
           key={number}
           aria-current={number === pass ? 'step' : undefined}

@@ -1,8 +1,11 @@
+import { useState } from 'react'
+import { useScaffold } from '../../components/ScaffoldContext'
 import { rateResponse } from '../../engine/drills'
 import { applyPatternReview } from '../../engine/patterns'
 import type { ChunkSlotDrill } from '../../languages'
 import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
+import { usePatternMode } from './usePatternMode'
 import { type ChunkSlotAnswer, ChunkSlotExercise } from './ChunkSlotExercise'
 
 /** Reading a cue and placing the chunks; slower answers rate as "hard". */
@@ -20,7 +23,16 @@ interface ChunkSlotTaskProps {
 }
 
 /** One answer is one review of the pattern. */
-export function ChunkSlotTask({ patternId, isTyping, ...exercise }: ChunkSlotTaskProps) {
+export function ChunkSlotTask({
+  patternId,
+  isTyping,
+  onToggleTyping,
+  ...exercise
+}: ChunkSlotTaskProps) {
+  const currentMode = usePatternMode(patternId)
+  // Fixed for the item, because the answer itself may bring in the script.
+  const [scaffoldMode] = useState(currentMode)
+  const isScaffoldOpen = useScaffold().isOpen
   const { updatePattern } = useLearner()
   const { noteMiss } = useRefresher()
 
@@ -37,5 +49,14 @@ export function ChunkSlotTask({ patternId, isTyping, ...exercise }: ChunkSlotTas
     if (!isCorrect) noteMiss({ kind: 'pattern', patternId })
   }
 
-  return <ChunkSlotExercise {...exercise} isTyping={isTyping} onAnswer={review} />
+  return (
+    <ChunkSlotExercise
+      {...exercise}
+      scaffoldMode={scaffoldMode}
+      isTyping={isTyping}
+      // Typing takes a script that is already read with ease.
+      onToggleTyping={isScaffoldOpen ? undefined : onToggleTyping}
+      onAnswer={review}
+    />
+  )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
+import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { TargetText } from '../../components/TargetText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { selectTrapReminders } from '../../engine/traps'
@@ -112,9 +113,9 @@ function Correction({ correction: { said, better, explanationL1 } }: { correctio
 function Reminder({ unit, tip }: { unit: LexicalUnit; tip: string | undefined }) {
   return (
     <li className="py-3">
-      <TargetText as="p" className="text-lg font-semibold">
-        {unit.text}
-      </TargetText>
+      <p>
+        <ScaffoldedText text={unit.text} className="text-lg font-semibold" />
+      </p>
       {tip && (
         <p className="mt-1 text-sm">
           <MixedText>{tip}</MixedText>

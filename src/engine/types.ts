@@ -146,6 +146,8 @@ export interface SymbolRole {
   /** Anchor word, with the symbol in square brackets: `[c]at`. */
   readonly exampleWord: string
   readonly exampleGlossL1: string
+  /** How this clip says the word, when that is not the usual way, as in another dialect. */
+  readonly exampleSoundL1?: string
   readonly audioUrl: string
   /**
    * Symbols that would complete the word to another one that sounds the same, as `y` does in
@@ -170,7 +172,14 @@ export interface ScriptSymbol {
   /** The other form of the pair, e.g. a small letter. */
   readonly secondaryGlyph?: string
   /** Further forms, e.g. by position in the word. */
-  readonly forms?: readonly { readonly labelL1: string; readonly glyph: string }[]
+  readonly forms?: readonly {
+    readonly labelL1: string
+    readonly glyph: string
+    /** What to notice about this form, in L1. */
+    readonly noteL1?: string
+  }[]
+  /** Characters that readers treat as this symbol, such as the same letter with a mark. */
+  readonly variants?: readonly string[]
   readonly nameL1: string
   readonly roles: readonly SymbolRole[]
   /** One line on where the L1 gets in the way, with L2 parts in braces. */
@@ -196,6 +205,13 @@ export interface ScriptSystem {
   readonly symbols: readonly ScriptSymbol[]
   /** Foundation cards that teach nothing beyond the basic groups. */
   readonly basicCardIds: readonly string[]
+  /**
+   * For a connected script: letters that do not join the one after them. Its presence means
+   * that letters join, so a word taken apart has to keep the shapes it had as a whole.
+   */
+  readonly nonJoiningLetters?: string
+  /** Marks that writers usually leave out, so that a typed answer is right without them. */
+  readonly optionalMarks?: string
 }
 
 export type LetterStatus = 'unseen' | 'introduced' | 'mastered' | 'tested_out'
@@ -276,7 +292,6 @@ export interface FocusContext {
   cardTitleL1: string | null
 }
 
-/** Everything the conductor says, in L1. The engine holds no wording. */
 /** Why a track did not pass in a check. */
 export type AssessmentMiss =
   | 'accuracy'
@@ -288,11 +303,15 @@ export type AssessmentMiss =
   /** Nothing reliable to judge: skipped, too little speech, or a text seen before. */
   | 'not_measured'
 
+/** Everything the conductor says, in L1. The engine holds no wording. */
 export interface CoachCopy {
   readonly focus: Readonly<
     Record<FocusId, (context: FocusContext) => { headlineL1: string; rationaleL1: string }>
   >
-  readonly stepLabels: Readonly<Record<PlanStepKind, string>>
+  readonly stepLabels: Readonly<Record<PlanStepKind, string>> & {
+    /** In place of `reading`, when the passage is a dialogue. */
+    readonly dialogue?: string
+  }
   /** Three to six words on why an item was chosen. */
   readonly reasons: {
     readonly unitDue: string
@@ -321,6 +340,25 @@ export interface CoachCopy {
  */
 export type ScriptPolicy = 'native_only' | 'audio_first_transliteration_fade'
 
+/** Interface sentences that depend on the target language, in L1. */
+export interface PackUiCopy {
+  /** Which language to answer open questions in. */
+  readonly answerHintL1: string
+  /** Which language to speak in a free speaking check. */
+  readonly speakHintL1: string
+  /** What the marked parts mean when a sentence is imitated aloud. */
+  readonly stressHintL1: string
+  /** First-run note for a language that most people start without being able to read. */
+  readonly newScriptNoteL1?: string
+  /** For someone who can read it already. */
+  readonly knowsScriptLabelL1?: string
+  /** Why the transliteration of a word is gone. */
+  readonly cutoffNoteL1?: string
+  /** Shown while any clip is a synthetic placeholder: in settings, and in short beside clips. */
+  readonly draftAudioNoticeL1?: string
+  readonly draftAudioBadgeL1?: string
+}
+
 export interface PacerSpeedRange {
   readonly min: number
   readonly max: number
@@ -334,10 +372,21 @@ export interface LanguagePack {
   readonly l1Code: string
   readonly l2Code: string
   readonly l1Dir: TextDirection
-  readonly l2Dir: TextDirection
+  /** Direction of the target script. Text, inputs, tiles and the reading pacer follow it. */
+  readonly targetDir: TextDirection
+  /** CSS class that sets a bundled font for a script the interface fonts do not cover. */
+  readonly targetFontClass?: string
   /** Label for the pair, written in L1. */
   readonly displayNameL1: string
   readonly scriptPolicy: ScriptPolicy
+  /**
+   * First stage whose checks use the target script. Before it, words in checks are heard, and
+   * no probe is offered, because a probe begins with reading. Absent means from the start.
+   */
+  readonly scriptChecksFromStage?: number
+  /** From this stage on, texts come without a transliteration. Absent if there never is one. */
+  readonly transliterationUntilStage?: number
+  readonly uiCopy: PackUiCopy
   readonly readingSpeedUnit: ReadingSpeedUnit
   /** Known L1→L2 transfer traps; values for `LexicalUnit.transferTrapTag`. */
   readonly trapTags: readonly string[]
@@ -401,9 +450,14 @@ export interface LexicalUnit {
   tier?: number
   /** First time the unit reached `automated`; kept even if a lapse demotes it later. */
   firstAutomatedIso: string | null
+  /**
+   * Successful recalls from the target script, for packs that fade a transliteration. Absent
+   * until the unit was first recognized by ear. Only grows (see `transliteration.ts`).
+   */
+  nativeScriptRecalls?: number
 }
 
-/** Ways to practice a sentence pattern. `call_and_response` has no exercise yet. */
+/** Ways to practice a sentence pattern. */
 export type PatternKind = 'chunk_slot' | 'elicited_imitation' | 'call_and_response'
 
 /** Learner state of one sentence pattern; its content is static and lives in the seed pack. */
@@ -418,10 +472,18 @@ export interface SentencePatternProgress {
   recentOutcomes: boolean[]
   /** First time the pattern reached `automated`; kept even if a lapse demotes it later. */
   firstAutomatedIso: string | null
+  /** Time allowed for a reply in `call_and_response`. Absent before the first timed reply. */
+  latencyTargetMs?: number
+  /** Fastest correct reply so far. */
+  bestLatencyMs?: number
 }
 
 export interface PhraseChunk {
+  /** Who says it, in a dialogue: a short label in L1. */
+  speakerL1?: string
   text: string
+  /** How it sounds, in L1 letters, for a script that is still new. */
+  transliterationL1?: string
   /** Meaning of the phrase, written in L1. */
   glossL1: string
   /** Phrase text with each stressed syllable between asterisks: `she de*ci*ded`. */
@@ -446,6 +508,10 @@ export interface ComprehensionQuestion {
 export interface ReadingPassage {
   id: string
   pairId: string
+  /** A short exchange to hear and re-enact. It is never read silently and earns no reading level. */
+  kind?: 'dialogue'
+  /** First stage at which the passage is offered. Absent means from the start. */
+  fromStage?: number
   title: string
   /** Length in the pack's reading unit: words for `wpm`, characters for `cpm`. */
   unitCount: number

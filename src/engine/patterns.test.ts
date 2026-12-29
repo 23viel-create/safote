@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CALL_LATENCY_GOAL_MS,
+  CALL_LATENCY_START_MS,
+  applyCallResponse,
   applyPatternReview,
   createPatternProgress,
   evaluateChunkSlot,
   fillFrame,
+  latencyTargetOf,
   markPatternIntroduced,
+  scoreCallResponse,
   selectPatterns,
+  tightenLatencyTarget,
 } from './patterns'
 import { START, daysAfterStart, makePattern } from './testFixtures'
 import type { SentencePatternProgress } from './types'
@@ -137,4 +143,72 @@ describe('selectPatterns', () => {
     expect(selectPatterns([automated], now, 3)).toEqual([])
     expect(selectPatterns([automated], daysAfterStart(60), 3)).toHaveLength(1)
   })
+})
+
+describe('call and response', () => {
+  const reply = (latencyMs: number | null, isCorrect = true) => ({ latencyMs, isCorrect })
+
+  it('rates a reply by its latency, once the learner says it was right', () => {
+    expect(scoreCallResponse(reply(600), 2500)).toEqual({ rating: 'easy', isWithinTarget: true })
+    expect(scoreCallResponse(reply(1500), 2500)).toEqual({ rating: 'good', isWithinTarget: true })
+    expect(scoreCallResponse(reply(2600), 2500)).toEqual({ rating: 'hard', isWithinTarget: false })
+    expect(scoreCallResponse(reply(null), 2500)).toEqual({ rating: 'hard', isWithinTarget: false })
+    expect(scoreCallResponse(reply(300, false), 2500).rating).toBe('again')
+    // Joining in before the call has ended.
+    expect(scoreCallResponse(reply(-40), 800)).toEqual({ rating: 'easy', isWithinTarget: true })
+  })
+
+  it('starts at 2500 ms and tightens to 800 ms, never below', () => {
+    let target = latencyTargetOf(makePattern())
+    expect(target).toBe(CALL_LATENCY_START_MS)
+    const targets = Array.from({ length: 8 }, () => (target = tightenLatencyTarget(target)))
+    expect(targets).toEqual([2000, 1600, 1280, 1024, 819, 800, 800, 800])
+  })
+
+  it('tightens only after a correct reply in time, and never loosens', () => {
+    const start = makePattern({ latencyTargetMs: 1600, bestLatencyMs: 900 })
+    const after = (latencyMs: number | null, isCorrect = true) =>
+      applyCallResponse(start, reply(latencyMs, isCorrect), START)
+    expect(after(1200)).toMatchObject({ latencyTargetMs: 1280, bestLatencyMs: 900 })
+    expect(after(700)).toMatchObject({ latencyTargetMs: 1280, bestLatencyMs: 700 })
+    expect(after(2000)).toMatchObject({ latencyTargetMs: 1600, bestLatencyMs: 900 })
+    expect(after(300, false)).toMatchObject({ latencyTargetMs: 1600, bestLatencyMs: 900 })
+    expect(after(null)).toMatchObject({ latencyTargetMs: 1600, bestLatencyMs: 900 })
+    expect(applyCallResponse(makePattern(), reply(null), START)).not.toHaveProperty('bestLatencyMs')
+  })
+
+  it('needs the intro first', () => {
+    const fresh = createPatternProgress('p1', 'xx-yy')
+    expect(() => applyCallResponse(fresh, reply(500), START)).toThrow('Errorless Intro')
+  })
+
+  it('becomes automatic only at the final target', () => {
+    const practise = (latencyMs: number) => {
+      let pattern = makePattern()
+      for (const day of [0, 0, 0, 0, 4, 4, 4, 4, 14, 14, 14, 14]) {
+        pattern = applyCallResponse(pattern, reply(latencyMs), daysAfterStart(day))
+      }
+      return pattern
+    }
+    expect(practise(1500)).toMatchObject({ stage: 'declarative', firstAutomatedIso: null })
+    expect(practise(1500).latencyTargetMs).toBeGreaterThan(CALL_LATENCY_GOAL_MS)
+    expect(practise(600)).toMatchObject({
+      stage: 'automated',
+      latencyTargetMs: CALL_LATENCY_GOAL_MS,
+    })
+  })
+
+  it('takes a share of the room for patterns, so that several fit', () => {
+    const patterns = ['a', 'b', 'c', 'd'].map((id) => createPatternProgress(id, 'xx-yy'))
+    const pick = (cost: number) => selectPatterns(patterns, START, 1, 3, () => cost).length
+    expect(pick(1 / 3)).toBe(3)
+    expect(pick(1)).toBe(1)
+  })
+})
+
+it('forgives marks that the script allows to leave out', () => {
+  const accepted = [['بدّي']]
+  expect(evaluateChunkSlot(['بدي'], accepted).isCorrect).toBe(false)
+  expect(evaluateChunkSlot(['بدي'], accepted, '\u0651').isCorrect).toBe(true)
+  expect(evaluateChunkSlot(['بدّك'], accepted, '\u0651').isCorrect).toBe(false)
 })

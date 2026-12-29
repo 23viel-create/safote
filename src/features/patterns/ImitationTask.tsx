@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PlayingBars } from '../../components/PlayingBars'
-import { TargetText } from '../../components/TargetText'
+import { type ScaffoldMode, ScaffoldedText } from '../../components/ScaffoldedText'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { ImitationSentence } from '../../languages'
 import { feedbackService } from '../../platform'
@@ -17,16 +17,24 @@ const MAX_RECORDING_MS = 9000
  * from memory. Checking the meaning first keeps the repetition from being mere echo. Nothing
  * is judged or stored, so this is no review of the pattern.
  */
-export function ImitationTask({ item, onDone }: { item: ImitationSentence; onDone: () => void }) {
+export function ImitationTask({
+  item,
+  mode,
+  onDone,
+}: {
+  item: ImitationSentence
+  mode: ScaffoldMode
+  onDone: () => void
+}) {
   const [isUnderstood, setIsUnderstood] = useState(false)
   return isUnderstood ? (
-    <Repeat item={item} onDone={onDone} />
+    <Repeat item={item} mode={mode} onDone={onDone} />
   ) : (
-    <MeaningCheck item={item} onDone={() => setIsUnderstood(true)} />
+    <MeaningCheck item={item} mode={mode} onDone={() => setIsUnderstood(true)} />
   )
 }
 
-function MeaningCheck({ item, onDone }: { item: ImitationSentence; onDone: () => void }) {
+function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0]) {
   const { audioUrl, questionL1, options, answer, sentence } = item
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const [hasHeard, setHasHeard] = useState(false)
@@ -68,9 +76,9 @@ function MeaningCheck({ item, onDone }: { item: ImitationSentence; onDone: () =>
               <p className={`font-semibold ${isCorrect ? 'text-success' : 'text-warn'}`}>
                 {isCorrect ? 'נכון' : `הכוונה: ${options[answer]}`}
               </p>
-              <TargetText as="p" className="mt-1 font-reading text-lg">
-                {sentence}
-              </TargetText>
+              <p className="mt-1">
+                <ScaffoldedText text={sentence} mode={mode} className="font-reading text-lg" />
+              </p>
             </div>
           )}
         </div>
@@ -102,7 +110,7 @@ function MeaningCheck({ item, onDone }: { item: ImitationSentence; onDone: () =>
   )
 }
 
-function Repeat({ item, onDone }: { item: ImitationSentence; onDone: () => void }) {
+function Repeat({ item, mode, onDone }: Parameters<typeof ImitationTask>[0]) {
   const { audioUrl, sentence } = item
   const { play, stop: stopClips } = useClipPlayer()
   const recorder = useRecorder()
@@ -138,9 +146,14 @@ function Repeat({ item, onDone }: { item: ImitationSentence; onDone: () => void 
 
       <div className="grid min-h-28 place-items-center rounded-2xl border border-line bg-surface p-4 text-center">
         {isShown ? (
-          <TargetText as="p" className="animate-enter font-reading text-xl leading-relaxed">
-            {sentence}
-          </TargetText>
+          <p className="animate-enter">
+            <ScaffoldedText
+              text={sentence}
+              mode={mode}
+              className="font-reading text-xl leading-relaxed"
+              soundClassName="text-base"
+            />
+          </p>
         ) : (
           <button
             type="button"

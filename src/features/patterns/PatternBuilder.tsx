@@ -6,8 +6,10 @@ import { useLearner } from '../learner/LearnerContext'
 import { useReportProgress } from '../session/SessionProgress'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { ChunkSlotTask } from './ChunkSlotTask'
+import { CallResponseTask, type ReplyInput } from './CallResponseTask'
 import { ImitationTask } from './ImitationTask'
 import { PatternIntro } from './PatternIntro'
+import { usePatternMode } from './usePatternMode'
 import { type PatternLoad, buildPatternSteps } from './buildPatternSteps'
 
 interface PatternBuilderProps {
@@ -26,7 +28,9 @@ export function PatternBuilder({ planned, load, onFinish, onSkip }: PatternBuild
   const [steps] = useState(() => buildPatternSteps(planned, seed.patterns, patterns, load))
   const [index, setIndex] = useState(0)
   const [isTyping, setIsTyping] = useState(false)
+  const [replyInput, setReplyInput] = useState<ReplyInput>('unset')
   const step = steps[index]
+  const mode = usePatternMode(step?.patternId ?? '')
   const item = seed.patterns.find(({ id }) => id === step?.patternId)
 
   useReportProgress(steps.length > 0 ? index / steps.length : 0)
@@ -65,7 +69,17 @@ export function PatternBuilder({ planned, load, onFinish, onSkip }: PatternBuild
         />
       )}
       {step.kind === 'elicited_imitation' && imitation && (
-        <ImitationTask item={imitation} onDone={next} />
+        <ImitationTask item={imitation} mode={mode} onDone={next} />
+      )}
+      {step.kind === 'call_and_response' && item.exchange && (
+        <CallResponseTask
+          patternId={item.id}
+          exchange={item.exchange}
+          mode={mode}
+          input={replyInput}
+          onChooseInput={setReplyInput}
+          onDone={next}
+        />
       )}
     </div>
   )

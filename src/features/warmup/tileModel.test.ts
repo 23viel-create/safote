@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTiles, countSlots, fillSlots } from './tileModel'
-
-describe('fillSlots', () => {
-  it('fills blanks in order and leaves the rest open', () => {
-    expect(fillSlots('l__v_', 'ea')).toBe('leav_')
-    expect(fillSlots('l__k ___', 'ookor'.slice(0, 2) + 'for')).toBe('look for')
-  })
-})
+import { baseLetter, buildTiles, hiddenLetters } from './tileModel'
 
 describe('buildTiles', () => {
   it('separates words, and given letters from slots', () => {
@@ -24,6 +17,17 @@ describe('buildTiles', () => {
     expect(nextAt('')).toEqual([1])
     expect(nextAt('oo')).toEqual([4])
     expect(nextAt('oofor')).toEqual([])
-    expect(countSlots('l__k ___')).toBe(5)
+  })
+})
+
+describe('hiddenLetters', () => {
+  it('finds the letters behind the blanks', () => {
+    expect(hiddenLetters('l__k ___', 'look for').join('')).toBe('oofor')
+  })
+
+  it('keeps a mark together with its letter', () => {
+    expect(hiddenLetters('ت_ل', 'تفّل')).toEqual(['فّ'])
+    expect(baseLetter('فّ')).toBe('ف')
+    expect(buildTiles('ت_ل', ['فّ'])[0]!.map(({ char }) => char)).toEqual(['ت', 'فّ', 'ل'])
   })
 })

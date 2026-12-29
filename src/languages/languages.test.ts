@@ -7,7 +7,7 @@ describe('language registry', () => {
     expect(pack).toMatchObject({
       pairId: 'he-en',
       l1Dir: 'rtl',
-      l2Dir: 'ltr',
+      targetDir: 'ltr',
       readingSpeedUnit: 'wpm',
       thresholds: {
         fluencyCoverageMin: 0.98,

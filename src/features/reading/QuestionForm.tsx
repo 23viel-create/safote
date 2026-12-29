@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { TargetText } from '../../components/TargetText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { ComprehensionQuestion } from '../../engine/types'
@@ -11,6 +12,7 @@ interface QuestionFormProps {
 
 /** Open questions about a text that is no longer visible. */
 export function QuestionForm({ questions, onSubmit, onSkip }: QuestionFormProps) {
+  const { uiCopy } = useActivePack()
   const [answers, setAnswers] = useState<string[]>(() => questions.map(() => ''))
 
   const submit = (event: FormEvent) => {
@@ -22,7 +24,7 @@ export function QuestionForm({ questions, onSubmit, onSkip }: QuestionFormProps)
     <form onSubmit={submit} className="flex flex-1 flex-col gap-6">
       <div>
         <h2 className="text-xl font-bold">מה נשאר מהסיפור?</h2>
-        <p className="mt-1 text-muted">ענו באנגלית פשוטה. גם מילים בודדות מספיקות.</p>
+        <p className="mt-1 text-muted">{uiCopy.answerHintL1}</p>
       </div>
       {questions.map((question, i) => (
         <label key={question.id} className="block">

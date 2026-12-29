@@ -1,5 +1,6 @@
 import { webFeedback } from './feedback'
 import { createGeminiService } from './geminiAi'
+import { webOfflineAudio } from './offlineAudio'
 import { webTheme } from './theme'
 import type {
   AIService,
@@ -8,6 +9,7 @@ import type {
   AudioRecorderService,
   FeedbackService,
   NavigationService,
+  OfflineAudioService,
   SpeechToTextService,
   StorageService,
   ThemeService,
@@ -32,6 +34,8 @@ export const speechToTextService: SpeechToTextService = webSpeechToText
 export const navigationService: NavigationService = webNavigation
 export const visibilityService: AppVisibilityService = webVisibility
 export const themeService: ThemeService = webTheme
+/** A native build ships its recordings, so there it will have nothing to do. */
+export const offlineAudioService: OfflineAudioService = webOfflineAudio
 /** On a native build this can map to the Capacitor Haptics plugin. */
 export const feedbackService: FeedbackService = webFeedback
 

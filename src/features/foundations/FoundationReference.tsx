@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { MarkedText } from '../../components/MarkedText'
 import { MixedText } from '../../components/MixedText'
+import { useScaffold } from '../../components/ScaffoldContext'
+import { Transliteration } from '../../components/Transliteration'
 import { PlayingBars } from '../../components/PlayingBars'
 import { markFoundationStudied } from '../../engine/foundations'
 import type { FoundationCard } from '../../languages'
@@ -10,6 +12,7 @@ import { useClipPlayer } from '../shared/useClipPlayer'
 /** The explanation itself: rules with examples to hear, and where the L1 gets in the way. */
 export function FoundationReference({ card }: { card: FoundationCard }) {
   const { updateFoundation } = useLearner()
+  const { transliterate } = useScaffold()
   const { play, playingUrl, hasFailed } = useClipPlayer()
 
   useEffect(() => {
@@ -27,19 +30,29 @@ export function FoundationReference({ card }: { card: FoundationCard }) {
             <MixedText>{ruleL1}</MixedText>
           </h3>
           <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
-            {examples.map(({ target, glossL1, audioUrl }) => {
+            {examples.map(({ target, glossL1, soundL1, audioUrl }) => {
+              const usual = transliterate(target)
+              const sound = usual && (soundL1 ?? usual)
               const content = (
                 <>
                   <span className="min-w-0 flex-1">
                     <MarkedText className="text-lg">{target}</MarkedText>
-                    <span className="block text-sm text-muted">{glossL1}</span>
+                    <span className="block text-sm text-muted">
+                      {sound !== null && (
+                        <>
+                          <Transliteration className="text-ink">{sound}</Transliteration>
+                          {' · '}
+                        </>
+                      )}
+                      {glossL1}
+                    </span>
                   </span>
                   {audioUrl && <PlayingBars isPlaying={playingUrl === audioUrl} className="h-4" />}
                 </>
               )
               const look = 'flex w-full items-center gap-3 px-4 py-2 text-start'
               return (
-                <li key={target}>
+                <li key={`${target}-${glossL1}`}>
                   {audioUrl ? (
                     <button
                       type="button"

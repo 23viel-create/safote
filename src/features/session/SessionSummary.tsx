@@ -1,5 +1,5 @@
 import { useActivePack } from '../../components/ActivePackContext'
-import { TargetText } from '../../components/TargetText'
+import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { PrimaryButton } from '../../components/buttons'
 import { type ProgressionSnapshot, stagePosition } from '../../engine/levels'
 import type { LexicalUnit, SentencePatternProgress } from '../../engine/types'
@@ -123,7 +123,7 @@ export function SessionSummary({ start, closeLabel, onClose }: SessionSummaryPro
         <ul className="flex flex-col gap-1.5">
           {practicedPatterns.map(({ id, frame }) => (
             <li key={id} className="rounded-xl bg-tint px-4 py-2">
-              <TargetText className="font-reading">{frame.replace(/[[\]]/g, '')}</TargetText>
+              <ScaffoldedText text={frame.replace(/[[\]]/g, '')} className="font-reading" />
             </li>
           ))}
         </ul>

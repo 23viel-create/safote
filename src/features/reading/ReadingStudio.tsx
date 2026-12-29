@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { useScaffold } from '../../components/ScaffoldContext'
 import { ReasonPill } from '../../components/ReasonPill'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
-import { TargetText } from '../../components/TargetText'
+import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { useLearner } from '../learner/LearnerContext'
+import { useCoach } from '../learner/useCoach'
 import { useReportProgress } from '../session/SessionProgress'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { AudioPass } from './AudioPass'
@@ -11,8 +13,9 @@ import { ComprehensionCheck } from './ComprehensionCheck'
 import { PassMarker } from './PassMarker'
 import type { PassNumber } from './PassageText'
 import { SilentPass } from './SilentPass'
+import type { ReadingPassage } from '../../engine/types'
 import type { SessionPlan } from '../../engine/conductor'
-import { orderPassages } from '../../engine/passageOrder'
+import { isDialogue, openPassages, orderPassages } from '../../engine/passageOrder'
 
 type Stage = PassNumber | 'choice' | 'questions'
 
@@ -20,6 +23,12 @@ const PASS_HINTS: Record<PassNumber, string> = {
   1: 'קראו יחד עם ההקלטה. הקשה על צירוף מציגה פירוש.',
   2: 'אותו קטע, קצת יותר מהר. נסו לקלוט צירופים שלמים.',
   3: 'הקו מלווה את הקריאה. אפשר להקדים אותו או לפגר אחריו.',
+}
+
+/** A dialogue is listened to twice, with nothing to read in silence and no questions. */
+const DIALOGUE_HINTS: Record<1 | 2, string> = {
+  1: 'הקשיבו לשיחה ועקבו אחרי השורות. הקשה על שורה מציגה פירוש.',
+  2: 'אותה שיחה, קצת יותר מהר. נסו להבין בלי להסתכל.',
 }
 
 /** Share of the block behind the learner at each stage. */
@@ -30,14 +39,20 @@ interface ReadingStudioProps {
   isCalm: boolean
   /** Why the conductor chose its passage. */
   planned: SessionPlan['passage']
-  onFinish: (passageId: string) => void
+  onFinish: (passage: ReadingPassage) => void
 }
 
 export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps) {
   const pack = useActivePack()
+  const { expectsScript } = useScaffold()
   const { passages, sessionLogs } = useLearner()
+  const { currentStage } = useCoach().snapshot
   const [ordered] = useState(() =>
-    orderPassages(passages, sessionLogs, pack.thresholds.fluencyCoverageMin),
+    orderPassages(
+      openPassages(passages, currentStage, 'reading'),
+      sessionLogs,
+      pack.thresholds.fluencyCoverageMin,
+    ),
   )
   const [passageIndex, setPassageIndex] = useState(0)
   const [stage, setStage] = useState<Stage>(1)
@@ -48,7 +63,8 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
   useReportProgress(STAGE_PROGRESS[stage])
 
   if (!passage) return <p>אין כרגע קטעים זמינים.</p>
-  const finish = () => onFinish(passage.id)
+  const finish = () => onFinish(passage)
+  const isTalk = isDialogue(passage)
 
   if (stage === 'questions') {
     return (
@@ -74,26 +90,32 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
     <div className="flex flex-1 flex-col gap-5">
       <header>
         <div className="flex min-h-12 items-center justify-between gap-3">
-          <PassMarker pass={stage} />
+          <PassMarker pass={stage} count={isTalk ? 2 : 3} />
           {stage === 1 && ordered.length > 1 && (
             <button
               type="button"
               className="touch-target focus-ring text-sm text-accent"
               onClick={() => setPassageIndex((passageIndex + 1) % ordered.length)}
             >
-              קטע אחר
+              {isTalk ? 'שיחה אחרת' : 'קטע אחר'}
             </button>
           )}
         </div>
-        <p className="mt-1 text-sm text-muted">{PASS_HINTS[stage]}</p>
+        <p className="mt-1 text-sm text-muted">
+          {isTalk && stage !== 3 ? DIALOGUE_HINTS[stage] : PASS_HINTS[stage]}
+        </p>
         {planned?.passageId === passage.id && (
           <div className="mt-3">
             <ReasonPill>{planned.reasonL1}</ReasonPill>
           </div>
         )}
-        <TargetText as="p" className="mt-4 font-reading text-2xl leading-snug font-bold">
-          {passage.title}
-        </TargetText>
+        <p className="mt-4">
+          <ScaffoldedText
+            text={passage.title}
+            mode={expectsScript ? 'with_script' : 'sound_only'}
+            className="font-reading text-2xl leading-snug font-bold"
+          />
+        </p>
       </header>
 
       {stage === 3 ? (
@@ -112,12 +134,23 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
           autoStart={stage === 2}
           endActions={
             <div className="flex gap-3">
-              <PrimaryButton className="flex-1" onClick={() => setStage(nextPass)}>
-                {nextPass === 2 ? 'לסבב 2, קצת יותר מהר' : 'לסבב 3, קריאה שקטה'}
-              </PrimaryButton>
-              <SecondaryButton onClick={() => setStage(afterReading)}>
-                {isCalm ? 'מספיק להיום' : 'לשאלות'}
-              </SecondaryButton>
+              {isTalk && stage === 2 ? (
+                <PrimaryButton className="flex-1" onClick={finish}>
+                  להמשיך
+                </PrimaryButton>
+              ) : (
+                <PrimaryButton className="flex-1" onClick={() => setStage(nextPass)}>
+                  {nextPass === 2 ? 'לסבב 2, קצת יותר מהר' : 'לסבב 3, קריאה שקטה'}
+                </PrimaryButton>
+              )}
+              {isTalk && stage === 1 && (
+                <SecondaryButton onClick={finish}>מספיק להיום</SecondaryButton>
+              )}
+              {!isTalk && (
+                <SecondaryButton onClick={() => setStage(afterReading)}>
+                  {isCalm ? 'מספיק להיום' : 'לשאלות'}
+                </SecondaryButton>
+              )}
             </div>
           }
         />

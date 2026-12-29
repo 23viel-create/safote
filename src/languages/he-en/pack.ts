@@ -19,9 +19,15 @@ export const heEnPack: LanguagePack = {
   l1Code: 'he',
   l2Code: 'en',
   l1Dir: 'rtl',
-  l2Dir: 'ltr',
-  displayNameL1: 'עברית ← אנגלית',
+  targetDir: 'ltr',
+  displayNameL1: 'אנגלית',
   scriptPolicy: 'native_only',
+  uiCopy: {
+    answerHintL1: 'ענו באנגלית פשוטה. גם מילים בודדות מספיקות.',
+    speakHintL1: 'דברו באנגלית, במילים שלכם. לא חייבים למלא את כל הזמן.',
+    stressHintL1:
+      'הקשיבו למשפט, ואז אמרו אותו באותו קצב. ההברות הגדולות הן החזקות, והשאר קצרות וחלשות.',
+  },
   readingSpeedUnit: 'wpm',
   trapTags: ['vowel_choice', 'silent_e', 'preposition', 'calque', 'phoneme_pair'],
   spokenTrapTags: ['preposition', 'calque'],

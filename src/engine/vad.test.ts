@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { computeSpeechFluency } from './metrics'
 import {
-  analyzeSpeech,
+  analyzeSpeech, findSpeechOnsetMs,
   detectedSpeechSec,
   estimateFluency,
   joinAnalyses,
@@ -165,5 +165,29 @@ describe('segmentSpeech', () => {
 
   it('is empty without speech', () => {
     expect(segmentSpeech(silence(2), RATE)).toEqual([])
+  })
+})
+
+describe('findSpeechOnsetMs', () => {
+  const onset = (fromMs: number, ...parts: number[][]) =>
+    findSpeechOnsetMs(parts.flat(), RATE, fromMs)
+
+  it('measures from the end of the call to the first sound', () => {
+    expect(onset(1000, silence(1.6), syllables(5), silence(0.5))! / 1000).toBeCloseTo(0.6, 1)
+  })
+
+  it('does not take the call for the reply', () => {
+    // The call is heard through the speaker, louder than the learner.
+    const call = syllables(5, 0.9)
+    expect(onset(1000, call, silence(0.7), syllables(5), silence(0.5))! / 1000).toBeCloseTo(0.7, 1)
+    expect(onset(1000, call, silence(2))).toBeNull()
+  })
+
+  it('counts a reply that begins before the call has ended as immediate', () => {
+    expect(onset(1000, silence(0.8), syllables(10), silence(0.5))).toBe(0)
+  })
+
+  it('finds nothing in silence', () => {
+    expect(onset(500, silence(3))).toBeNull()
   })
 })

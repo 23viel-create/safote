@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import { PlayingBars } from '../../components/PlayingBars'
-import { TargetText } from '../../components/TargetText'
+import { ScaffoldedText } from '../../components/ScaffoldedText'
+import { useScaffold } from '../../components/ScaffoldContext'
+import { useActivePack } from '../../components/ActivePackContext'
+import { MixedText } from '../../components/MixedText'
 import { feedbackService } from '../../platform'
 import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
@@ -10,6 +13,8 @@ import type { HvptTrial } from './buildDrillSteps'
 
 export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => void }) {
   const { seed, recordHvpt } = useLearner()
+  const { uiCopy, targetDir } = useActivePack()
+  const { canRead } = useScaffold()
   const { noteMiss } = useRefresher()
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const [hasHeard, setHasHeard] = useState(false)
@@ -19,6 +24,8 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
 
   const urls = trial.words.map((word) => seed.hvpt.audioUrl(word, trial.speakerId))
   const answerUrl = urls[trial.answer]!
+
+  const isDraft = seed.clipInfo?.(answerUrl)?.source === 'synthetic_placeholder'
 
   const playAnswer = useCallback(
     () => play([answerUrl], () => setHasHeard(true)),
@@ -38,7 +45,14 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
 
   return (
     <section className="flex flex-1 flex-col gap-4">
-      <h2 className="text-muted">איזו מילה שמעתם?</h2>
+      <h2 className="flex min-h-6 items-center justify-between gap-3 text-muted">
+        איזו מילה שמעתם?
+        {isDraft && uiCopy.draftAudioBadgeL1 && (
+          <span data-draft-audio className="rounded-full bg-tint px-2.5 py-0.5 text-xs text-muted">
+            {uiCopy.draftAudioBadgeL1}
+          </span>
+        )}
+      </h2>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-4">
         <button
@@ -55,9 +69,7 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
               {isCorrect ? (
                 'נכון'
               ) : (
-                <>
-                  הפעם זו הייתה <TargetText>{trial.words[trial.answer]}</TargetText>
-                </>
+                <MixedText isPlain>{`הפעם זו הייתה {${trial.words[trial.answer]}}`}</MixedText>
               )}
             </span>
           )}
@@ -68,7 +80,7 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
         {isAnswered && 'הקישו על כל מילה כדי להשוות ביניהן'}
       </p>
       {/* After the answer the same two buttons play their words, so the ear can go back and forth. */}
-      <TargetText as="div" className="grid grid-cols-2 gap-3">
+      <div dir={targetDir} className="grid grid-cols-2 gap-3">
         {trial.words.map((word, i) => (
           <ChoiceButton
             key={word}
@@ -83,13 +95,17 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
                   : 'incorrect'
             }
           >
-            {word}
+            <ScaffoldedText
+              text={word}
+              soundClassName="text-base"
+              isRecall={!isAnswered && trial.words.every(canRead)}
+            />
             <span className={`flex h-4 ${isAnswered ? '' : 'invisible'}`}>
               <PlayingBars isPlaying={isAnswered && playingUrl === urls[i]} className="h-4" />
             </span>
           </ChoiceButton>
         ))}
-      </TargetText>
+      </div>
 
       <PrimaryButton disabled={!isAnswered && !hasFailed} onClick={onDone}>
         {hasFailed && !isAnswered ? 'לדלג' : 'להמשיך'}

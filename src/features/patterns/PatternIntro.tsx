@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
-import { TargetText } from '../../components/TargetText'
+import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { markPatternIntroduced } from '../../engine/patterns'
 import type { SentencePatternItem } from '../../languages'
 import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import { useClipPlayer } from '../shared/useClipPlayer'
+import { usePatternMode } from './usePatternMode'
 import { PatternFrame } from './PatternFrame'
 
 /**
@@ -16,22 +18,27 @@ import { PatternFrame } from './PatternFrame'
 export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDone: () => void }) {
   const { updatePattern } = useLearner()
   const { play } = useClipPlayer()
+  const { targetDir, l1Dir } = useActivePack()
+  const mode = usePatternMode(item.id)
   const { chunks, slotIndices, meaningL1, audioUrl } = item.intro
+  const [audioUrls] = useState(() =>
+    item.exchange ? [item.exchange.callAudioUrl, item.exchange.replyAudioUrl] : [audioUrl],
+  )
   const [builtCount, setBuiltCount] = useState(0)
   const isBuilt = builtCount === chunks.length
   // The last chunk is offered first, so that building is more than pressing in a row.
   const offered = [chunks.length - 1, ...chunks.keys()].slice(0, chunks.length)
 
   useEffect(() => {
-    void play([audioUrl])
-  }, [play, audioUrl])
+    void play(audioUrls)
+  }, [play, audioUrls])
 
   const add = () => {
     setBuiltCount(builtCount + 1)
     if (builtCount + 1 < chunks.length) return feedbackService.tap()
     feedbackService.success()
     updatePattern(item.id, (current) => markPatternIntroduced(current, new Date()))
-    void play([audioUrl])
+    void play(audioUrls)
   }
 
   const chunkLook = (index: number) =>
@@ -39,39 +46,53 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
 
   return (
     <section className="flex flex-1 flex-col gap-4">
-      <h2 className="text-muted">תבנית חדשה. אין מה לנחש, רק להכיר.</h2>
+      <h2 className="text-muted">
+        {item.exchange
+          ? 'ברכה ותשובה. אין מה לנחש, רק להכיר.'
+          : 'תבנית חדשה. אין מה לנחש, רק להכיר.'}
+      </h2>
       <div>
-        <PatternFrame frame={item.frame} className="text-2xl" />
+        <PatternFrame frame={item.frame} mode={mode} className="text-2xl" />
         <p className="mt-2 leading-relaxed">
           <MixedText>{item.contrastTipL1}</MixedText>
         </p>
       </div>
 
-      <div className="rounded-2xl border border-line bg-surface p-4">
-        <TargetText as="p" className="font-reading text-xl leading-relaxed">
+      <div dir={targetDir} className="rounded-2xl border border-line bg-surface p-4">
+        <p className="flex flex-wrap items-start gap-x-1.5 font-reading text-xl leading-relaxed">
           {chunks.map((chunk, i) => (
-            <span key={chunk}>
-              <span className={chunkLook(i)}>{chunk}</span>{' '}
+            <span key={chunk} className={chunkLook(i)}>
+              <ScaffoldedText text={chunk} mode={mode} />
             </span>
           ))}
-        </TargetText>
-        <p className="mt-1 text-muted">{meaningL1}</p>
+        </p>
+        <p dir={l1Dir} className="mt-1 text-muted">
+          {meaningL1}
+        </p>
       </div>
-      <SecondaryButton onClick={() => void play([audioUrl])}>להשמיע שוב</SecondaryButton>
+      <SecondaryButton onClick={() => void play(audioUrls)}>להשמיע שוב</SecondaryButton>
 
       <div className="mt-auto">
-        <p className="text-sm text-muted">בנו את המשפט פעם אחת. הוא נשאר למעלה.</p>
+        <p className="text-sm text-muted">
+          {item.exchange
+            ? 'הרכיבו את חילופי הברכות פעם אחת. הם נשארים למעלה.'
+            : 'בנו את המשפט פעם אחת. הוא נשאר למעלה.'}
+        </p>
         {/* The finished sentence sets the height from the start. */}
-        <TargetText
-          as="div"
+        <div
+          dir={targetDir}
           className="mt-2 grid rounded-xl border border-line bg-elevated px-4 py-3 font-reading text-lg leading-relaxed *:col-start-1 *:row-start-1"
         >
           <span aria-hidden="true" className="invisible">
-            {chunks.join(' ')}
+            <ScaffoldedText text={chunks.join(' ')} mode={mode} />
           </span>
-          <span aria-live="polite">{chunks.slice(0, builtCount).join(' ')}</span>
-        </TargetText>
-        <TargetText as="div" className="mt-3 flex flex-wrap gap-2">
+          <span aria-live="polite">
+            {builtCount > 0 && (
+              <ScaffoldedText text={chunks.slice(0, builtCount).join(' ')} mode={mode} />
+            )}
+          </span>
+        </div>
+        <div dir={targetDir} className="mt-3 flex flex-wrap gap-2">
           {offered.map((index) => (
             <SecondaryButton
               key={index}
@@ -80,10 +101,10 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
               onClick={add}
               className={index < builtCount ? 'invisible' : ''}
             >
-              {chunks[index]}
+              <ScaffoldedText text={chunks[index]!} mode={mode} />
             </SecondaryButton>
           ))}
-        </TargetText>
+        </div>
       </div>
       <PrimaryButton disabled={!isBuilt} onClick={onDone}>
         להמשיך

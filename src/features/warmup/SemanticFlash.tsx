@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
-import { TargetText } from '../../components/TargetText'
-import { rateResponse } from '../../engine/drills'
+import { heardRtMs, rateResponse } from '../../engine/drills'
 import { applyActiveReview } from '../../engine/fsrs'
+import { recallModeOf, recordScriptRecall, scriptPhaseOf } from '../../engine/transliteration'
 import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
+import { UnitText } from '../scaffold/UnitText'
+import { useSpokenWord } from '../shared/useSpokenWord'
 import { useWordFlash } from '../shared/useWordFlash'
 import { WordStage } from './WordStage'
 import type { SwipeSide } from './swipe'
@@ -16,16 +18,30 @@ const SLOW_FACTOR = 2
 /** After a right answer the drill moves on by itself; a miss waits for the learner. */
 const AUTO_ADVANCE_MS = 1100
 
+/** A quick decision about a word, read in a flash or, until its script is familiar, heard. */
 export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
   const pack = useActivePack()
-  const { seed, updateUnit } = useLearner()
-  const { semanticCategories, semanticAnswer, meaningL1 } = seed.catalog[unit.id]!
+  const { seed, letters, updateUnit } = useLearner()
+  const { semanticCategories, semanticAnswer, meaningL1, audioUrl } = seed.catalog[unit.id]!
+  // Fixed for the item: the answer itself may move the word on to its next phase.
+  const [mode] = useState(() =>
+    recallModeOf(pack.scriptPolicy, unit, pack.scriptSystem, letters),
+  )
+  const isHeard = mode === 'audio'
   const [showings, setShowings] = useState(1)
-  const { phase, shownAtRef } = useWordFlash(showings)
+  const { phase, shownAtRef } = useWordFlash(showings, undefined, isHeard)
+  const { playWord, spokenAtRef, hasHeard, hasFailed, isPlaying } = useSpokenWord(
+    isHeard ? audioUrl : null,
+  )
   const [choice, setChoice] = useState<number | null>(null)
+  /** Something on the card is worth reading, so it waits. */
+  const [isHeld, setIsHeld] = useState(false)
 
   const choose = (index: number) => {
-    const rtMs = performance.now() - shownAtRef.current
+    const pressedAtMs = performance.now()
+    const rtMs = isHeard
+      ? heardRtMs(pressedAtMs, spokenAtRef.current)
+      : pressedAtMs - shownAtRef.current
     const isCorrect = index === semanticAnswer
     if (isCorrect) feedbackService.success()
     else feedbackService.miss()
@@ -36,50 +52,76 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
       slowFromMs: SLOW_FACTOR * pack.thresholds.automatedRtMaxMs,
       neededRepeat,
     })
-    updateUnit(unit.id, (current) =>
-      applyActiveReview(current, rating, {
-        now: new Date(),
-        // After a repeat the word was already primed, so the time is not comparable.
-        rtMs: neededRepeat ? undefined : rtMs,
-        isCorrect,
-        thresholds: pack.thresholds,
-      }),
-    )
+    const review = (current: LexicalUnit) =>
+      recordScriptRecall(
+        pack.scriptPolicy,
+        applyActiveReview(current, rating, {
+          now: new Date(),
+          // After a repeat the word was already primed, so the time is not comparable.
+          rtMs: neededRepeat ? undefined : rtMs,
+          isCorrect,
+          thresholds: pack.thresholds,
+        }),
+        { isCorrect, mode },
+      )
+    // The transliteration has just gone for good, and the card says why.
+    if (
+      scriptPhaseOf(pack.scriptPolicy, unit) !==
+        scriptPhaseOf(pack.scriptPolicy, review(unit)) &&
+      !isHeard
+    ) {
+      setIsHeld(true)
+    }
+    updateUnit(unit.id, review)
     setChoice(index)
   }
 
   const isAnswered = choice !== null
   const isCorrect = choice === semanticAnswer
-  const canAnswer = phase !== 'ready' && !isAnswered
+  const canAnswer = (isHeard ? hasHeard : phase !== 'ready') && !isAnswered
 
   const onDoneRef = useRef(onDone)
   useEffect(() => {
     onDoneRef.current = onDone
   })
   useEffect(() => {
-    if (!isCorrect) return
+    if (!isCorrect || isHeld) return
     const timer = setTimeout(() => onDoneRef.current(), AUTO_ADVANCE_MS)
     return () => clearTimeout(timer)
-  }, [isCorrect])
+  }, [isCorrect, isHeld])
 
   /** The first answer stands where the interface starts reading: on the right in RTL. */
   const firstSide: SwipeSide = pack.l1Dir === 'rtl' ? 1 : -1
   const sideOf = (index: number): SwipeSide => (index === 0 ? firstSide : firstSide === 1 ? -1 : 1)
 
+  const repeat = () => {
+    // Without sound there is nothing to repeat yet.
+    if (!isHeard || hasHeard) setShowings((count) => count + 1)
+    if (isHeard) playWord()
+  }
+
   return (
     <section className="flex flex-1 flex-col gap-4">
-      <h2 className="text-muted">לאיזה רעיון היא שייכת? הקישו או החליקו.</h2>
+      <h2 className="text-muted">
+        {isHeard
+          ? 'הקשיבו. לאיזה רעיון המילה שייכת?'
+          : 'לאיזה רעיון היא שייכת? הקישו או החליקו.'}
+      </h2>
 
       <div className="flex flex-1 flex-col justify-center">
         <WordStage
           word={unit.text}
           isVisible={phase === 'flash'}
+          isPlaying={isHeard ? isPlaying : undefined}
           exitSide={isAnswered ? sideOf(choice) : null}
           onSwipe={canAnswer ? (side) => choose(side === firstSide ? 0 : 1) : undefined}
         >
-          <TargetText as="p" className="text-3xl font-bold">
-            {unit.text}
-          </TargetText>
+          <UnitText
+            unit={unit}
+            moment="reveal"
+            className="text-3xl font-bold"
+            onOpenSound={() => setIsHeld(true)}
+          />
           <p className="mt-2 text-lg">{meaningL1}</p>
         </WordStage>
       </div>
@@ -103,17 +145,20 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
         ))}
       </div>
 
-      {isAnswered ? (
-        <PrimaryButton key="continue" onClick={onDone} autoFocus>
-          להמשיך
-        </PrimaryButton>
+      {isAnswered || (hasFailed && !hasHeard) ? (
+        <div className="grid grid-cols-1 gap-3">
+          <PrimaryButton key="continue" onClick={onDone} autoFocus>
+            {isAnswered ? 'להמשיך' : 'לדלג'}
+          </PrimaryButton>
+          {!isAnswered && <SecondaryButton onClick={playWord}>להשמיע</SecondaryButton>}
+        </div>
       ) : (
         <SecondaryButton
           key="repeat"
-          disabled={phase !== 'masked'}
-          onClick={() => setShowings((count) => count + 1)}
+          disabled={isHeard ? isPlaying || !hasHeard : phase !== 'masked'}
+          onClick={repeat}
         >
-          פספסתי, להציג שוב
+          {isHeard ? 'פספסתי, להשמיע שוב' : 'פספסתי, להציג שוב'}
         </SecondaryButton>
       )}
     </section>

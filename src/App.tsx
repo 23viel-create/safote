@@ -15,6 +15,7 @@ import { LettersScreen } from './features/letters/LettersScreen'
 import { SymbolSheet } from './features/letters/SymbolSheet'
 import { WeeklyProbe } from './features/probe/WeeklyProbe'
 import { type Launch, SessionScreen } from './features/session/SessionScreen'
+import { ScaffoldProvider } from './features/scaffold/ScaffoldProvider'
 import { PreferencesProvider } from './features/settings/PreferencesContext'
 import { SettingsDrawer } from './features/settings/SettingsDrawer'
 import { useTapFeedback } from './features/shared/useTapFeedback'
@@ -68,7 +69,9 @@ export default function App() {
             </Notice>
           }
         >
-          <Screens />
+          <ScaffoldProvider>
+            <Screens />
+          </ScaffoldProvider>
         </WorkspaceProvider>
       </PreferencesProvider>
     </div>

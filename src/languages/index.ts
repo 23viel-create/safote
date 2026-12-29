@@ -1,4 +1,6 @@
 import type { LanguagePack } from '../engine/types'
+import { heArPack } from './he-ar/pack'
+import { heArSeed } from './he-ar/seed'
 import { heEnPack } from './he-en/pack'
 import { heEnSeed } from './he-en/seed'
 import type { SeedPack } from './types'
@@ -11,7 +13,10 @@ interface PairEntry {
 }
 
 const pairs: ReadonlyMap<string, PairEntry> = new Map(
-  [{ pack: heEnPack, seed: heEnSeed }].map((entry) => [entry.pack.pairId, entry]),
+  [
+    { pack: heEnPack, seed: heEnSeed },
+    { pack: heArPack, seed: heArSeed },
+  ].map((entry) => [entry.pack.pairId, entry]),
 )
 
 function getPair(pairId: string): PairEntry {

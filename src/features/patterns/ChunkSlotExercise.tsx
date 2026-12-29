@@ -1,5 +1,9 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
+import { useScaffold } from '../../components/ScaffoldContext'
+import { type ScaffoldMode, ScaffoldedText } from '../../components/ScaffoldedText'
 import { TargetText } from '../../components/TargetText'
+import { Transliteration } from '../../components/Transliteration'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import {
   type ChunkSlotResult,
@@ -25,6 +29,8 @@ interface ChunkSlotExerciseProps {
   drill: ChunkSlotDrill
   /** Sentence or word that the answer transforms. */
   source?: string
+  /** How the target text is supported while there is a transliteration. */
+  scaffoldMode?: ScaffoldMode
   /** Typing instead of tiles. */
   isTyping?: boolean
   /** A check: the answer is handed in with the button, without feedback. */
@@ -40,6 +46,7 @@ interface ChunkSlotExerciseProps {
 export function ChunkSlotExercise({
   drill,
   source,
+  scaffoldMode = 'with_script',
   isTyping = false,
   isCheck = false,
   onToggleTyping,
@@ -47,6 +54,8 @@ export function ChunkSlotExercise({
   onDone,
 }: ChunkSlotExerciseProps) {
   const { cueL1, frame, tiles, acceptedVariants } = drill
+  const { targetDir, scriptSystem } = useActivePack()
+  const { transliterate, canRead } = useScaffold()
   const slotCount = countFrameSlots(frame)
   const [fills, setFills] = useState<readonly string[]>(() => Array(slotCount).fill(''))
   const [result, setResult] = useState<ChunkSlotResult | null>(null)
@@ -60,7 +69,7 @@ export function ChunkSlotExercise({
 
   const check = (answer: readonly string[]) => {
     const rtMs = performance.now() - startedAtRef.current
-    const evaluation = evaluateChunkSlot(answer, acceptedVariants)
+    const evaluation = evaluateChunkSlot(answer, acceptedVariants, scriptSystem.optionalMarks)
     const { isCorrect } = evaluation
     const outcome = { isCorrect, rtMs, letterCount: answer.join('').length }
     if (isCheck) return onAnswer(outcome)
@@ -108,8 +117,24 @@ export function ChunkSlotExercise({
         : 'border-edge'
   // A gap inside a word takes no more room than its letters need.
   const isWithinWord = /\p{L}___|___\p{L}/u.test(frame)
+  const texts = frame.split(SLOT)
+  const sounds = [...texts, ...tiles].map((text) => (text === '' ? '' : transliterate(text)))
+  // A gap inside a word is about how the word is written, so there the script is always shown.
+  const mode: ScaffoldMode =
+    isWithinWord || sounds.includes(null) ? 'with_script' : scaffoldMode
+  const isSoundOnly = mode === 'sound_only'
+  // Whoever can read the letters answers from them; the transliteration returns with the answer.
+  const isRecall = result === null && [...texts, ...tiles].every(canRead)
   const slotBox =
     `${isWithinWord ? 'mx-0.5 min-w-14' : 'mx-1 min-w-20'} inline-block min-h-11 max-w-full rounded-lg border-2 bg-elevated px-2 py-1 text-center align-middle font-semibold transition-colors duration-140`
+
+  const shownFills = result ? result.expected : fills
+  const lineSound = transliterate(
+    fillFrame(
+      frame,
+      shownFills.map((fill) => fill || SLOT),
+    ),
+  )
 
   const renderSlot = (index: number) => {
     const fill = result ? result.expected[index]! : fills[index]!
@@ -139,7 +164,13 @@ export function ChunkSlotExercise({
       >
         {/* Remounting on a new chunk restarts the pop. */}
         <span key={fill} className={fill ? 'animate-pop inline-block' : ''}>
-          {fill || '\u00a0'}
+          {fill === '' ? (
+            '\u00a0'
+          ) : isSoundOnly ? (
+            <ScaffoldedText text={fill} mode="sound_only" />
+          ) : (
+            <TargetText>{fill}</TargetText>
+          )}
         </span>
       </button>
     )
@@ -153,21 +184,40 @@ export function ChunkSlotExercise({
       {/* Room for the longest cue and frame, so the tiles stay put from item to item. */}
       <p className="text-xl font-semibold max-[359px]:min-h-14">
         {source !== undefined ? (
-          <TargetText className="font-reading">{source}</TargetText>
+          <ScaffoldedText
+            text={source}
+            mode={mode}
+            isRecall={isRecall}
+            className="font-reading"
+          />
         ) : (
           cueL1
         )}
       </p>
 
       <div className="grid min-h-44 place-items-center rounded-2xl border border-line bg-surface p-4 max-[359px]:px-2">
-        <TargetText as="div" className="w-full text-center font-reading text-2xl max-[359px]:text-xl leading-[2.1]">
-          {frame.split(SLOT).map((text, i) => (
-            <span key={i}>
-              {i > 0 && renderSlot(i - 1)}
-              {text}
-            </span>
-          ))}
-        </TargetText>
+        <div className="w-full text-center">
+          <div
+            dir={targetDir}
+            className="font-reading text-2xl leading-[2.1] max-[359px]:text-xl"
+          >
+            {texts.map((text, i) => (
+              <span key={i}>
+                {i > 0 && renderSlot(i - 1)}
+                {isSoundOnly ? (
+                  <Transliteration>{sounds[i]}</Transliteration>
+                ) : (
+                  <TargetText>{text}</TargetText>
+                )}
+              </span>
+            ))}
+          </div>
+          {!isSoundOnly && lineSound !== null && (
+            <Transliteration as="p" className={`text-muted ${isRecall ? 'invisible' : ''}`}>
+              {lineSound}
+            </Transliteration>
+          )}
+        </div>
       </div>
 
       <div role="status" className="h-14 text-center">
@@ -178,7 +228,7 @@ export function ChunkSlotExercise({
             </p>
             {!result.isCorrect && (
               <p className="truncate text-sm text-muted">
-                עניתם: <TargetText>{fillFrame(frame, fills)}</TargetText>
+                עניתם: <ScaffoldedText text={fillFrame(frame, fills)} mode="sound_only" />
               </p>
             )}
           </div>
@@ -186,7 +236,7 @@ export function ChunkSlotExercise({
       </div>
 
       {!isTyping && (
-        <TargetText as="div" className="grid grid-cols-2 gap-2">
+        <div dir={targetDir} className="grid grid-cols-2 gap-2">
           {tiles.map((tile) => (
             <ChoiceButton
               key={tile}
@@ -194,10 +244,10 @@ export function ChunkSlotExercise({
               onChoose={() => place(tile)}
               className="min-h-14! font-reading max-[359px]:px-1! max-[359px]:text-base! transition-opacity duration-140 disabled:opacity-45"
             >
-              {tile}
+              <ScaffoldedText text={tile} mode={mode} isRecall={isRecall} />
             </ChoiceButton>
           ))}
-        </TargetText>
+        </div>
       )}
 
       <div className={`flex flex-col gap-2 ${isTyping ? '' : 'mt-auto'}`}>

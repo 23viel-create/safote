@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isDialogue } from '../../engine/passageOrder'
 import type { ReadingPassage } from '../../engine/types'
 import { estimateFluency, segmentSpeech } from '../../engine/vad'
 import { useReportProgress } from '../session/SessionProgress'
@@ -15,6 +16,13 @@ const ROUNDS = [
   { seconds: 45, hint: 'פעם אחרונה. תנו למילים לזרום.' },
 ]
 
+/** A dialogue is short, and so are its rounds. */
+const DIALOGUE_ROUNDS = [
+  { seconds: 45, hint: 'שחקו את שני הצדדים, במילים שלכם.' },
+  { seconds: 30, hint: 'אותה שיחה, קצת יותר מהר.' },
+  { seconds: 20, hint: 'פעם אחרונה. תנו למילים לזרום.' },
+]
+
 interface Mini432Props {
   passage: ReadingPassage
   onFinish: () => void
@@ -27,10 +35,11 @@ export function Mini432({ passage, onFinish, onSkip }: Mini432Props) {
   const [results, setResults] = useState<RoundResult[]>([])
   const [isCalibrated, setIsCalibrated] = useState(false)
   const roundIndex = results.length
-  const round = ROUNDS[roundIndex]
+  const rounds = isDialogue(passage) ? DIALOGUE_ROUNDS : ROUNDS
+  const round = rounds[roundIndex]
 
   useScrollToTop(`${roundIndex}-${isCalibrated}`)
-  useReportProgress(roundIndex / (ROUNDS.length + 1))
+  useReportProgress(roundIndex / (rounds.length + 1))
 
   const addTake = (take: RoundTake) => {
     const { recording } = take
@@ -54,7 +63,7 @@ export function Mini432({ passage, onFinish, onSkip }: Mini432Props) {
   return (
     <SpeakingRound
       key={roundIndex}
-      title={`סבב ${roundIndex + 1} מתוך ${ROUNDS.length}`}
+      title={`סבב ${roundIndex + 1} מתוך ${rounds.length}`}
       seconds={round.seconds}
       hint={round.hint}
       prompt={passage.speakingPromptL1}

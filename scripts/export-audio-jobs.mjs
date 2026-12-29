@@ -1,7 +1,8 @@
-// Prints the seed pack's audio jobs as JSON, so the Python generator shares one source of truth.
+// Prints a seed pack's audio jobs as JSON, so the Python generator shares one source of truth.
 import { runnerImport } from 'vite'
 
-const { module } = await runnerImport('/src/languages/he-en/seed/audioJobs.ts', {
+const pairId = process.argv[2] ?? 'he-en'
+const { module } = await runnerImport(`/src/languages/${pairId}/seed/audioJobs.ts`, {
   configFile: false,
   logLevel: 'error',
 })

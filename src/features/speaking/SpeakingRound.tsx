@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { TargetText } from '../../components/TargetText'
+import { useActivePack } from '../../components/ActivePackContext'
+import { useScaffold } from '../../components/ScaffoldContext'
+import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { AudioRecording } from '../../platform'
 import { LevelWave } from '../shared/LevelWave'
@@ -45,6 +47,8 @@ export function SpeakingRound({
   const startedAtRef = useRef(0)
   const isRecordedRef = useRef(false)
   const { problem, status } = recorder
+  const { targetDir } = useActivePack()
+  const { expectsScript } = useScaffold()
 
   const begin = async (withRecording: boolean) => {
     if (withRecording && !(await recorder.start())) return
@@ -84,15 +88,15 @@ export function SpeakingRound({
         <p className="mt-1 text-muted">{hint}</p>
       </div>
       <p className="font-semibold">{prompt}</p>
-      <TargetText as="div">
+      <div dir={targetDir}>
         <ul className="flex flex-wrap gap-2">
           {cues.map((cue) => (
             <li key={cue} className="rounded-full bg-tint px-4 py-2 text-lg">
-              {cue}
+              <ScaffoldedText text={cue} mode={expectsScript ? 'with_script' : 'sound_only'} />
             </li>
           ))}
         </ul>
-      </TargetText>
+      </div>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-5 py-2">
         <CountdownRing

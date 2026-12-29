@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { ReadingMeasurement, SemanticTrial } from '../../engine/probe'
@@ -26,7 +27,9 @@ interface DiagnosticProps {
  * is already known. Repeated later, it can only raise what practice has reached.
  */
 export function Diagnostic({ exitLabel, onExit, onDone }: DiagnosticProps) {
-  const { probes, seed } = useLearner()
+  const { probes, seed, isOnboarded } = useLearner()
+  const { newScriptNoteL1, knowsScriptLabelL1 } = useActivePack().uiCopy
+  const isNew = !isOnboarded
   const apply = useApplyDiagnostic()
   /** Fixed when it opens, since finishing adds a probe. */
   const [isRepeat] = useState(probes.length > 0)
@@ -47,15 +50,31 @@ export function Diagnostic({ exitLabel, onExit, onDone }: DiagnosticProps) {
             ? 'חמש דקות שמראות מה התחזק מאז הפעם הקודמת. האבחון יכול רק לקדם: כל רמה שהשגתם נשארת שלכם, גם אם היום פחות זורם.'
             : 'חמש דקות שעוזרות להתאים את התרגול הראשון, ולראות בהמשך מה השתנה. אין ציון ואין תשובה שמקלקלת משהו.'}
         </p>
+        {newScriptNoteL1 !== undefined && (
+          <p className="rounded-2xl bg-tint p-4">
+            {newScriptNoteL1} הבדיקה דורשת קריאה, ולכן היא רק למי שכבר קורא.
+          </p>
+        )}
         <ol className="divide-y divide-line">
           <li className="py-3">קריאה שקטה של סיפור קצר, ושתי שאלות</li>
           <li className="py-3">החלטות מהירות על 20 מילים</li>
           <li className="py-3">השלמת אותיות בשמונה מילים, עם שמע</li>
         </ol>
-        <PrimaryButton className="mt-auto" onClick={() => setHasStarted(true)}>
-          להתחיל את הבדיקה
-        </PrimaryButton>
-        <SecondaryButton onClick={onExit}>{exitLabel}</SecondaryButton>
+        {newScriptNoteL1 !== undefined ? (
+          <>
+            <PrimaryButton className="mt-auto" onClick={onExit}>
+              {isNew ? 'להתחיל מההתחלה' : exitLabel}
+            </PrimaryButton>
+            <SecondaryButton onClick={() => setHasStarted(true)}>{knowsScriptLabelL1}</SecondaryButton>
+          </>
+        ) : (
+          <>
+            <PrimaryButton className="mt-auto" onClick={() => setHasStarted(true)}>
+              להתחיל את הבדיקה
+            </PrimaryButton>
+            <SecondaryButton onClick={onExit}>{exitLabel}</SecondaryButton>
+          </>
+        )}
       </main>
     )
   }

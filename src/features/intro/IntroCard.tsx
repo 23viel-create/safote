@@ -1,22 +1,27 @@
 import { useEffect } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
+import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { SecondaryButton } from '../../components/buttons'
 import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
 import { markUnitIntroduced } from '../../engine/fsrs'
 import type { LexicalUnit } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
+import { UnitText, useUnitScript } from '../scaffold/UnitText'
 import { useClipPlayer } from '../shared/useClipPlayer'
 import { LetterTiles } from '../warmup/LetterTiles'
-import { buildTiles } from '../warmup/tileModel'
+import { buildTiles, hiddenLetters } from '../warmup/tileModel'
 
 /** Errorless Intro: everything stays visible and the only response possible is the right one. */
 export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
   const { seed, updateUnit } = useLearner()
   const { play } = useClipPlayer()
+  const { scriptPolicy, targetDir } = useActivePack()
   const metadata = seed.catalog[unit.id]!
   // The letters to notice are the ones the spelling drill will ask for.
-  const missing = [...unit.text].filter((_, i) => metadata.vowelSlots[i] === '_').join('')
-  const words = buildTiles(metadata.vowelSlots, missing)
+  const words = buildTiles(metadata.vowelSlots, hiddenLetters(metadata.vowelSlots, unit.text))
+  const { showsScript } = useUnitScript(unit, 'intro')
+  const isScaffolded = scriptPolicy !== 'native_only'
 
   useEffect(() => {
     void play([metadata.audioUrl])
@@ -36,21 +41,32 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
           <MixedText>{metadata.tipL1}</MixedText>
         </p>
       </div>
-      <TargetText as="p" className="border-s-2 border-accent ps-4 font-reading text-lg leading-relaxed">
-        {metadata.exampleSentence}
-      </TargetText>
+      {/* The bar runs along the side where the example begins. */}
+      <div dir={targetDir} className="border-s-2 border-accent ps-4 text-lg leading-relaxed">
+        <ScaffoldedText
+          text={metadata.exampleSentence}
+          mode={showsScript ? 'with_script' : 'sound_only'}
+          className="font-reading"
+        />
+      </div>
       <SecondaryButton onClick={() => void play([metadata.audioUrl])}>להשמיע שוב</SecondaryButton>
       <button
         type="button"
         onClick={confirm}
         className="pressable focus-ring mt-auto flex min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-accent bg-surface px-4 py-5 [&>span]:w-full"
       >
-        <span className="sr-only">
-          <TargetText>{unit.text}</TargetText>
-        </span>
-        <span aria-hidden="true" className="block">
-          <LetterTiles words={words} emphasis="slots" />
-        </span>
+        {isScaffolded ? (
+          <UnitText unit={unit} moment="intro" className="text-4xl font-bold" />
+        ) : (
+          <>
+            <span className="sr-only">
+              <TargetText>{unit.text}</TargetText>
+            </span>
+            <span aria-hidden="true" className="block">
+              <LetterTiles words={words} emphasis="slots" />
+            </span>
+          </>
+        )}
         <span className="mt-3 block text-sm text-accent">הקישו על המילה כדי להמשיך</span>
       </button>
     </section>

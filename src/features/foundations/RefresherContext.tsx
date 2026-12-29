@@ -90,7 +90,7 @@ export function ItemNote({ reasonL1 }: { reasonL1: string }) {
       className="touch-target focus-ring animate-enter -my-2.5 flex w-fit max-w-full items-center rounded-full"
     >
       <span className="truncate rounded-full border border-accent bg-surface px-3 py-0.75 text-sm text-accent">
-        רענון קצר: <MixedText>{offered.titleL1}</MixedText>
+        רענון קצר: <MixedText isPlain>{offered.titleL1}</MixedText>
       </span>
     </button>
   )

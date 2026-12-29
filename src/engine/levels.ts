@@ -1,6 +1,6 @@
 import { isFoundationDone } from './foundations'
 import { type HvptAccuracy, isContrastPassed } from './hvpt'
-import { passageBlock } from './passageOrder'
+import { isDialogue, passageBlock } from './passageOrder'
 import { isLetterDone } from './letters'
 import { countsForReading } from './probe'
 import type {
@@ -205,13 +205,14 @@ function scoreSource(source: LevelSource, trackId: TrackId, input: ProgressionIn
     case 'patterns':
       return scoreItems(kind, input.patterns, source.levelsPerItem)
     case 'passages': {
-      const read = input.passages.filter(({ id }) =>
+      const texts = input.passages.filter((passage) => !isDialogue(passage))
+      const read = texts.filter(({ id }) =>
         sessions.some((log) => log.completedBlocks.includes(passageBlock(id))),
       ).length
       return {
         kind,
         levels: read * source.levelsPerItem,
-        detail: `texts ${read}/${input.passages.length}`,
+        detail: `texts ${read}/${texts.length}`,
       }
     }
     case 'sessions': {

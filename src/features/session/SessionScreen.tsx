@@ -10,9 +10,10 @@ import { RefresherProvider } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
 import { PatternBuilder } from '../patterns/PatternBuilder'
+import { patternCostsOf } from '../patterns/patternCosts'
 import { BRIDGE_LOAD, FULL_LOAD, SHORT_LOAD } from '../patterns/buildPatternSteps'
 import { ReadingStudio } from '../reading/ReadingStudio'
-import { passageBlock } from '../../engine/passageOrder'
+import { isDialogue, openPassages, passageBlock } from '../../engine/passageOrder'
 import { SoundToggle } from '../settings/toggles'
 import { MicroShadowing } from '../shadowing/MicroShadowing'
 import { useScrollToTop } from '../shared/useScrollToTop'
@@ -59,7 +60,7 @@ interface SessionScreenProps {
 
 export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps) {
   const pack = useActivePack()
-  const { units, patterns, passages, seed, hvptAccuracy, logSession } = useLearner()
+  const { units, letters, patterns, passages, seed, hvptAccuracy, logSession } = useLearner()
   const { snapshot, plan, planTrack } = useCoach()
   /** Fixed at the start: practice changes the plan, but must not reshuffle a running session. */
   const [start] = useState(() => ({
@@ -88,6 +89,9 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
   const [cardId, setCardId] = useState(start.plan.foundation?.cardId)
   const card = seed.foundations.find(({ id }) => id === cardId)
 
+  const isTalkFirst = openPassages(passages, start.snapshot.currentStage, 'reading').every(isDialogue)
+  const readingTitle = (isTalkFirst && pack.coachCopy.stepLabels.dialogue) || TITLES.reading
+
   const [blockProgress, setBlockProgress] = useState(0)
   // Each block is an equal share of the line, however long it takes.
   const progress = Math.min(1, (blockIndex + (block === 'done' ? 0 : blockProgress)) / blocks.length)
@@ -110,7 +114,7 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
   // Covers every way out, including the system's Back action.
   useEffect(() => saveLog, [saveLog])
 
-  const drillSource = { pack, units, hvpt: seed.hvpt, accuracy: hvptAccuracy }
+  const drillSource = { pack, units, hvpt: seed.hvpt, accuracy: hvptAccuracy, letters }
 
   const advance = (...completed: string[]) => {
     completedRef.current = [...completedRef.current, ...completed]
@@ -123,7 +127,7 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
     <SessionProgressContext value={setBlockProgress}>
       <RefresherProvider onOpenCard={onOpenCard}>
       <ScreenHeader
-        title={TITLES[block]}
+        title={block === 'reading' ? readingTitle : TITLES[block]}
         closeLabel="יציאה"
         onClose={block === 'done' ? undefined : onExit}
         progress={progress}
@@ -161,7 +165,16 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
           <PatternBuilder
             planned={
               launch.focus
-                ? planPatterns({ pack, patterns, now: start.at, progression: start.snapshot }, 1)
+                ? planPatterns(
+                    {
+                      pack,
+                      patterns,
+                      patternCosts: patternCostsOf(seed.patterns),
+                      now: start.at,
+                      progression: start.snapshot,
+                    },
+                    1,
+                  )
                 : start.plan.patterns
             }
             load={launch.focus || launch.track ? FULL_LOAD : mode === 'micro' ? SHORT_LOAD : BRIDGE_LOAD}
@@ -173,9 +186,9 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
           <ReadingStudio
             isCalm={mode === 'receptive_only'}
             planned={start.plan.passage}
-            onFinish={(id) => {
-              setPassageId(id)
-              advance('reading', passageBlock(id))
+            onFinish={(read) => {
+              setPassageId(read.id)
+              advance(isDialogue(read) ? 'listening' : 'reading', passageBlock(read.id))
             }}
           />
         )}

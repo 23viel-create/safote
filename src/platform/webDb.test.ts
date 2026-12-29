@@ -20,6 +20,7 @@ import type {
   WeeklyTransferProbe,
 } from '../engine/types'
 import type { LanguagePack } from '../engine/types'
+import { recordScriptRecall } from '../engine/transliteration'
 import { getLanguagePack, getSeedPack } from '../languages'
 import type { StorageService } from './types'
 import { createWebStorage } from './webDb'
@@ -420,5 +421,131 @@ describe('switching the active pair', () => {
     const { tracks } = (await open(mockPack)).progression
     expect(tracks.find(({ id }) => id === 'speaking')).toMatchObject({ score: 9 })
     expect(await open(heEn)).toEqual(english)
+  })
+})
+
+describe('switching between he-en and he-ar', () => {
+  const now = new Date('2026-01-06T08:00:00.000Z')
+  const iso = now.toISOString()
+  const PAIRS = ['he-en', 'he-ar'] as const
+
+  /** Everything that is stored about a language, and what the app makes of it. */
+  const open = async (pairId: string) => {
+    const pack = getLanguagePack(pairId)
+    const { foundations: foundationCards } = getSeedPack(pairId)
+    const rows = {
+      units: await storage.lexicalUnits.list(pairId),
+      letters: await storage.letters.list(pairId),
+      patterns: await storage.patterns.list(pairId),
+      foundations: await storage.foundations.list(pairId),
+      probes: await storage.probes.list(pairId),
+      sessions: await storage.sessionLogs.list(pairId),
+      passages: await storage.passages.list(pairId),
+      hvptStats: await storage.hvptAccuracy.get(pairId),
+      assessment: await storage.trackFloors.get(pairId),
+    }
+    const data = { ...rows, pack, now, foundationCards }
+    const progression = computeProgressionSnapshot(data)
+    return { rows, progression, plan: buildDailyPlan({ ...data, progression }) }
+  }
+
+  const seedPair = async (pairId: string) => {
+    const seed = getSeedPack(pairId)
+    await storage.lexicalUnits.putMany(seed.createUnits(now))
+    await storage.patterns.putMany(seed.patterns.map(({ id }) => createPatternProgress(id, pairId)))
+    await storage.passages.putMany([...seed.passages])
+  }
+
+  /** Some progress of every kind, enough to change the stage and the plan. */
+  const practise = async (pairId: string, level: number) => {
+    const { foundations, passages, hvpt } = getSeedPack(pairId)
+    const { symbols } = getLanguagePack(pairId).scriptSystem
+    const { units, patterns } = (await open(pairId)).rows
+    await storage.lexicalUnits.putMany(
+      units.slice(0, 12).map((unit) => ({
+        ...unit,
+        introducedAtIso: iso,
+        stage: 'automated' as const,
+        firstAutomatedIso: iso,
+      })),
+    )
+    await storage.patterns.put(
+      applyPatternReview(markPatternIntroduced(patterns[0]!, now), 'good', { now, isCorrect: true }),
+    )
+    await storage.letters.putMany(
+      markLettersTestedOut(symbols.slice(0, 5).map(({ id }) => id), [], pairId, now),
+    )
+    await storage.foundations.putMany(
+      foundations
+        .slice(0, 4)
+        .map(({ id }) => recordFoundationDrillResult(createFoundationProgress(id, pairId, now), 1, now)),
+    )
+    await storage.probes.put(probe(pairId, 0))
+    await storage.sessionLogs.put({ ...log(pairId), completedBlocks: [`passage:${passages[0]!.id}`] })
+    await storage.hvptAccuracy.put(pairId, { [hvpt.pairs[0]!.id]: { attempts: 9, correct: 4 } })
+    await storage.trackFloors.put({
+      pairId,
+      floors: Object.fromEntries(
+        ['letters_sounds', 'vocabulary', 'patterns', 'speaking'].map((id) => [
+          id,
+          { level, earnedScore: 0, assessedAtIso: iso },
+        ]),
+      ),
+      failedJump: null,
+    })
+  }
+
+  it('leaves the other language exactly as it was, whichever is practised', async () => {
+    for (const pairId of PAIRS) await seedPair(pairId)
+    const [english, arabic] = [await open('he-en'), await open('he-ar')]
+    expect(english.progression).toMatchObject({ pairId: 'he-en', currentStage: 1 })
+    expect(arabic.progression).toMatchObject({ pairId: 'he-ar', currentStage: 1 })
+    expect(english.rows.units).toHaveLength(75)
+    expect(arabic.rows.units).toHaveLength(60)
+
+    await practise('he-ar', 5)
+    const practisedArabic = await open('he-ar')
+    expect(await open('he-en')).toEqual(english)
+    // Reading is not needed for the first Arabic stages.
+    expect(practisedArabic.progression.currentStage).toBe(3)
+    expect(practisedArabic.progression.tracks.find(({ id }) => id === 'reading')!.currentLevel).toBe(0)
+
+    await practise('he-en', 3)
+    expect(await open('he-ar')).toEqual(practisedArabic)
+    const practisedEnglish = await open('he-en')
+    expect(practisedEnglish).not.toEqual(english)
+
+    // And every row says where it belongs.
+    for (const [pairId, { rows }] of [
+      ['he-en', practisedEnglish],
+      ['he-ar', practisedArabic],
+    ] as const) {
+      const { hvptStats: _, assessment, ...lists } = rows
+      expect(assessment!.pairId).toBe(pairId)
+      for (const [name, list] of Object.entries(lists)) {
+        expect(list.length, name).toBeGreaterThan(0)
+        expect(list.every((row) => row.pairId === pairId), name).toBe(true)
+      }
+    }
+  })
+
+  it('keeps the fade of a transliteration, and the latency of a reply, over a restart', async () => {
+    await seedPair('he-ar')
+    const { units, patterns } = (await open('he-ar')).rows
+    let word: LexicalUnit = { ...units[0]!, introducedAtIso: iso, stage: 'declarative' }
+    for (const mode of ['audio', 'script', 'script', 'script'] as const) {
+      word = recordScriptRecall('audio_first_transliteration_fade', word, { isCorrect: true, mode })
+    }
+    await storage.lexicalUnits.put(word)
+    await storage.patterns.put({ ...patterns[0]!, latencyTargetMs: 1600, bestLatencyMs: 900 })
+
+    storage = createWebStorage(`test-db-${dbCount - 1}`)
+    await storage.init()
+    const { rows } = await open('he-ar')
+    expect(rows.units.find(({ id }) => id === word.id)!.nativeScriptRecalls).toBe(3)
+    expect(rows.patterns.find(({ id }) => id === patterns[0]!.id)).toMatchObject({
+      latencyTargetMs: 1600,
+      bestLatencyMs: 900,
+    })
   })
 })

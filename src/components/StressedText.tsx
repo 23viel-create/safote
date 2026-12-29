@@ -1,10 +1,19 @@
 import { parseProsody } from '../engine/prosody'
 import { TargetText } from './TargetText'
+import { Transliteration } from './Transliteration'
 
-/** Target-language text whose stressed syllables stand out in size and weight. */
-export function StressedText({ markup, className }: { markup: string; className?: string }) {
+interface StressedTextProps {
+  markup: string
+  /** The markup is of a transliteration. */
+  isSound?: boolean
+  className?: string
+}
+
+/** Target-language text whose stressed parts stand out in size and weight. */
+export function StressedText({ markup, isSound = false, className }: StressedTextProps) {
+  const Text = isSound ? Transliteration : TargetText
   return (
-    <TargetText as="p" className={className}>
+    <Text as="p" className={className}>
       {parseProsody(markup).map(({ text, isStressed }, i) =>
         isStressed ? (
           <strong key={i} className="text-[1.3em] font-extrabold text-ink">
@@ -16,6 +25,6 @@ export function StressedText({ markup, className }: { markup: string; className?
           </span>
         ),
       )}
-    </TargetText>
+    </Text>
   )
 }

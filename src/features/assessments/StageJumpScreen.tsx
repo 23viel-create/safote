@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { MixedText } from '../../components/MixedText'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import {
@@ -8,6 +9,7 @@ import {
   type StageJumpResults,
   evaluateStageJump,
 } from '../../engine/assessments'
+import { hasScriptChecks } from '../../engine/conductor'
 import type { ProgressionSnapshot } from '../../engine/levels'
 import type { TrackId } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
@@ -122,6 +124,7 @@ export function StageJumpScreen({ onPractice, onClose }: StageJumpScreenProps) {
         {trackId === 'vocabulary' && (
           <SemanticTrials
             plannedCount={PLANNED_TRIALS}
+            isHeard={!hasScriptChecks(pack, snapshot.currentStage)}
             onDone={(vocabulary) => finishPart({ vocabulary })}
           />
         )}
@@ -163,7 +166,7 @@ function Preview({
     <>
       <div>
         <h2 className="text-2xl font-bold">
-          שלב {nextStage}: {titleL1}
+          שלב {nextStage}: <MixedText isPlain>{titleL1}</MixedText>
         </h2>
         <p className="mt-1 text-muted">{summaryL1}</p>
       </div>
@@ -251,11 +254,13 @@ function JumpResult({
               : 'עכשיו ברור במה להתמקד'}
         </h2>
         <p className="mt-1 text-muted">
-          {hasPassed
-            ? after.officialStageDef.titleL1
-            : `לשלב ${before.nextStage} נשאר: ${testedList(pack, remaining)}.${
+          {hasPassed ? (
+            <MixedText isPlain>{after.officialStageDef.titleL1}</MixedText>
+          ) : (
+            `לשלב ${before.nextStage} נשאר: ${testedList(pack, remaining)}.${
                 passedCount > 0 ? ' כל השאר כבר נשמר, ולא ייבדק שוב.' : ''
-              }`}
+              }`
+          )}
         </p>
       </div>
       <LevelChanges

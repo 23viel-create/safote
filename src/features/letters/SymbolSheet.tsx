@@ -58,10 +58,15 @@ export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
           </button>
         </div>
         {symbol.forms && (
-          <ul className="flex flex-wrap gap-2">
-            {symbol.forms.map(({ labelL1, glyph }) => (
-              <li key={labelL1} className="rounded-xl bg-tint px-3 py-1.5 text-sm">
-                {labelL1}: <TargetText className="font-reading text-lg">{glyph}</TargetText>
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-2">
+            {symbol.forms.map(({ labelL1, glyph, noteL1 }) => (
+              <li
+                key={labelL1}
+                className="flex flex-col items-center rounded-xl bg-tint px-1.5 py-2 text-center text-sm"
+              >
+                <TargetText className="font-reading text-2xl leading-normal">{glyph}</TargetText>
+                <span>{labelL1}</span>
+                {noteL1 && <span className="text-xs leading-tight text-muted">{noteL1}</span>}
               </li>
             ))}
           </ul>

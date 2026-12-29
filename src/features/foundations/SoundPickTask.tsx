@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
 import { PlayingBars } from '../../components/PlayingBars'
+import { useScaffold } from '../../components/ScaffoldContext'
+import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { TargetText } from '../../components/TargetText'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import type { SoundPickItem } from '../../languages'
@@ -19,6 +22,8 @@ export function SoundPickTask({ item, onAnswer, onDone }: SoundPickTaskProps) {
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const [hasHeard, setHasHeard] = useState(false)
   const [choice, setChoice] = useState<number | null>(null)
+  const { targetDir } = useActivePack()
+  const { canRead } = useScaffold()
   const isAnswered = choice !== null
   const isCorrect = choice === answer
 
@@ -64,7 +69,7 @@ export function SoundPickTask({ item, onAnswer, onDone }: SoundPickTaskProps) {
           )}
         </p>
       </div>
-      <TargetText as="div" className="grid grid-cols-2 gap-3">
+      <div dir={targetDir} className="grid grid-cols-2 gap-3">
         {options.map((option, i) => (
           <ChoiceButton
             key={option}
@@ -79,10 +84,14 @@ export function SoundPickTask({ item, onAnswer, onDone }: SoundPickTaskProps) {
                   : 'incorrect'
             }
           >
-            {option}
+            <ScaffoldedText
+              text={option}
+              soundClassName="text-base"
+              isRecall={!isAnswered && options.every(canRead)}
+            />
           </ChoiceButton>
         ))}
-      </TargetText>
+      </div>
       <PrimaryButton disabled={!isAnswered && !hasFailed} onClick={onDone}>
         {hasFailed && !isAnswered ? 'לדלג' : 'להמשיך'}
       </PrimaryButton>

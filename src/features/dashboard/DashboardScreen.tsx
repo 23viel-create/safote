@@ -1,4 +1,5 @@
 import { useActivePack } from '../../components/ActivePackContext'
+import { MixedText } from '../../components/MixedText'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { TrackId } from '../../engine/types'
@@ -88,7 +89,9 @@ export function DashboardScreen({
                   {stage}
                 </span>
                 <span>
-                  <span className="font-semibold">{titleL1}</span>
+                  <span className="font-semibold">
+                    <MixedText isPlain>{titleL1}</MixedText>
+                  </span>
                   <span className="block text-sm text-muted">{summaryL1}</span>
                 </span>
               </li>

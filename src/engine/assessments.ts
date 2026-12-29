@@ -227,8 +227,10 @@ export function selectJumpDrills<D>(
   random: () => number,
 ): D[] {
   const share = Math.min(1, (nextStage + 1) / 6)
-  const pools = patterns
-    .slice(0, Math.ceil(patterns.length * share))
+  // Exchanges are trained aloud and have no drills.
+  const withDrills = patterns.filter(({ drills }) => drills.length > 0)
+  const pools = withDrills
+    .slice(0, Math.ceil(withDrills.length * share))
     .map(({ drills }) => [...drills])
   // A random start, so that repeated tests do not always open with the same patterns.
   const offset = Math.floor(random() * pools.length)

@@ -19,8 +19,8 @@ export function TargetText({ children, as: Tag = 'span', lang, dir, className }:
   return (
     <Tag
       lang={lang ?? pack.l2Code}
-      dir={dir ?? pack.l2Dir}
-      className={className}
+      dir={dir ?? pack.targetDir}
+      className={[pack.targetFontClass, className].filter(Boolean).join(' ') || undefined}
       style={{ unicodeBidi: 'isolate' }}
     >
       {children}

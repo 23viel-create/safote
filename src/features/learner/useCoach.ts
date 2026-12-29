@@ -13,6 +13,7 @@ import {
   computeProgressionSnapshot,
 } from '../../engine/levels'
 import type { TrackId } from '../../engine/types'
+import { patternCostsOf } from '../patterns/patternCosts'
 import { useLearner } from './LearnerContext'
 
 export interface Coach {
@@ -30,7 +31,7 @@ export interface Coach {
 export function useCoach(): Coach {
   const pack = useActivePack()
   const {
-    seed: { foundations: foundationCards, probePassages },
+    seed: { foundations: foundationCards, patterns: patternItems, probePassages },
     units,
     patterns,
     foundations,
@@ -58,7 +59,7 @@ export function useCoach(): Coach {
       now: new Date(),
     }
     const snapshot = computeProgressionSnapshot(data)
-    const input = { ...data, progression: snapshot }
+    const input = { ...data, patternCosts: patternCostsOf(patternItems), progression: snapshot }
     return {
       snapshot,
       plan: buildDailyPlan(input),
@@ -70,6 +71,7 @@ export function useCoach(): Coach {
   }, [
     pack,
     foundationCards,
+    patternItems,
     probePassages,
     foundations,
     letters,

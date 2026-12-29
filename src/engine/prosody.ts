@@ -16,6 +16,21 @@ export function parseProsody(markup: string): ProsodySegment[] {
 
 export const stripProsody = (markup: string) => markup.replaceAll('*', '')
 
+/**
+ * The transliteration of a phrase with the same words marked as in the phrase itself. Without
+ * marks where the two do not match word by word.
+ */
+export function soundMarkup({
+  text,
+  prosodyMarkup = text,
+  transliterationL1 = '',
+}: Pick<PhraseChunk, 'text' | 'prosodyMarkup' | 'transliterationL1'>): string {
+  const words = prosodyMarkup.split(' ')
+  const sounds = transliterationL1.split(' ')
+  if (words.length !== sounds.length) return transliterationL1
+  return sounds.map((sound, i) => (words[i]!.includes('*') ? `*${sound}*` : sound)).join(' ')
+}
+
 export interface Sentence {
   phrases: PhraseChunk[]
   /** Position in the passage audio, with a little room for the last sound to fade. */

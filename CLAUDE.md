@@ -1,12 +1,12 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. First pair: Hebrew → English (`he-en`).
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`).
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
-Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and `scripts/seed-audio-lock.json`.
+Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic; clips marked `human_recording` are never overwritten.
 
 ## 4-layer architecture boundaries
 
@@ -57,6 +57,11 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Track levels are whole numbers built only from evidence that never shrinks (firsts, bests, counts). A lapse, a weak drill or a break must not lower one.
 - Checks (diagnostic, stage jump) only promote: they raise floors through `computeMonotonicPromotion` and never lower a level, a letter or a word. They record no reviews and give no feedback before the end.
 - A script is described only by `LanguagePack.scriptSystem`; the engine and the letters screens know nothing about case, vowels or a specific alphabet.
+- Direction and font of target text come from `pack.targetDir` and `pack.targetFontClass` through `<TargetText>`; never assume `ltr`. A word split into letters goes through `joinParts`.
+- Target text that a learner may not be able to read yet renders through `<ScaffoldedText>`, `UnitText` or `PhraseLine`, never as bare `<TargetText>`. The transliteration is hidden while the learner answers from script they can read, and `nativeScriptRecalls` never goes down.
+- Replies in `call_and_response` are timed, never judged; whether they were right is the learner's own call.
+- Every clip of a pack with a manifest needs an honest `source` and `dialect`. Another dialect's clip gets its own transliteration (`exampleSoundL1`, `soundL1`).
+- Audio is cached per language (`audio-<pairId>`), never in the service worker's precache.
 - Foundation cards are always optional and always open. `skipped_known` counts like `mastered` towards a level but stays distinguishable, and opening a card earns nothing.
 - Raw metrics (RT, CVRT, WPM, MLR, FSRS values, exact gates) appear only when `advancedMetricsMode` is on; otherwise use plain Hebrew.
 - Only device preferences are global. Anything about a language belongs to its workspace: rows by `pairId`, settings with a `<pairId>:` key, React state under `WorkspaceProvider`.

@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 4.10 complete. **Next:** test the web MVP on real phones, then a second pack (`he-ar`) and Milestone 5.
+**Current:** Milestone 5.0 complete: a second language, spoken Arabic (`he-ar`), with draft audio. **Next:** have an Arabic speaker review it, record human audio, and test on real phones; then Capacitor.
 
 ## Milestones
 
@@ -15,9 +15,10 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 4.8** — Conductor with explained daily focus, 0-5 level scale and pace per language, Sentence Pattern Builder, Advanced Mode, isolated language workspaces, interruption guard in probe reading
 - [x] **Milestone 4.9** — 12 stages over five whole-level tracks, track screens, 12 foundation cards (letters to tenses) with audio and micro-drills, card links from drills
 - [x] **Milestone 4.10** — Letters and script lab for any script, diagnostic that can be repeated and only promotes, stage jump test on blocking tracks only, `he-en` content for stages 8-9
+- [x] **Milestone 5.0** — Second pack `he-ar` (urban spoken Arabic): right-to-left target text with its own font, transliteration that fades out, call-and-response drill, 31 script symbols by shape, swap-ready audio manifest; audio saved per language
 - [ ] **Real-phone test of the web MVP**
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
-- [ ] **Milestone 5** — Capacitor wrap & native plugins
+- [ ] **Milestone 5.1** — Capacitor wrap & native plugins
 
 ## Milestone 0 notes
 
@@ -78,9 +79,24 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Stage jump levels are floors, so the test can take a learner beyond stage 9.
 - Checked in headless Chromium at 390 px light and 320 px dark, including a temporary mock second pack.
 
+## Milestone 5.0 notes
+
+- The database schema stays at version 4. New fields (`nativeScriptRecalls`, `latencyTargetMs`, `bestLatencyMs`) are optional. No `he-en` id, clip or record changed.
+- `he-ar` content: 60 units (15 false friends), 12 exchanges and 10 sentence patterns, 28 letters and 3 more signs (`ة ى ء`), 6 sound pairs in 4 voices plus `قلب` in 4 dialects, 12 foundation cards, 10 dialogues, 4 texts, 3 probe passages, 30 probe words.
+- 380 draft clips, 6.5 MB, all marked `synthetic_placeholder`. Voices are Jordanian and Lebanese. The Bedouin hard g comes from an Egyptian voice, because the others cannot say it.
+- `ة` and `ى` show two forms, not four, because they only end words.
+- Transliteration closes per word after three recalls from the script, and altogether at stage 8.
+- Practice alone reaches stage 9 in `he-ar` as well. Patterns hold back stage 10.
+- Audio is no longer precached with the app. The active language is saved in the background, so the very first visit needs a minute or so online before everything works offline.
+- Checked in headless Chromium at 390 px light and 320 px dark, in both languages. The browser scripts are not in the repository. Their reading flow now takes its answers from the story on screen.
+
 ## Open items
 
-- **Stage 9 is the highest that practice alone can reach now.** Only patterns hold back stage 10. The stage jump test can go further.
+- **`he-ar` needs an Arabic speaker before learners rely on it.** Nobody has checked the Arabic wording, the transliterations or the clips by ear. The voices lean towards standard Arabic, and emphatics (`ص ض ط ظ`) and gutturals (`ح ع`) are the least reliable, which is exactly what the sound pairs train.
+- **Human recordings for `he-ar`:** put the file in `public/audio/he-ar/` and change the clip's entry in `manifest.json` (`path`, `source: human_recording`, `speakerId`, `dialect`, `speechEndMs`). For a passage, update `passageTimings` too. The script never overwrites a human recording. The notice in Settings and the badge disappear by themselves.
+- Reply latency is measured from the microphone's level. Loud speakers or background noise can make a reply look early, so the learner's own "I said it" is always needed too.
+
+- **Stage 9 is the highest that practice alone can reach now, in both languages.** Only patterns hold back stage 10. The stage jump test can go further.
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
 - **More probe passages needed.** There are six, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.

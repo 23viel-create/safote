@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { StressedText } from '../../components/StressedText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
-import { splitSentences } from '../../engine/prosody'
+import { soundMarkup, splitSentences } from '../../engine/prosody'
 import type { ReadingPassage } from '../../engine/types'
+import { usePhraseView } from '../scaffold/PhraseLine'
 import { useReportProgress } from '../session/SessionProgress'
 import { LevelWave } from '../shared/LevelWave'
 import { MicProblem } from '../shared/MicProblem'
@@ -21,6 +23,8 @@ interface MicroShadowingProps {
 
 /** Imitating the rhythm of a few sentences. Nothing here is scored or stored. */
 export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProps) {
+  const { uiCopy } = useActivePack()
+  const viewOf = usePhraseView()
   const sentences = useMemo(() => {
     const all = splitSentences(passage.phrases)
     return passage.shadowingSentenceIndices.flatMap((index) => all[index] ?? [])
@@ -62,6 +66,13 @@ export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProp
     )
   }
 
+  const views = sentence.phrases.map(viewOf)
+  const view = views.includes('sound_only')
+    ? 'sound_only'
+    : views.includes('with_sound')
+      ? 'with_sound'
+      : 'script'
+  const markup = sentence.phrases.map((phrase) => phrase.prosodyMarkup ?? phrase.text).join(' ')
   const model = { url: passage.audioUrl, startMs: sentence.startMs, endMs: sentence.endMs }
 
   const canCompare = ownUrl !== null && !isRecording && !isBusy
@@ -89,13 +100,19 @@ export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProp
         </button>
       </div>
       <p className="text-muted">
-        הקשיבו למשפט, ואז אמרו אותו באותו קצב. ההברות הגדולות הן החזקות, והשאר קצרות וחלשות.
+        {uiCopy.stressHintL1}
       </p>
 
-      <StressedText
-        markup={sentence.phrases.map((phrase) => phrase.prosodyMarkup).join(' ')}
-        className="my-1 rounded-2xl border border-line bg-surface p-5 text-2xl leading-relaxed"
-      />
+      <div className="my-1 rounded-2xl border border-line bg-surface p-5 leading-relaxed">
+        {view !== 'sound_only' && <StressedText markup={markup} className="text-2xl" />}
+        {view !== 'script' && (
+          <StressedText
+            markup={sentence.phrases.map(soundMarkup).join(' ')}
+            isSound
+            className={view === 'sound_only' ? 'text-2xl' : 'mt-2 text-base'}
+          />
+        )}
+      </div>
       <LevelWave recorder={recorder} />
 
       <MicProblem problem={recorder.problem} />

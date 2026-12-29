@@ -167,9 +167,9 @@ function shuffle<T>(items: readonly T[], random: Random): T[] {
 }
 
 const formsOf = ({ glyph, secondaryGlyph, forms = [] }: ScriptSymbol) => [
-  glyph,
-  ...(secondaryGlyph ? [secondaryGlyph] : []),
-  ...forms.map((form) => form.glyph),
+  { glyph, labelL1: '' },
+  ...(secondaryGlyph ? [{ glyph: secondaryGlyph, labelL1: '' }] : []),
+  ...forms,
 ]
 
 /** Symbols to choose between: the easily confused ones first, then the same group, then any. */
@@ -247,19 +247,25 @@ function formMatch(
   symbols: readonly ScriptSymbol[],
   random: Random,
 ): LetterDrill | null {
-  const forms = formsOf(symbol)
-  if (forms.length < 2) return null
+  // A form that looks like the main one, as in scripts that shape letters by position, is no task.
+  const others = formsOf(symbol).filter(({ glyph }) => glyph !== symbol.glyph)
+  if (others.length === 0) return null
   // From the main form to another one, and then back.
-  const other = 1 + (Math.floor(round / 2) % (forms.length - 1))
-  const [from, to] = round % 2 === 0 ? [0, other] : [other, 0]
+  const other = others[Math.floor(round / 2) % others.length]!
+  const isToOther = round % 2 === 0
+  const glyphOf = (candidate: ScriptSymbol) => {
+    if (!isToOther) return candidate.glyph
+    const forms = formsOf(candidate).slice(1)
+    return (forms.find(({ labelL1 }) => labelL1 === other.labelL1) ?? forms.at(-1)!).glyph
+  }
   return {
     kind: 'case_form_match',
     symbolId: symbol.id,
-    shown: forms[from]!,
+    shown: isToOther ? symbol.glyph : other.glyph,
     ...glyphOptions(
       symbol,
-      forms[to]!,
-      (candidate) => formsOf(candidate)[to] ?? formsOf(candidate).at(-1)!,
+      isToOther ? other.glyph : symbol.glyph,
+      glyphOf,
       symbols.filter((candidate) => formsOf(candidate).length > 1),
       random,
     ),

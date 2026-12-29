@@ -7,7 +7,7 @@ const NOW = new Date('2026-01-01T08:00:00.000Z')
 const seed = getSeedPack('he-en')
 const units = seed.createUnits(NOW)
 const pack = getLanguagePack('he-en')
-const source = { pack, units, hvpt: seed.hvpt, accuracy: {} }
+const source = { pack, units, hvpt: seed.hvpt, accuracy: {}, letters: [] }
 const plan = (maxUnits: number, maxIntros: number, hvptTrials: number) => ({
   units: planUnits({ pack, units, now: NOW }, maxUnits, maxIntros),
   isSpeedFocus: false,

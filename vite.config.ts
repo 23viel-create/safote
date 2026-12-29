@@ -1,19 +1,33 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { audioIndex, audioPairIds } from './scripts/vite-audio-index'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    audioIndex(),
     VitePWA({
       registerType: 'autoUpdate',
       // Plain registration: updates apply on the next visit and never reload mid-session.
       injectRegister: 'script-defer',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
-      // Training audio is part of the offline app, not an optional download.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3,wav}'] },
+      workbox: {
+        // The shell and the fonts of every language. Recordings are saved per language below.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // One cache for each pair, filled in the background for the active one by
+        // `platform/offlineAudio.ts`, and otherwise clip by clip as they are played.
+        runtimeCaching: audioPairIds().map((pairId) => ({
+          urlPattern: new RegExp(`/audio/${pairId}/.+\\.(?:mp3|wav)$`),
+          handler: 'CacheFirst' as const,
+          options: {
+            cacheName: `audio-${pairId}`,
+            cacheableResponse: { statuses: [200] },
+          },
+        })),
+      },
       manifest: {
         name: 'Safote',
         short_name: 'Safote',

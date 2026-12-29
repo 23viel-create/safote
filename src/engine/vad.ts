@@ -111,6 +111,33 @@ function countSyllables(envelope: readonly number[], threshold: number): number 
   return count
 }
 
+/** Speech that began this long before the reply was due is the tail of what was played. */
+const EARLY_START_FRAMES = 15
+/** An early start counts as a reply only if it goes on for this long. */
+const MIN_OVERLAP_FRAMES = 40
+
+/**
+ * When speech begins after `fromMs`, in milliseconds from `fromMs`; 0 for a reply that began
+ * early and went on, and `null` if there was none. What was heard before `fromMs`, such as a
+ * prompt played through the speaker, does not count.
+ */
+export function findSpeechOnsetMs(
+  samples: ArrayLike<number>,
+  sampleRate: number,
+  fromMs = 0,
+): number | null {
+  const from = Math.round((fromMs / 1000) * FRAMES_PER_SEC)
+  const rms = frameRms(samples, sampleRate)
+  // The prompt may be louder than the reply, so the level is judged from the reply alone.
+  const window = rms.slice(Math.max(0, from - EARLY_START_FRAMES))
+  const threshold = speechThreshold(window)
+  if (threshold === null) return null
+  const reply = findSpeechSpans(rms, threshold).find(
+    ({ start, end }) => start >= from - EARLY_START_FRAMES || end >= from + MIN_OVERLAP_FRAMES,
+  )
+  return reply ? (Math.max(0, reply.start - from) * 1000) / FRAMES_PER_SEC : null
+}
+
 export interface SpeechSegment {
   /** A hesitation is a mid-clause pause; a boundary separates clauses or turns. */
   kind: 'speech' | 'hesitation' | 'boundary'

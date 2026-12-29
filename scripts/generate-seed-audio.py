@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Generate the static he-en training audio. Build time only; the app never calls a TTS service.
+"""Generate the static training audio. Build time only; the app never calls a TTS service.
 
     pip install -r scripts/requirements.txt
     npm run generate:audio                    # only what is new or changed; the rest stays as it is
     npm run generate:audio -- --only letters  # the same for one group
     npm run generate:audio -- --force         # record everything again
-    npm run generate:audio -- --placeholder   # force placeholders
+    npm run generate:audio -- --placeholder   # force placeholders (he-en only)
+    npm run generate:audio -- --pack he-ar    # another language pair
 
 Writes public/audio/he-en/ and the manifest that carries the phrase timestamps
 (src/languages/he-en/seed/audioManifest.json). Commit both, and scripts/seed-audio-lock.json,
 which remembers the text and voice of every clip, so that an edited text is recorded again.
+
+he-ar keeps one manifest beside its audio (public/audio/he-ar/manifest.json) that says for every
+clip which file it is, who speaks and in which dialect. To use a human recording, put the file in
+the folder and set the clip's `path`, `speakerId` and `"source": "human_recording"`; this script
+never touches such a clip again. For a passage, also correct its `passageTimings`.
 
 Placeholders are WAV files with soft cues instead of speech. They need no dependencies and
 exist only so that the app runs end to end. They never replace existing neural audio unless
@@ -30,10 +36,19 @@ import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# `main` points these at the chosen pair.
 AUDIO_DIR = ROOT / "public/audio/he-en"
 MANIFEST = ROOT / "src/languages/he-en/seed/audioManifest.json"
 LOCK = ROOT / "scripts/seed-audio-lock.json"
 
+HE_AR_VOICES = {
+    "jo-f1": "ar-JO-SanaNeural",
+    "jo-m1": "ar-JO-TaimNeural",
+    "lb-f1": "ar-LB-LaylaNeural",
+    "lb-m1": "ar-LB-RamiNeural",
+    # Only for the hard g of Bedouin speech, which the others cannot say.
+    "eg-f1": "ar-EG-SalmaNeural",
+}
 VOICES = {
     "us-m1": "en-US-GuyNeural",
     "us-f1": "en-US-JennyNeural",
@@ -52,7 +67,7 @@ PASSAGE_VOICES = {
     "seven-shirts": VOICES["us-f1"],
 }
 # Groups that `--only` can generate on their own.
-CLIP_GROUPS = ["words", "hvpt", "patterns", "foundations", "letters"]
+CLIP_GROUPS = ["words", "hvpt", "patterns", "foundations", "letters", "probe"]
 GROUPS = [*CLIP_GROUPS, "passages"]
 # Shared out, so that a learner hears patterns, foundations and letters from two speakers.
 PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
@@ -60,6 +75,8 @@ PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 RATE = "-10%"
 CONCURRENCY = 6
 TICKS_PER_MS = 10_000
+# edge-tts always returns MP3 at a constant 48 kbit/s, so clips can be joined end to end.
+BYTES_PER_MS = 6
 
 Files = dict[str, bytes]
 Timings = dict[str, list[tuple[int, int]]]
@@ -112,7 +129,13 @@ def fingerprint(job: dict) -> str:
     return f"{job['voice']} {text}"
 
 
-async def generate_neural(jobs: dict) -> tuple[Files, Timings]:
+def speech_end_ms(boundaries: list[dict]) -> int:
+    last = boundaries[-1]
+    return (last["offset"] + last["duration"]) // TICKS_PER_MS
+
+
+async def generate_neural(jobs: dict) -> tuple[Files, Timings, dict[str, int]]:
+    """Also returns when speech ends in each clip, because clips go on in silence."""
     import edge_tts
     from edge_tts import network
 
@@ -135,19 +158,47 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings]:
 
     await speak("ready", WORD_VOICE)  # fail fast when the service is unreachable
 
-    clips = [(j["path"], j["text"], j["voice"]) for group in CLIP_GROUPS for j in jobs[group]]
+    clips = [
+        (j["path"], j["text"], j["voice"]) for group in CLIP_GROUPS for j in jobs.get(group, [])
+    ]
     spoken_clips = await asyncio.gather(*(speak(t, v) for _, t, v in clips))
     files = {path: audio for (path, _, _), (audio, _) in zip(clips, spoken_clips)}
+    ends = {path: speech_end_ms(b) for (path, _, _), (_, b) in zip(clips, spoken_clips)}
 
     timings: Timings = {}
-    passages = jobs["passages"]
+    dialogues = [p for p in jobs["passages"] if "speakerIds" in p]
+    for dialogue in dialogues:
+        files[dialogue["path"]], timings[dialogue["id"]] = await speak_turns(dialogue, speak)
+        ends[dialogue["path"]] = timings[dialogue["id"]][-1][1]
+
+    passages = [p for p in jobs["passages"] if "speakerIds" not in p]
     spoken_passages = await asyncio.gather(
         *(speak(job_text(p), p["voice"]) for p in passages)
     )
     for passage, (audio, boundaries) in zip(passages, spoken_passages):
         files[passage["path"]] = audio
         timings[passage["id"]] = align_phrases(passage["phrases"], boundaries)
-    return files, timings
+        ends[passage["path"]] = speech_end_ms(boundaries)
+    return files, timings, ends
+
+
+async def speak_turns(job: dict, speak) -> tuple[bytes, list[tuple[int, int]]]:
+    """Reads each run of phrases by one speaker as a whole, and joins the runs."""
+    runs: list[tuple[str, list[str]]] = []
+    for speaker, phrase in zip(job["speakerIds"], job["phrases"]):
+        if runs and runs[-1][0] == speaker:
+            runs[-1][1].append(phrase)
+        else:
+            runs.append((speaker, [phrase]))
+    recordings = await asyncio.gather(
+        *(speak(" ".join(phrases), HE_AR_VOICES[speaker]) for speaker, phrases in runs)
+    )
+    audio, timings = b"", []
+    for (_, phrases), (part, boundaries) in zip(runs, recordings):
+        start = len(audio) // BYTES_PER_MS
+        timings += [(start + a, start + b) for a, b in align_phrases(phrases, boundaries)]
+        audio += part
+    return audio, timings
 
 
 SAMPLE_RATE = 8000
@@ -248,12 +299,86 @@ def write_output(
     )
 
 
+def generate_he_ar(args: argparse.Namespace) -> None:
+    """Every job names its speaker and dialect, and every clip has an entry in the manifest."""
+    global AUDIO_DIR, MANIFEST, LOCK
+    AUDIO_DIR = ROOT / "public/audio/he-ar"
+    MANIFEST = AUDIO_DIR / "manifest.json"
+    LOCK = ROOT / "scripts/seed-audio-lock.he-ar.json"
+    if args.placeholder:
+        sys.exit("he-ar has no tone placeholders: its drafts are synthetic speech.")
+
+    exported = subprocess.run(
+        ["node", "scripts/export-audio-jobs.mjs", "he-ar"], cwd=ROOT, check=True, capture_output=True
+    )
+    manifest, lock = read_json(MANIFEST), read_json(LOCK)
+    clips, all_timings = manifest.get("clips", {}), manifest.get("passageTimings", {})
+
+    def is_recorded(job: dict) -> bool:
+        return clips.get(job["path"], {}).get("source") == "human_recording"
+
+    def with_voice(job: dict) -> dict:
+        voices = [HE_AR_VOICES[s] for s in job.get("speakerIds") or [job["speakerId"]]]
+        return {**job, "voice": "+".join(voices)}
+
+    jobs = {
+        group: [with_voice(job) for job in items]
+        for group, items in json.loads(exported.stdout).items()
+    }
+    wanted = {group: items for group, items in jobs.items() if args.only in (None, group)}
+    drafts = {g: [j for j in items if not is_recorded(j)] for g, items in wanted.items()}
+    todo = drafts if args.force else select_missing(drafts, "mp3", manifest, lock)
+    todo = {group: todo.get(group, []) for group in GROUPS}
+    files, timings, ends = asyncio.run(generate_neural(todo))
+
+    for path, data in files.items():
+        file = AUDIO_DIR / f"{path}.mp3"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(data)
+    all_timings.update(timings)
+
+    entries, hashes = {}, {}
+    for group, items in jobs.items():
+        for job in items:
+            path = job["path"]
+            if is_recorded(job) or group not in wanted:
+                if path in clips:
+                    entries[path] = clips[path]
+                if path in lock:
+                    hashes[path] = lock[path]
+                continue
+            entries[path] = {
+                "path": f"{path}.mp3",
+                "source": "synthetic_placeholder",
+                "speakerId": "+".join(sorted(set(job.get("speakerIds") or [job["speakerId"]]))),
+                "dialect": job["dialect"],
+                "speechEndMs": ends.get(path, clips.get(path, {}).get("speechEndMs")),
+            }
+            hashes[path] = fingerprint(job)
+    expected = {AUDIO_DIR / entry["path"] for entry in entries.values()}
+    for stale in {*AUDIO_DIR.rglob("*.mp3")} - expected:
+        stale.unlink()
+
+    lines = ",\n".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(entries.items()))
+    ordered = {j["id"]: all_timings[j["id"]] for j in jobs["passages"] if j["id"] in all_timings}
+    MANIFEST.write_text(
+        f'{{"clips": {{\n{lines}\n}},\n"passageTimings": {json.dumps(ordered)}}}\n'
+    )
+    LOCK.write_text(json.dumps(dict(sorted(hashes.items())), indent=0) + "\n")
+    size_kb = sum(f.stat().st_size for f in expected if f.exists()) // 1024
+    print(f"Wrote {len(files)} clips; he-ar has {len(entries)} in all ({size_kb} KB)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--pack", choices=["he-en", "he-ar"], default="he-en")
     parser.add_argument("--placeholder", action="store_true", help="skip edge-tts")
     parser.add_argument("--only", choices=GROUPS, help="generate one group of clips")
     parser.add_argument("--force", action="store_true", help="record existing clips again")
     args = parser.parse_args()
+    if args.pack == "he-ar":
+        generate_he_ar(args)
+        return
 
     lock = read_json(LOCK)
     exported = subprocess.run(
@@ -281,7 +406,7 @@ def main() -> None:
 
     if not args.placeholder:
         try:
-            files, timings = asyncio.run(generate_neural(todo))
+            files, timings, _ = asyncio.run(generate_neural(todo))
         except ValueError:
             raise  # content does not match the audio: a real defect, not an outage
         except Exception as error:  # noqa: BLE001 - missing package, network or service failure

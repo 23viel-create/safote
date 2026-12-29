@@ -1,13 +1,21 @@
 import { useActivePack } from '../../components/ActivePackContext'
-import { TargetText } from '../../components/TargetText'
+import { useScaffold } from '../../components/ScaffoldContext'
+import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { useLearner } from '../learner/LearnerContext'
-import { orderPassages } from '../../engine/passageOrder'
+import { useCoach } from '../learner/useCoach'
+import { openPassages, orderPassages } from '../../engine/passageOrder'
 
 /** Chooses the story for a speaking exercise started on its own; the best known come first. */
 export function PassagePicker({ onPick }: { onPick: (passageId: string) => void }) {
   const { thresholds } = useActivePack()
+  const { expectsScript } = useScaffold()
   const { passages, sessionLogs } = useLearner()
-  const ordered = orderPassages(passages, sessionLogs, thresholds.fluencyCoverageMin).reverse()
+  const { currentStage } = useCoach().snapshot
+  const ordered = orderPassages(
+    openPassages(passages, currentStage, 'speaking'),
+    sessionLogs,
+    thresholds.fluencyCoverageMin,
+  ).reverse()
 
   return (
     <section>
@@ -21,7 +29,7 @@ export function PassagePicker({ onPick }: { onPick: (passageId: string) => void 
               onClick={() => onPick(id)}
               className="touch-target w-full py-4 text-start text-lg font-semibold"
             >
-              <TargetText>{title}</TargetText>
+              <ScaffoldedText text={title} mode={expectsScript ? 'with_script' : 'sound_only'} />
             </button>
           </li>
         ))}

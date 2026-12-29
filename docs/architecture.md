@@ -40,13 +40,15 @@ The same `id` can therefore exist in two pairs without collision, and all reads 
 
 `weekNumber` is the probe's position in the learner's series: 0 is the baseline and each saved probe adds one. It is not a calendar week, so probes never overwrite each other; `dateIso` holds the actual time.
 
+**Direction and font.** `targetDir` and the optional `targetFontClass` belong to the pack, and `<TargetText>` applies both. Rows of tiles and slots take only the direction, and every word in them is isolated on its own. In a script that connects its letters (`scriptSystem.nonJoiningLetters` is set), `joining.ts` keeps each letter in the shape it has in the word even when it stands in a box of its own.
+
 **Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then register it in `src/languages/index.ts`. No DB migration or engine change is needed.
 
 ## 3. Capacitor migration path
 
 `src/platform/index.ts` checks `Capacitor.isNativePlatform()` on the global object that the native shell injects, so `@capacitor/core` is not a dependency today. Until native adapters exist, both runtimes use the web adapters, which also work inside a Capacitor WebView.
 
-In Milestone 5:
+In Milestone 5.1:
 
 1. Add `src/platform/native.ts` implementing the same interfaces (SQLite storage, native audio, mic, STT).
 2. Select it in `src/platform/index.ts` when the runtime is native.
@@ -56,7 +58,7 @@ In Milestone 5:
 ## 4. Offline-first data strategy
 
 - **Build time:** static seed packs (passages, phrase timestamps, pre-recorded audio) are authored, verified and shipped as assets.
-- **Runtime:** the service worker precaches the app shell; IndexedDB (`safote-db`) holds all learner state.
+- **Runtime:** the service worker precaches the app shell and fonts; audio is saved per language (see below); IndexedDB (`safote-db`) holds all learner state.
 - **Optional:** AI and STT are enhancements. The AI service is `null` by default and every feature must work without it.
 
 ### Recording
@@ -79,7 +81,13 @@ In Milestone 5:
 
 The script is incremental: `scripts/seed-audio-lock.json` records the voice and a hash of the text behind every clip, so a run makes only what is new or changed, and adding content never changes the voice of an existing clip. `-- --only letters` (or `words`, `hvpt`, `patterns`, `foundations`, `passages`) limits a run to one group; `--force` makes its clips again.
 
-All audio is precached with the app shell (about 8 MB). The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a precache cannot answer.
+`-- --pack he-ar` does the same for Arabic, with its own lock file. There the script writes `public/audio/he-ar/manifest.json`, which maps every clip id to `path`, `source` (`synthetic_placeholder` or `human_recording`), `speakerId`, `dialect` and `speechEndMs`, and holds the phrase times of the passages. The app reads all of this from the manifest, so replacing a clip needs no code. The script never touches a clip marked `human_recording`.
+
+The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a cache cannot answer.
+
+### Audio offline, one language at a time
+
+The build writes `audio-index/<pairId>.json`, a content hash for every clip. When a workspace opens, `offlineAudioService` compares it with the cache `audio-<pairId>` and downloads what is new or changed, four clips at a time. It stops when the learner switches language, continues where it stopped, and downloads nothing ahead when the system asks to save data. The service worker answers audio requests from the same cache first, so a clip that is played is saved too. Settings shows how far it got. A language that was never opened costs nothing.
 
 ## 5. Engine modules
 
@@ -106,6 +114,8 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 - **`probeSchedule.ts`** — when a probe is due, which passage it uses, and North Star trends.
 - **`diagnostic.ts`** — week 0 baseline and starting status of the checked units.
 - **`passagePipeline.ts`** — Generate → Verify → Repair.
+- **`transliteration.ts`** — the three phases of a transliteration (see section 6).
+- **`joining.ts`** — keeps connected letters in shape when a word is taken apart.
 - **`drills.ts`** — turns a drill response into an FSRS rating; the learner never self-grades.
 
 **Errorless Intro.** No `target_i_plus_1` unit may enter active testing before `markUnitIntroduced` has set `introducedAtIso` and moved it to `declarative`. The intro records no review, outcome or RT, and `applyActiveReview` throws for a unit that skipped it.
@@ -145,6 +155,22 @@ Static cards in the seed (`seed.foundations`), 12 in `he-en`: five on letters an
 
 A round has at most 12 steps on up to four symbols, weakest and new first, and starts new symbols with an errorless introduction. Three drills follow: which symbol is missing from the heard word, which form matches, and which role the marked part plays. Options that would also be right by ear (`bite`/`byte`) are listed in `alsoFitIds` and never offered as wrong answers. A mastered symbol never goes back. Each one adds a small fixed share to the letters track, alongside foundation cards and sound pairs.
 
+### Transliteration that fades out
+
+`scriptPolicy: 'audio_first_transliteration_fade'` is for a script the learner cannot read yet. `native_only` packs never see any of it.
+
+| Phase of a word | Begins | What is shown |
+| --- | --- | --- |
+| Transliteration | from the intro | audio and transliteration, no script |
+| Script | first correct answer by ear | script with minimal marks and the root in color; the transliteration opens on request |
+| Cutoff | third correct recall from the script | script only, with a short note; permanent |
+
+The count is `nativeScriptRecalls` on the unit. It only grows, and only recalls made from the script count. A word is tested from the script once it is known by ear and all its letters were introduced; until then it is tested by ear, and its response time runs from the end of the word.
+
+During recall the transliteration is hidden and returns with the answer. The exception is sentence tiles and sound pairs while the learner has not met all the letters in them: there it is the only thing they can read. `ScaffoldProvider` decides this for all screens, and closes everything at `transliterationUntilStage`.
+
+`scriptChecksFromStage` keeps the diagnostic's weekly probe and other reading checks out of the plan until reading is expected at all. Before that, dialogues (`kind: 'dialogue'`) take the place of reading: two listening passes with the lines in view, no silent pass and no questions. They count as listening, not as stories read.
+
 ### Checks that only promote
 
 Levels that come from a check rather than from practice are floors in `trackFloors`. A floor stores the level and what practice had already earned at that moment. Practice after the check therefore adds on top of it, and nothing already counted is counted twice. `computeMonotonicPromotion` only ever raises a floor.
@@ -176,6 +202,8 @@ A pattern is a reusable frame (`It depends on X`). Twelve ship with `he-en`, eac
 3. **Timed elicited imitation:** listen, answer one meaning question from memory, then say the sentence aloud and compare recordings. It is never scored and records no review, with or without a microphone.
 
 A pattern is mastered after ten recent answers with at least 90% correct and an FSRS stability of 7 days or more.
+
+**Call and response.** Some patterns are an `exchange`: a social formula and its fixed reply. After the intro, the call is played and the learner answers aloud. The time allowed starts at 2500 ms and shrinks by a fifth with every correct reply in time, down to 800 ms; it never grows again. Latency runs from the end of speech in the clip to the first sound of the reply (`findSpeechOnsetMs`), or to a tap when there is no microphone. Then the expected reply is played for comparison, and the learner says whether they said it: speech itself is never judged. Three exchanges take the time of one pattern and alternate, so that a reply is never simply repeated. An exchange becomes automatic only at the 800 ms target.
 
 ### Advanced Mode
 
@@ -233,7 +261,7 @@ Verified passages are stored under `<pairId>:customPassages` in `settings`. They
 
 **Themes.** `src/index.css` defines the color tokens for Warm Paper (light) and Calm Charcoal (dark), selected by `data-theme` on `<html>`. The preference (`system`, `light` or `dark`) is stored in `settings`. IndexedDB cannot be read before the first paint, so `platform/theme.ts` keeps a copy in `localStorage` for a small inline script in `index.html`; a unit test keeps the colors and key of the two in step.
 
-**Type.** The interface uses the system's Hebrew font. English passages use Literata, bundled as one 60 KB file and precached.
+**Type.** The interface uses the system's Hebrew font. English passages use Literata (60 KB) and Arabic uses Noto Naskh Arabic (90 KB, license in `public/fonts/`), both bundled and precached.
 
 **Feedback.** `platform/feedback.ts` synthesizes three quiet sounds with Web Audio (tap, right, miss) and adds a 10 ms vibration where supported. The mute setting affects sounds only, never lesson audio. `useRecorder` pauses all feedback while the microphone is open. A single click handler at the root gives every button its tap.
 

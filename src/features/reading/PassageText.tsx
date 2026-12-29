@@ -6,10 +6,15 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
+import { useScaffold } from '../../components/ScaffoldContext'
 import { TargetText } from '../../components/TargetText'
+import { Transliteration } from '../../components/Transliteration'
+import { isDialogue } from '../../engine/passageOrder'
 import type { ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
+import { PhraseLine, usePhraseView } from '../scaffold/PhraseLine'
 import { prefersReducedMotion } from '../shared/reducedMotion'
 
 export type PassNumber = 1 | 2 | 3
@@ -33,6 +38,10 @@ interface PassageTextProps {
 /** The whole passage, always fully visible. Tapping a phrase explains it in place. */
 export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: PassageTextProps) {
   const { seed, units } = useLearner()
+  const { l1Code, l1Dir } = useActivePack()
+  const viewOf = usePhraseView()
+  const { transliterate } = useScaffold()
+  const isTalk = isDialogue(passage)
   const containerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
   const phraseRefs = useRef<(HTMLSpanElement | null)[]>([])
@@ -80,7 +89,14 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
 
   return (
     <div ref={containerRef} className="relative">
-      <TargetText as="p" className="font-reading text-[1.3125rem] leading-[1.75] [word-spacing:0.06em]">
+      <TargetText
+        as={isTalk ? 'div' : 'p'}
+        className={
+          isTalk
+            ? 'flex flex-col gap-3 text-[1.3125rem] leading-normal'
+            : 'font-reading text-[1.3125rem] leading-[1.75] [word-spacing:0.06em]'
+        }
+      >
         {passage.phrases.map((phrase, i) => {
           const isActive = i === activeIndex
           // Generated passages have no explanations, so there is nothing to open.
@@ -88,6 +104,16 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
           const isPaced = isActive && pacerDurationMs !== undefined
           const isJustPaced = pacerDurationMs !== undefined && i === activeIndex - 1
           return [
+            isTalk && phrase.speakerL1 !== undefined && (
+              <span
+                key={`speaker-${i}`}
+                lang={l1Code}
+                dir={l1Dir}
+                className="font-l1 -mb-3 text-sm text-muted"
+              >
+                {phrase.speakerL1}
+              </span>
+            ),
             <span
               key={i}
               ref={(element) => {
@@ -113,9 +139,9 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                       : ''
               }`}
             >
-              {phrase.text}
+              {isTalk ? <PhraseLine phrase={phrase} /> : phrase.text}
             </span>,
-            ' ',
+            isTalk ? null : ' ',
           ]
         })}
       </TargetText>
@@ -137,6 +163,11 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               סגירה
             </button>
           </div>
+          {!isTalk && viewOf(selectedPhrase) !== 'script' && (
+            <p className="text-muted">
+              <Transliteration>{selectedPhrase.transliterationL1}</Transliteration>
+            </p>
+          )}
           {selectedPhrase.unitIds.map((id) => {
             const metadata = seed.catalog[id]
             const unit = units.find((candidate) => candidate.id === id)
@@ -144,7 +175,14 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               metadata &&
               unit && (
                 <p key={id} className="mt-3 border-t border-line pt-3 text-sm leading-relaxed">
-                  <TargetText className="font-semibold">{unit.text}</TargetText>:{' '}
+                  <TargetText className="font-semibold">{unit.text}</TargetText>
+                  {transliterate(unit.text) !== null && (
+                    <>
+                      {' '}
+                      (<Transliteration>{transliterate(unit.text)}</Transliteration>)
+                    </>
+                  )}
+                  :{' '}
                   {metadata.meaningL1}.{' '}
                   <span className="text-muted">
                     <MixedText>{metadata.tipL1}</MixedText>

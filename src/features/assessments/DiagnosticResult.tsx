@@ -30,11 +30,13 @@ export function DiagnosticResult({
           {hasNewStage ? `הגעתם לשלב ${currentStage}` : hasMoved ? 'התמונה התעדכנה' : 'הכול נשאר במקומו'}
         </h2>
         <p className="mt-1 text-muted">
-          {hasNewStage
-            ? officialStageDef.titleL1
-            : hasMoved
-              ? 'מה שהראיתם עכשיו נוסף למה שכבר השגתם.'
-              : 'הרמות שלכם נשמרו כמו שהן, והתרגול ממשיך מאותה נקודה.'}
+          {hasNewStage ? (
+            <MixedText isPlain>{officialStageDef.titleL1}</MixedText>
+          ) : hasMoved ? (
+            'מה שהראיתם עכשיו נוסף למה שכבר השגתם.'
+          ) : (
+            'הרמות שלכם נשמרו כמו שהן, והתרגול ממשיך מאותה נקודה.'
+          )}
         </p>
       </div>
       <LevelChanges before={before} after={after} />

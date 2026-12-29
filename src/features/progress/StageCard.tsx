@@ -3,6 +3,7 @@ import type { TrackId } from '../../engine/types'
 import type { StageJumpPlan } from '../../engine/assessments'
 import { SecondaryButton } from '../../components/buttons'
 import { useActivePack } from '../../components/ActivePackContext'
+import { MixedText } from '../../components/MixedText'
 import { jumpHint } from '../assessments/jumpText'
 import { useLearner } from '../learner/LearnerContext'
 import { TrackRow } from './TrackRow'
@@ -37,7 +38,7 @@ export function StageCard({ snapshot, onOpenTrack, onOpenDetails, jump }: StageC
             שלב {currentStage} מתוך {stages.length}
           </p>
           <h2 id="stage-heading" className="text-xl leading-tight font-bold">
-            {officialStageDef.titleL1}
+            <MixedText isPlain>{officialStageDef.titleL1}</MixedText>
           </h2>
         </div>
         {onOpenDetails && (
@@ -54,7 +55,7 @@ export function StageCard({ snapshot, onOpenTrack, onOpenDetails, jump }: StageC
       {!onOpenDetails && <p className="mt-1 text-muted">{officialStageDef.summaryL1}</p>}
       {nextStageDef && (
         <p className="mt-1 text-sm">
-          בדרך לשלב {nextStageDef.stage}: {nextStageDef.titleL1}
+          בדרך לשלב {nextStageDef.stage}: <MixedText isPlain>{nextStageDef.titleL1}</MixedText>
         </p>
       )}
       <p className="mt-0.5 text-sm text-muted">{paceLine(snapshot, sessionLogs.length)}</p>

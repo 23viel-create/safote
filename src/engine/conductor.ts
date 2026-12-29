@@ -2,7 +2,7 @@ import { isUnitDue } from './fsrs'
 import { type HvptAccuracy, isContrastPassed } from './hvpt'
 import { isFoundationDone, selectNextFoundation } from './foundations'
 import type { ProgressionSnapshot, TrackSnapshot } from './levels'
-import { orderPassages, passageBlock } from './passageOrder'
+import { isDialogue, openPassages, orderPassages, passageBlock } from './passageOrder'
 import { selectPatterns } from './patterns'
 import { selectMicroSessionUnits } from './planner'
 import { getProbeStatus } from './probeSchedule'
@@ -80,6 +80,8 @@ export interface DailyPlanInput {
   probes: readonly WeeklyTransferProbe[]
   sessions: readonly DailySessionLog[]
   assessment: AssessmentRecord | null
+  /** Share of a pattern's time that an item takes, for items that take less than 1. */
+  patternCosts?: Readonly<Record<string, number>>
   now: Date
 }
 
@@ -151,6 +153,7 @@ const nextCard = (
  */
 function activityFor(trackId: TrackId, input: DailyPlanInput): FocusId | null {
   const { foundationCards, foundations, hvptStats, passages, patterns, units, now } = input
+  const { currentStage } = input.progression
   switch (trackId) {
     case 'letters_sounds':
       return !findWeakSound(hvptStats) && nextCard(input, trackId) ? 'foundations' : 'sounds'
@@ -171,10 +174,19 @@ function activityFor(trackId: TrackId, input: DailyPlanInput): FocusId | null {
       return hasPatterns ? 'patterns' : null
     }
     case 'reading':
+      return openPassages(passages, currentStage, 'reading').some((p) => !isDialogue(p))
+        ? trackId
+        : null
     case 'speaking':
-      return passages.length > 0 ? trackId : null
+      return openPassages(passages, currentStage, 'speaking').length > 0 ? trackId : null
   }
 }
+
+/** Whether checks at this stage may expect reading in the target script. */
+export const hasScriptChecks = (
+  { scriptChecksFromStage = 1 }: Pick<LanguagePack, 'scriptChecksFromStage'>,
+  currentStage: number,
+): boolean => currentStage >= scriptChecksFromStage
 
 interface Choice {
   focus: FocusId
@@ -185,7 +197,11 @@ function chooseFocus(input: DailyPlanInput, dueCount: number): Choice {
   const { progression, hvptStats, probes, sessions, foundationCards, now } = input
   if (dueCount >= REVIEW_BACKLOG) return { focus: 'reviews', focusTrack: null }
   const probe = getProbeStatus(probes, now)
-  if (probe.isDue && (probe.kind === 'weekly' || sessions.length >= SESSIONS_BEFORE_BASELINE)) {
+  if (
+    hasScriptChecks(input.pack, progression.currentStage) &&
+    probe.isDue &&
+    (probe.kind === 'weekly' || sessions.length >= SESSIONS_BEFORE_BASELINE)
+  ) {
     return { focus: 'probe', focusTrack: null }
   }
 
@@ -258,7 +274,7 @@ const SOUND_FOCUS_TRIALS = 3
 
 /** Patterns for a session, each with its reason. */
 export function planPatterns(
-  input: Pick<DailyPlanInput, 'pack' | 'patterns' | 'now'> & {
+  input: Pick<DailyPlanInput, 'pack' | 'patterns' | 'patternCosts' | 'now'> & {
     progression: Pick<ProgressionSnapshot, 'nextStage'>
   },
   maxPatterns: number,
@@ -266,7 +282,8 @@ export function planPatterns(
   const { pack, progression } = input
   const { reasons } = pack.coachCopy
   const bridgeReason = reasons.patternBridge(targetStage(pack, progression, 'patterns'))
-  return selectPatterns(input.patterns, input.now, maxPatterns).map(
+  const costOf = (id: string) => input.patternCosts?.[id] ?? 1
+  return selectPatterns(input.patterns, input.now, maxPatterns, 1, costOf).map(
     ({ pattern, needsIntro, isDue }) => ({
       patternId: pattern.id,
       needsIntro,
@@ -312,11 +329,15 @@ function ownData(raw: DailyPlanInput): DailyPlanInput {
 
 /** The least-read story for reading; the best-known one for speaking without reading first. */
 function planPassage(
-  { pack, passages, sessions }: DailyPlanInput,
+  { pack, passages, sessions, progression }: DailyPlanInput,
   use: 'reading' | 'speaking' = 'reading',
 ): SessionPlan['passage'] {
   const { reasons } = pack.coachCopy
-  const ordered = orderPassages(passages, sessions, pack.thresholds.fluencyCoverageMin)
+  const ordered = orderPassages(
+    openPassages(passages, progression.currentStage, use),
+    sessions,
+    pack.thresholds.fluencyCoverageMin,
+  )
   const passage = use === 'reading' ? ordered[0] : ordered.at(-1)
   if (!passage) return null
   const wasRead = sessions.some((log) => log.completedBlocks.includes(passageBlock(passage.id)))
@@ -352,10 +373,18 @@ export function buildDailyPlan(raw: DailyPlanInput): DailyPlan {
   ).length
   const { focus, focusTrack } = chooseFocus(input, dueCount)
   const plannedPassage = planPassage(input)
+  const isPlannedDialogue = input.passages.some(
+    (passage) => passage.id === plannedPassage?.passageId && isDialogue(passage),
+  )
   const foundation = focus === 'foundations' ? planFoundation(input, focusTrack) : null
 
   const plan = (mode: SessionMode): SessionPlan => {
-    const step = (kind: PlanStepKind) => ({ kind, labelL1: copy.stepLabels[kind] })
+    const step = (kind: PlanStepKind) => ({
+      kind,
+      labelL1:
+        (kind === 'reading' && isPlannedDialogue && copy.stepLabels.dialogue) ||
+        copy.stepLabels[kind],
+    })
     if (mode === 'receptive_only' || (mode === 'micro' && foundation)) {
       // A card with its drill takes the whole of a short session.
       const isReading = mode === 'receptive_only'
@@ -408,7 +437,11 @@ export function buildDailyPlan(raw: DailyPlanInput): DailyPlan {
   const titleOf = (id: TrackId) => pack.tracks.find((track) => track.id === id)!.titleL1
   const focused = tracks.find(({ id }) => id === focusTrack)
   const ahead = tracks
-    .filter(({ id, reachedStage }) => id !== focusTrack && reachedStage > currentStage)
+    // A track that no stage has asked for yet is not ahead of anything.
+    .filter(
+      ({ id, reachedStage, currentLevel }) =>
+        id !== focusTrack && currentLevel > 0 && reachedStage > currentStage,
+    )
     .reduce<TrackSnapshot | null>(
       (a, b) => (a === null || b.reachedStage > a.reachedStage ? b : a),
       null,

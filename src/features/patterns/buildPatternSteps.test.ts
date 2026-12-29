@@ -34,3 +34,25 @@ it('keeps a short session to the slots', () => {
   expect(steps).toHaveLength(5)
   expect(steps.some(({ kind }) => kind === 'elicited_imitation')).toBe(false)
 })
+
+it('introduces exchanges together, and then takes them in turn', () => {
+  const { patterns } = getSeedPack('he-ar')
+  const exchanges = patterns.filter(({ exchange }) => exchange).slice(0, 2)
+  const sentence = patterns.find(({ exchange }) => !exchange)!
+  const steps = buildPatternSteps(
+    [sentence, ...exchanges].map(({ id }) => ({ patternId: id, needsIntro: true, reasonL1: 'r' })),
+    patterns,
+    patterns.map(({ id }) => createPatternProgress(id, 'he-ar')),
+    SHORT_LOAD,
+  )
+  const [a, b] = exchanges.map(({ id }) => id)
+  expect(steps.slice(0, 7).map(({ kind, patternId }) => [kind, patternId])).toEqual([
+    ['intro', a],
+    ['intro', b],
+    ['call_and_response', a],
+    ['call_and_response', b],
+    ['call_and_response', a],
+    ['call_and_response', b],
+    ['intro', sentence.id],
+  ])
+})
