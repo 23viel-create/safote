@@ -197,6 +197,129 @@ const sources: readonly ProbeSource[] = [
       },
     ],
   },
+  // Added in Milestone 5.2.
+  {
+    id: 'probe-snow-day',
+    title: 'The Snow Day',
+    paragraphs: [
+      'It almost never snows in our town. But one winter morning I opened the window and the whole street was white. The radio said that all the schools were closed.',
+      'My children ran outside before breakfast. I had to go to work, but the car was under the snow, and there was no bus. So I called my office. Nobody answered. Everyone was outside too.',
+      'There are many families in our street, and before that day I knew only three of them. An hour later we were all in the road. The man from number six brought hot coffee. A tall student showed the children how to make a snow horse. Someone put a table in front of his house, and people came with bread, cheese and cake.',
+      'In the evening it began to rain, and by the next morning the snow was gone. The cars came back, and so did the noise. But something was different. Now, when I walk to the bus, it takes me ten minutes more. I have to say good morning to everyone.',
+    ],
+    comprehensionQuestions: [
+      {
+        id: 'probe-snow-day-1',
+        prompt: 'למה המספר לא הגיע לעבודה באותו יום?',
+        expectedConcepts: [
+          ['snow', 'white', 'weather'],
+          ['car', 'bus'],
+        ],
+        modelAnswer: 'The car was under the snow and there was no bus.',
+      },
+      {
+        id: 'probe-snow-day-2',
+        prompt: 'מה עשו השכנים ביחד, ולמה הדרך לאוטובוס ארוכה יותר היום?',
+        expectedConcepts: [
+          ['eat', 'food', 'coffee', 'table', 'cake', 'bread', 'horse', 'play'],
+          ['say', 'talk', 'know', 'hello', 'greet', 'good morning'],
+        ],
+        modelAnswer: 'They ate together in the street. Now he says good morning to everyone.',
+      },
+    ],
+  },
+  {
+    id: 'probe-blue-door',
+    title: 'The Blue Door',
+    paragraphs: [
+      'My uncle painted houses all his life. When he stopped working, he did not know what to do with his hands. He sat in the garden and looked at the wall.',
+      'One day a young woman came to see him. She was new in the village, and she wanted to paint her front door blue. "I have the paint," she said, "but I have never done this before. Can you show me how?"',
+      'He went with her. He did not touch the paint. He only stood behind her and talked. "Do it again," he said. "The door has time. You have time too." It took them a whole day, because every hour they stopped for coffee.',
+      'The next week her friend came, and then a father with two boys. Now he teaches a class on Tuesday evenings in the old school. There are ten students, and all of them get paint on their shoes.',
+      'My uncle is an old man now. If you walk through the village, you can see which doors his students painted. They are the ones with too many colours.',
+    ],
+    comprehensionQuestions: [
+      {
+        id: 'probe-blue-door-1',
+        prompt: 'מה הייתה העבודה של הדוד, ומה ביקשה ממנו האישה הצעירה?',
+        expectedConcepts: [
+          ['paint', 'painter'],
+          ['door', 'show', 'teach', 'help', 'how'],
+        ],
+        modelAnswer: 'He painted houses, and she asked him to show her how to paint her door.',
+      },
+      {
+        id: 'probe-blue-door-2',
+        prompt: 'מה הוא עושה היום בימי שלישי, ואיך מזהים את הדלתות של מי שלמד אצלו?',
+        expectedConcepts: [
+          ['teach', 'class', 'school', 'lesson'],
+          ['colour', 'color', 'many'],
+        ],
+        modelAnswer: 'He teaches a class at the school. Their doors have too many colours.',
+      },
+    ],
+  },
+  {
+    id: 'probe-wrong-suitcase',
+    title: 'Two Black Bags',
+    paragraphs: [
+      'When I came home from my holiday, I opened my bag and found a pair of very large shoes. There were also five white shirts, a book in a strange language, and a small red boat. It was not my bag.',
+      'I called the airport. They told me to wait. I waited for three days, and I had nothing to wear to work. Then a man called me. "I think I have your bag," he said. "Are you the person with ten books and only one shirt?"',
+      'We met near the station. He cooked for the people on a big boat, and he was going to be at sea for six months. The small red boat was a present for his daughter. She was five that week, and he was happy to get it back before the party.',
+      'He wanted to buy me lunch, but I had no time. So he gave me the strange book. I began to learn the language the next day, only because I wanted to know what the book was about. It was about fish.',
+    ],
+    comprehensionQuestions: [
+      {
+        id: 'probe-wrong-suitcase-1',
+        prompt: 'מה קרה לתיק של המספר, ומה הוא מצא בתיק שפתח? נסו להיזכר בדבר אחד.',
+        expectedConcepts: [
+          ['wrong', 'not my', 'not his', 'other', 'another', 'different', 'man', 'airport'],
+          ['shoe', 'shirt', 'book', 'boat'],
+        ],
+        modelAnswer: 'He had the wrong bag. He found large shoes, shirts, a book and a boat.',
+      },
+      {
+        id: 'probe-wrong-suitcase-2',
+        prompt: 'למה הסירה הקטנה הייתה חשובה, ומה המספר התחיל לעשות בגלל הספר?',
+        expectedConcepts: [
+          ['daughter', 'present', 'girl', 'birthday', 'gift', 'party'],
+          ['learn', 'language', 'study'],
+        ],
+        modelAnswer: 'The boat was a present for his daughter. He began to learn the language.',
+      },
+    ],
+  },
+  {
+    id: 'probe-quiet-table',
+    title: 'The Table by the Wall',
+    paragraphs: [
+      'In the restaurant where I work, there is a small table by the back wall. It is next to the kitchen, and it is hot and noisy. For years nobody wanted to sit there.',
+      'Then an old teacher came in alone. The other tables were full, so I gave her that one and said sorry. "Why?" she asked. "From here I can see everything."',
+      'She came back the next evening, and the next. She watched the cook, and she asked him questions. Why do you cut the meat like that? Who taught you to make this bread? At first he did not like it. After a month he began to bring her small plates to try, and he waited for her answer.',
+      'One night she did not come. The cook looked at the table all evening, and the food was terrible. The next day she walked in with a heavy cold and a red nose. He made her a hot drink before she sat down.',
+      'Now people call us weeks before they come, and they all ask for the table by the wall. We always give the same answer. "I am sorry. That one is taken."',
+    ],
+    comprehensionQuestions: [
+      {
+        id: 'probe-quiet-table-1',
+        prompt: 'למה אף אחד לא רצה לשבת ליד הקיר, ולמה המורה דווקא אהבה את השולחן?',
+        expectedConcepts: [
+          ['hot', 'noisy', 'noise', 'kitchen', 'loud'],
+          ['see', 'watch', 'look'],
+        ],
+        modelAnswer: 'It was hot and noisy, but she could see everything from there.',
+      },
+      {
+        id: 'probe-quiet-table-2',
+        prompt: 'איך השתנה הטבח עם הזמן, ומה קרה בערב שהמורה לא באה?',
+        expectedConcepts: [
+          ['bring', 'plate', 'try', 'wait', 'like', 'food'],
+          ['terrible', 'bad', 'look', 'worry'],
+        ],
+        modelAnswer: 'He began to bring her small plates to try. When she did not come, the food was terrible.',
+      },
+    ],
+  },
 ]
 
 export const buildSeedProbePassages = (pack: LanguagePack): ProbePassage[] =>

@@ -29,27 +29,31 @@ const units = seed.createUnits(new Date('2026-01-01T08:00:00.000Z'))
 const assetExists = (url: string) => existsSync(`public${url}`)
 
 describe('seed lexicon', () => {
-  it('has 75 units, with every id from the first 29', () => {
-    expect(units).toHaveLength(75)
+  it('has 210 units, and the first 75 exactly as they were', () => {
+    expect(units).toHaveLength(210)
     const original =
       'quite quiet live leave through though desert dessert effect affect bit bite lose loose hope whole ' +
       'listen-to wait-for look-for interested-in good-at think-about depend-on pay-attention-to ' +
-      'turn-on-the-light take-a-break make-a-mistake spend-time make-a-decision'
-    const ids = units.map(({ id }) => id)
-    expect(original.split(' ').filter((id) => !ids.includes(id))).toEqual([])
+      'turn-on-the-light take-a-break make-a-mistake spend-time make-a-decision ' +
+      'friend weather piece plan plane choose clothes enough beautiful believe receive island ' +
+      'ask-for pay-for arrive-at afraid-of worry-about miss-the-bus have-a-good-time catch-a-cold ' +
+      'borrow lend cute guess guest advice advise peace whether prize remind belong-to proud-of ' +
+      'take-care-of do-homework appointment comfortable breath breathe receipt succeed-in actually ' +
+      'eventually sympathetic convenient embarrassed'
+    expect(units.slice(0, 75).map(({ id }) => id)).toEqual(original.split(' '))
   })
 
   it('spreads new words over three tiers', () => {
     const tiers = units.filter((unit) => unit.introducedAtIso === null).map(({ tier }) => tier)
     for (const tier of [1, 2, 3]) {
-      expect(tiers.filter((value) => value === tier).length).toBeGreaterThanOrEqual(9)
+      expect(tiers.filter((value) => value === tier).length).toBeGreaterThanOrEqual(50)
     }
   })
 
   it('splits into ready-to-drill words and targets awaiting Errorless Intro', () => {
     const targets = units.filter((unit) => unit.stage === 'target_i_plus_1')
     const known = units.filter((unit) => unit.stage === 'declarative')
-    expect(targets.length).toBe(34)
+    expect(targets.length).toBe(169)
     expect(known.length).toBe(41)
     expect(targets.every((unit) => unit.introducedAtIso === null)).toBe(true)
     expect(known.every((unit) => unit.introducedAtIso !== null)).toBe(true)
@@ -68,6 +72,14 @@ describe('seed lexicon', () => {
 })
 
 describe('seed catalog', () => {
+  it('puts the right concept in both positions, and never the same two', () => {
+    const entries = Object.values(seed.catalog)
+    const first = entries.filter(({ semanticAnswer }) => semanticAnswer === 0).length
+    expect(first / entries.length).toBeGreaterThan(0.4)
+    expect(first / entries.length).toBeLessThan(0.6)
+    for (const { semanticCategories: [a, b] } of entries) expect(a).not.toBe(b)
+  })
+
   it('covers exactly the lexicon', () => {
     expect(Object.keys(seed.catalog).sort()).toEqual(units.map((unit) => unit.id).sort())
   })
@@ -85,8 +97,20 @@ describe('seed catalog', () => {
 })
 
 describe('seed probes', () => {
-  it('has six passages kept apart from practice', () => {
-    expect(seed.probePassages).toHaveLength(6)
+  it('has ten passages kept apart from practice', () => {
+    expect(seed.probePassages.map(({ id }) => id)).toEqual([
+      'probe-second-floor', 'probe-wrong-clock', 'probe-long-walk', 'probe-yellow-chair',
+      'probe-two-tickets', 'probe-bread-at-three', 'probe-snow-day', 'probe-blue-door',
+      'probe-wrong-suitcase', 'probe-quiet-table',
+    ])
+    const sentences = new Set(
+      seed.passages.flatMap(({ phrases }) =>
+        splitSentences(phrases).map((sentence) => sentence.phrases.map((p) => p.text).join(' ')),
+      ),
+    )
+    const probeText = seed.probePassages.flatMap(({ paragraphs }) => paragraphs).join(' ')
+    const shared = [...sentences].filter((text) => text.split(' ').length > 4 && probeText.includes(text))
+    expect(shared).toEqual([])
     const practice = new Set(seed.passages.flatMap(({ id, title }) => [id, title]))
     const probes = seed.probePassages.flatMap(({ id, title }) => [id, title])
     expect(probes.filter((name) => practice.has(name))).toEqual([])
@@ -145,9 +169,18 @@ describe('seed probes', () => {
 })
 
 describe('seed passages', () => {
-  it('has six stories, with the first three as they were', () => {
-    expect(seed.passages).toHaveLength(6)
-    expect(seed.passages.slice(0, 3).map(({ id }) => id)).toEqual(['first-hour', 'wrong-bus', 'one-word'])
+  it('has twelve stories, with the first six as they were and open to everyone', () => {
+    expect(seed.passages).toHaveLength(12)
+    expect(seed.passages.slice(0, 6).map(({ id }) => id)).toEqual([
+      'first-hour', 'wrong-bus', 'one-word', 'island-winter', 'bag-on-train', 'seven-shirts',
+    ])
+    expect(seed.passages.map(({ fromStage = 1 }) => fromStage)).toEqual([
+      1, 1, 1, 1, 1, 1, 5, 5, 7, 8, 9, 10,
+    ])
+    for (const { id, unitCount } of seed.passages.slice(6)) {
+      expect(unitCount, id).toBeGreaterThanOrEqual(180)
+      expect(unitCount, id).toBeLessThanOrEqual(240)
+    }
   })
 
   it('lists the baseline vocabulary as lemmas', () => {
@@ -235,8 +268,12 @@ it('generates audio for the current phrases', () => {
 })
 
 describe('seed patterns', () => {
-  it('has twelve patterns with unique ids', () => {
-    expect(seed.patterns).toHaveLength(12)
+  it('has 24 patterns with unique ids, and the first twelve as they were', () => {
+    expect(seed.patterns).toHaveLength(24)
+    expect(seed.patterns.slice(0, 12).map(({ id }) => id)).toEqual([
+      'it-depends-on', 'there-is-are', 'its-a-adj-noun', 'did-you', 'make-a', 'going-to-will',
+      'should-could-might', 'have-been-for', 'since-for', 'comparatives', 'tell-say', 'used-to',
+    ])
     const ids = seed.patterns.flatMap(({ id, drills, imitations }) => [
       id,
       ...drills.map((drill) => drill.id),
@@ -290,7 +327,7 @@ describe('seed patterns', () => {
 
   it('puts the right meaning in both positions', () => {
     const answers = seed.patterns.flatMap(({ imitations }) => imitations.map((i) => i.answer))
-    expect(answers.filter((answer) => answer === 0)).toHaveLength(12)
+    expect(answers.filter((answer) => answer === 0)).toHaveLength(24)
   })
 })
 
@@ -381,7 +418,7 @@ describe('stages and tracks', () => {
     })
   })
 
-  it('reaches stage 9 with practice alone, and only patterns hold back stage 10', () => {
+  it('reaches stage 12 of 12 with offline practice alone', () => {
     const now = new Date('2026-03-01T08:00:00.000Z')
     const iso = now.toISOString()
     const everything = {
@@ -424,15 +461,18 @@ describe('stages and tracks', () => {
         pairId: 'he-en',
         dateIso: iso,
         mode: 'full' as const,
-        completedBlocks: ['reading', 'speaking', `passage:${seed.passages[i % 6]!.id}`],
+        completedBlocks: ['reading', 'speaking', `passage:${seed.passages[i % 12]!.id}`],
         durationSec: 800,
       })),
       now,
     }
     expect(computeProgressionSnapshot(everything)).toMatchObject({
-      currentStage: 9,
-      blockingTracks: ['patterns'],
+      currentStage: 12,
+      nextStage: null,
+      blockingTracks: [],
     })
+    // Neither a stage jump nor generated texts had a part in it.
+    expect(everything.assessment).toBeNull()
   })
 
   it('has a gate for every stage that never gets easier', () => {
@@ -557,9 +597,13 @@ describe('foundation cards', () => {
         .filter(({ transferTrapTag: tag }) => tag === 'silent_e' || tag === 'vowel_choice')
         .map((unit) => ({ kind: 'unit' as const, unit })),
     ].filter((subject) => findRelatedFoundationId(subject, cards) === null)
-    // Choosing between words is not something a card explains.
+    // Choosing between words, and what is built on several rules, is not something a card explains.
     expect(missing).toEqual(
-      ['make-a', 'should-could-might', 'comparatives', 'tell-say'].map((patternId) => ({
+      [
+        'make-a', 'should-could-might', 'comparatives', 'tell-say', 'enjoy-ing-want-to',
+        'phrasal-object', 'relative-who-that', 'would-you-mind', 'if-would', 'although-however',
+        'it-seems-might',
+      ].map((patternId) => ({
         kind: 'pattern',
         patternId,
       })),

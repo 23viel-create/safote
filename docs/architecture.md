@@ -52,7 +52,7 @@ The same `id` can therefore exist in two pairs without collision, and all reads 
 
 `src/platform/index.ts` checks `Capacitor.isNativePlatform()` on the global object that the native shell injects, so `@capacitor/core` is not a dependency today. Until native adapters exist, both runtimes use the web adapters, which also work inside a Capacitor WebView.
 
-In Milestone 5.2:
+In Milestone 5.3:
 
 1. Add `src/platform/native.ts` implementing the same interfaces (SQLite storage, native audio, mic, STT).
 2. Select it in `src/platform/index.ts` when the runtime is native.
@@ -87,6 +87,8 @@ Every failure is an `AIServiceError` with a `reason` (`invalid_key`, `quota`, `b
 
 `scripts/generate-seed-audio.py` reads its job list from the seed itself, generates the missing clips with `edge-tts`, and writes `audioManifest.json` with phrase timestamps taken from the voice's word boundaries. If the service is unreachable it writes WAV placeholders instead, but never over existing neural audio. A passage whose phrases no longer match the manifest fails loudly.
 
+A run is built to be stopped. Each recording is written to `.cache/seed-audio` as soon as it arrives, and the next run asks only for the rest. A request gets 20 seconds and up to three retries, with pauses that double from 2 seconds. After four recordings in a row have failed for good, a voice is taken to be down and its remaining clips are skipped. `--concurrency` sets the requests at a time: 4 by default, 2 for `he-ru`, whose voices refuse more. If anything is missing at the end, the run lists it by voice, changes no file of the app, and exits with an error.
+
 The script is incremental: `scripts/seed-audio-lock.json` records the voice and a hash of the text behind every clip, so a run makes only what is new or changed, and adding content never changes the voice of an existing clip. `-- --only letters` (or `words`, `hvpt`, `patterns`, `foundations`, `passages`) limits a run to one group; `--force` makes its clips again.
 
 `-- --pack he-ar` does the same for Arabic, with its own lock file. There the script writes `public/audio/he-ar/manifest.json`, which maps every clip id to `path`, `source` (`synthetic_placeholder` or `human_recording`), `speakerId`, `dialect` and `speechEndMs`, and holds the phrase times of the passages. The app reads all of this from the manifest, so replacing a clip needs no code. The script never touches a clip marked `human_recording`.
@@ -97,7 +99,23 @@ The playback adapter fetches each clip whole and plays it from a blob, because i
 
 ### Audio offline, one language at a time
 
-The build writes `audio-index/<pairId>.json`, a content hash for every clip. When a workspace opens, `offlineAudioService` compares it with the cache `audio-<pairId>` and downloads what is new or changed, four clips at a time. It stops when the learner switches language, continues where it stopped, and downloads nothing ahead when the system asks to save data. The service worker answers audio requests from the same cache first, so a clip that is played is saved too. Settings shows how far it got. A language that was never opened costs nothing.
+**Tiers.** Content is grouped by the stages it serves: tier 1 for stages 1-4, 2 for 5-8, 3 for 9-12. Units and patterns carry a `tier`, passages a `fromStage`; anything without one counts as tier 1. `languages/contentTiers.ts` derives the tier of every clip from its owner, so no id or file name depends on it. Tiers order downloads and progress; they lock nothing.
+
+**Index.** The build writes `audio-packs/<pairId>.json`: for every clip its path, a content hash, its size in bytes and its tier.
+
+**Saving.** When a workspace opens, `offlineAudioService.prepare` checks the cache `audio-<pairId>` and quietly downloads what is new or changed, four clips at a time and early tiers first. It downloads nothing ahead when the system asks to save data or after the learner cleared the clips. `download` is the button in Settings: it ignores both and asks the browser to keep the storage. The service worker answers audio requests from the same cache first, so a clip that is played is saved too. A language that was never opened costs nothing.
+
+**Ready means verified.** The badge appears only after every clip in the index was found in Cache Storage with the current hash and its full size. The check runs at each start, also without a connection, because the last index is kept in the cache `offline-packs`. A download that arrives incomplete is never stored.
+
+**Clearing** deletes `audio-<pairId>` alone. IndexedDB and the other languages are not touched.
+
+### Backup and restore
+
+`backupService` writes one JSON file: `{ format, formatVersion, schemaVersion, exportedAtIso, tables }`, with every table of every language. `storageService.snapshot()` reads them at one moment, without the secret settings (the AI key).
+
+Importing has two steps. `inspect` reads and validates the whole file (`backupFormat.ts`: versions, every field of every record, duplicate keys) and returns what is in it next to what is on the device. Nothing is written until `restore()`, which replaces all tables in one transaction and rolls back on any failure. The app then reloads.
+
+A new table or field in the database needs a check in `backupFormat.ts`; a test fails when a table is missing there. When the database version rises, `parseBackup` must also bring older files up to it.
 
 ## 5. Engine modules
 

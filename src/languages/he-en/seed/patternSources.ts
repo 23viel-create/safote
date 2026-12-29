@@ -1,4 +1,5 @@
 import type { ChunkSlotDrill, ImitationSentence, SentencePatternItem } from '../../types'
+import { advancedPatternSources } from './patternSourcesAdvanced'
 
 /** Pattern content without audio URLs, so that the audio generator can read it. */
 export interface PatternSource extends Omit<SentencePatternItem, 'intro' | 'drills' | 'imitations'> {
@@ -10,8 +11,8 @@ export interface PatternSource extends Omit<SentencePatternItem, 'intro' | 'dril
 export const patternIntroPath = (id: string) => `patterns/${id}_intro`
 export const patternImitationPath = (id: string, index: number) => `patterns/${id}_eit${index + 1}`
 
-/** In teaching order: common and concrete first, the easily confused pair last. */
-export const patternSources: readonly PatternSource[] = [
+/** The first dozen, in teaching order: common and concrete first, the easily confused pair last. */
+const firstPatternSources: readonly PatternSource[] = [
   {
     id: 'it-depends-on',
     frame: 'It depends on [X]',
@@ -741,3 +742,5 @@ export const patternSources: readonly PatternSource[] = [
     ],
   },
 ]
+
+export const patternSources = [...firstPatternSources, ...advancedPatternSources]

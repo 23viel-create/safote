@@ -22,6 +22,7 @@ function buildPassage(source: PassageSource, pack: LanguagePack): ReadingPassage
   return {
     id: source.id,
     pairId: pack.pairId,
+    ...(source.fromStage !== undefined && { fromStage: source.fromStage }),
     title: source.title,
     unitCount: pack.tokenize(fullText).length,
     verifiedCoverage: verifyLexicalCoverage(fullText, seedBaselineKnownLemmas, pack, 'fluency')

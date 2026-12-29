@@ -5,9 +5,9 @@ const steps = (from: number, to: number, by: number) =>
   Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by)
 
 /**
- * With today's seed (34 symbols, 5 + 7 cards, 6 sound pairs, 75 units, 12 patterns, 6 passages)
- * practice alone can reach 10, 30, 22, 30 and 30, which is stage 9. More patterns open the last
- * three stages; more content never lowers anyone.
+ * With today's seed (34 symbols, 5 + 7 cards, 6 sound pairs, 210 units, 24 patterns, 12
+ * passages) practice alone can reach every ceiling, and with it stage 12. More content never
+ * lowers anyone.
  */
 export const heEnTracks: readonly TrackDefinition[] = [
   {
@@ -131,8 +131,8 @@ const stage = (
 })
 
 /**
- * Stages 2 and 3 can be earned in a few weeks, and today's content reaches stage 9; the rest
- * rise evenly to the top of every track. Changing a threshold moves learners who are already on the way,
+ * Stages 2 and 3 can be earned in a few weeks, and today's content reaches stage 12; the
+ * stages rise evenly to the top of every track. Changing a threshold moves learners who are already on the way,
  * so extend content first.
  */
 export const heEnStages: readonly StageDefinition[] = [

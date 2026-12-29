@@ -10,7 +10,12 @@ import type {
   SentencePatternProgress,
   WeeklyTransferProbe,
 } from '../engine/types'
-import type { PairScopedRepository, StorageService } from './types'
+import type { PairScopedRepository, StorageService, StorageSnapshot } from './types'
+
+/** The learner's key for optional AI features. */
+export const AI_KEY_SETTING = 'geminiApiKey'
+/** Settings that never leave the device. */
+const SECRET_SETTINGS: readonly string[] = [AI_KEY_SETTING]
 
 type PairKey<K> = [pairId: string, key: K]
 
@@ -95,5 +100,25 @@ export function createWebStorage(dbName = 'safote-db'): StorageService {
       },
       delete: async (key) => db.settings.delete(key),
     },
+    schemaVersion: db.verno,
+    snapshot: () =>
+      db.transaction('r', db.tables, async () => {
+        const entries = await Promise.all(
+          db.tables.map(async (table) => [table.name, await table.toArray()] as const),
+        )
+        const snapshot = Object.fromEntries(entries) as unknown as StorageSnapshot
+        snapshot.settings = snapshot.settings.filter(({ key }) => !SECRET_SETTINGS.includes(key))
+        return snapshot
+      }),
+    replaceAll: (snapshot) =>
+      db.transaction('rw', db.tables, async () => {
+        const secrets = await db.settings.where('key').anyOf(SECRET_SETTINGS).toArray()
+        for (const table of db.tables) {
+          await table.clear()
+          await table.bulkAdd(snapshot[table.name as keyof StorageSnapshot])
+        }
+        await db.settings.bulkDelete([...SECRET_SETTINGS])
+        await db.settings.bulkPut(secrets)
+      }),
   }
 }

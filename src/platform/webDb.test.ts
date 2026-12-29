@@ -22,7 +22,7 @@ import type {
 import type { LanguagePack } from '../engine/types'
 import { recordScriptRecall } from '../engine/transliteration'
 import { getLanguagePack, getSeedPack } from '../languages'
-import { audioCacheName, audioIndexUrl } from './offlineAudio'
+import { audioCacheName, audioPackUrl } from './offlineAudio'
 import type { StorageService } from './types'
 import { createWebStorage } from './webDb'
 
@@ -502,7 +502,7 @@ describe('switching between he-en, he-ar and he-ru', () => {
     expect(english.progression).toMatchObject({ pairId: 'he-en', currentStage: 1 })
     expect(arabic.progression).toMatchObject({ pairId: 'he-ar', currentStage: 1 })
     expect(russian.progression).toMatchObject({ pairId: 'he-ru', currentStage: 1 })
-    expect(english.rows.units).toHaveLength(75)
+    expect(english.rows.units).toHaveLength(210)
     expect(arabic.rows.units).toHaveLength(60)
     expect(russian.rows.units).toHaveLength(70)
 
@@ -544,7 +544,7 @@ describe('switching between he-en, he-ar and he-ru', () => {
   it('keeps the audio of each language in a folder and a cache of its own', () => {
     const caches = PAIRS.map(audioCacheName)
     expect(caches).toEqual(['audio-he-en', 'audio-he-ar', 'audio-he-ru'])
-    expect(new Set(PAIRS.map(audioIndexUrl)).size).toBe(3)
+    expect(new Set(PAIRS.map(audioPackUrl)).size).toBe(3)
     for (const pairId of PAIRS) {
       const { passages, hvpt } = getSeedPack(pairId)
       const urls = [

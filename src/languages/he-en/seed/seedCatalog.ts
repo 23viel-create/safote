@@ -1,5 +1,6 @@
 import type { UnitLearningMetadata } from '../../types'
 import { audioUrl } from './audioPaths'
+import { lexiconSources } from './lexiconSources'
 
 type Entry = Omit<UnitLearningMetadata, 'audioUrl'>
 
@@ -606,8 +607,29 @@ const entries: Record<string, Entry> = {
   },
 }
 
+/** Every vowel, and `y` where it is one. */
+const vowelSlotsOf = (text: string) => text.replace(/[aeiou]|(?<=[a-z])y/g, '_')
+
+const compactEntries = lexiconSources.map(
+  ({ id, text, meaningL1, tipL1, example, fits, other }, i): [string, Entry] => {
+    // The fitting concept takes both places equally often.
+    const semanticAnswer = i % 2 === 0 ? 0 : 1
+    return [
+      id,
+      {
+        meaningL1,
+        tipL1,
+        exampleSentence: example,
+        vowelSlots: vowelSlotsOf(text),
+        semanticCategories: semanticAnswer === 0 ? [fits, other] : [other, fits],
+        semanticAnswer,
+      },
+    ]
+  },
+)
+
 export const seedCatalog: Readonly<Record<string, UnitLearningMetadata>> = Object.fromEntries(
-  Object.entries(entries).map(([id, entry]) => [
+  [...Object.entries(entries), ...compactEntries].map(([id, entry]) => [
     id,
     { ...entry, audioUrl: audioUrl(`words/${id}`) },
   ]),

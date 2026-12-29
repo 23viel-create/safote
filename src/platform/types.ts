@@ -55,6 +55,63 @@ export interface StorageService {
     put(pairId: string, accuracy: HvptAccuracy): Promise<void>
   }
   readonly settings: SettingsRepository
+  /** Version of the database layout. */
+  readonly schemaVersion: number
+  /** Every table of every language, read at one moment. Secrets, such as an API key, are left out. */
+  snapshot(): Promise<StorageSnapshot>
+  /**
+   * Replaces the content of every table. Atomic: if anything fails, all stays as it was. Secrets
+   * on the device are kept, and any in the snapshot are ignored.
+   */
+  replaceAll(snapshot: StorageSnapshot): Promise<void>
+}
+
+export interface StorageSnapshot {
+  lexicalUnits: LexicalUnit[]
+  patterns: SentencePatternProgress[]
+  foundations: FoundationLessonProgress[]
+  letters: LetterProgress[]
+  trackFloors: AssessmentRecord[]
+  passages: ReadingPassage[]
+  probes: WeeklyTransferProbe[]
+  sessionLogs: DailySessionLog[]
+  settings: { key: string; value: unknown }[]
+}
+
+export interface BackupCounts {
+  /** Words and patterns that were practiced at least once. */
+  wordsStarted: number
+  patternsStarted: number
+  cards: number
+  letters: number
+  probes: number
+  sessions: number
+  /** All records of the language, also those without progress. */
+  records: number
+}
+
+export interface BackupSummary {
+  languages: readonly (BackupCounts & { pairId: string })[]
+  /** Records in all tables, with settings. */
+  totalRecords: number
+}
+
+/** A file that was read and found whole, but not applied. */
+export interface BackupPreview {
+  exportedAtIso: string
+  inFile: BackupSummary
+  /** What restoring would replace. */
+  onDevice: BackupSummary
+  /** Replaces everything with the content of the file. The app has to start again afterwards. */
+  restore(): Promise<void>
+}
+
+/** Progress in all languages as one file that the user keeps. Failures are `BackupError`s. */
+export interface BackupService {
+  /** Hands the file to the user, and returns its name. */
+  exportFile(now: Date): Promise<string>
+  /** Reads and checks a file without changing anything. */
+  inspect(file: Blob): Promise<BackupPreview>
 }
 
 /**
@@ -176,6 +233,8 @@ export interface NavigationService {
   /** Changes the current entry without adding one. */
   replace(state: unknown): void
   back(): void
+  /** Starts the app again, from what is stored. */
+  reload(): void
   /** Fires after Back or Forward. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void
 }
@@ -212,18 +271,42 @@ export interface FeedbackService {
   setPaused(isPaused: boolean): void
 }
 
-export interface OfflineAudioStatus {
-  /** `paused`: the connection was lost midway, and the rest follows next time. */
-  state: 'idle' | 'saving' | 'ready' | 'paused'
-  /** Clips that are on the device, out of all clips of the language. */
+/** How much of the recordings is on the device, out of what the language has. */
+export interface OfflineAudioTier {
+  /** 1 serves stages 1-4, 2 stages 5-8 and 3 stages 9-12. */
+  tier: number
   saved: number
   total: number
 }
 
+export interface OfflineAudioStatus {
+  /**
+   * `checking`: looking at what is there. `partial`: some clips are missing and none is on its
+   * way. `paused`: a download stopped midway, see `failure`. `ready`: every clip was found on
+   * the device, whole and up to date. `unavailable`: this browser or build cannot save clips.
+   */
+  state: 'checking' | 'partial' | 'saving' | 'paused' | 'ready' | 'unavailable'
+  saved: number
+  total: number
+  savedBytes: number
+  totalBytes: number
+  /** In order; empty until the clips were checked. */
+  tiers: readonly OfflineAudioTier[]
+  /** Why a download stopped. */
+  failure: 'network' | 'storage_full' | null
+}
+
 /** Keeps the recordings of the active language on the device, and leaves other languages out. */
 export interface OfflineAudioService {
-  /** Saves what is missing or has changed, in the background. Returns a function that stops it. */
+  /**
+   * Checks every clip of the language and quietly saves what is missing, unless the user cleared
+   * the clips or asked the system to save data. Returns a function that stops it.
+   */
   prepare(pairId: string): () => void
+  /** Saves everything now, because the user asked for it. */
+  download(pairId: string): Promise<void>
+  /** Deletes the clips of one language, and saves none ahead until `download` is called. */
+  clear(pairId: string): Promise<void>
   getStatus(): OfflineAudioStatus
   subscribe(listener: () => void): () => void
 }

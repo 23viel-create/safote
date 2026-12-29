@@ -37,6 +37,9 @@ export interface ClipInfo {
   readonly speechEndMs?: number
 }
 
+/** Part of an offline pack: 1 serves stages 1-4, 2 stages 5-8 and 3 stages 9-12. */
+export type ContentTier = 1 | 2 | 3
+
 /** A social formula and the reply it calls for. */
 export interface CallResponse {
   call: string
@@ -76,6 +79,8 @@ export interface ImitationSentence {
 /** Static content of one sentence pattern; learner state is in `SentencePatternProgress`. */
 export interface SentencePatternItem {
   id: string
+  /** Absent means 1. It groups the content and its audio, and does not lock anything. */
+  tier?: ContentTier
   /** The structure, with each open part in square brackets: `It depends on [X]`. */
   frame: string
   /** One line in L1 on how the L1 interferes, with L2 parts in braces. */

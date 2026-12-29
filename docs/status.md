@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.1 complete: a third pack, `he-ru`. **Next:** have an Arabic and a Russian speaker review their packs, record human audio for Arabic, and test on real phones; then Capacitor.
+**Current:** Milestone 5.2 complete: verified offline packs, backup and restore, and an English pack that reaches stage 12. **Next:** have an Arabic and a Russian speaker review their packs, proofread the new English content, record human audio for Arabic, and test on real phones; then Capacitor (5.3).
 
 ## Milestones
 
@@ -20,7 +20,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.1** — Third pack `he-ru` (Russian): stress marks that fade over three readings, word notes on tap, Cyrillic with true italics and an italic drill, 33 letters in five groups
 - [ ] **Real-phone test of the web MVP**
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
-- [ ] **Milestone 5.2** — Capacitor wrap & native plugins
+- [x] **Milestone 5.2** — Offline packs in three tiers with a verified ready badge, JSON backup and restore, resilient audio script, `he-en` expanded to stage 12
+- [ ] **Milestone 5.3** — Capacitor wrap & native plugins
 
 ## Milestone 0 notes
 
@@ -112,6 +113,17 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Practice alone reaches stage 9 in `he-ru` too. Patterns hold back stage 10.
 - The letters drill moved its buttons by 4 px between drill types at 320 px. Fixed for all languages.
 
+## Milestone 5.2 notes
+
+- **`he-en` now holds** 210 units, 24 patterns, 12 stories and 10 probe texts. Every earlier id keeps its place, text and clip; 177 clips were added. The pack is 606 clips, 13.2 MB (he-ar 380 and 6.7 MB, he-ru 452 and 7.9 MB, both unchanged).
+- **Stage 12 of 12 is reachable offline in `he-en`**, without AI or a stage jump. No threshold was lowered. `levels.test.ts` walks stage by stage and uses only the content that is open there. It still takes the skill itself: at the most a learner can get from stories and sessions, stage 12 needs about 170 wpm in the weekly check, and speaking needs runs of 11 syllables.
+- The requested present perfect continuous and `used to` were already in the first twelve patterns. The new twelve are: verb + ing or to, first and second conditional, separable phrasal verbs, relative clauses, passive, polite requests, `How long have you been...?`, reported speech, `although`/`however`, hedging, and indirect questions.
+- Stories 7 to 12 open from stage 5 on (`fromStage`), so new learners do not meet them early.
+- **Backup** covers all nine tables in all languages. The Gemini key is never exported, never imported, and stays on the device when a backup is restored. Recordings are not in the file.
+- After "clear audio", nothing is downloaded ahead for that language until the learner asks. Clips that are played are still saved.
+- The audio script keeps every finished recording in `.cache/seed-audio` (not in git). One run made all 177 clips with no failures; failure handling was tested against a simulated service.
+- Checked in Chromium at 390 light and 320 dark with the web server really switched off: all 606 clips load and decode, and the badge goes away when one clip is deleted.
+
 ## Open items
 
 - **`he-ru` needs a Russian speaker's review.** Nobody has checked the wording, the Hebrew explanations or the clips by ear. Listen first to the sound pairs, above all the soft endings (`мат`/`мать`) and the two shifted voicings.
@@ -120,15 +132,15 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - **Human recordings for `he-ar`:** put the file in `public/audio/he-ar/` and change the clip's entry in `manifest.json` (`path`, `source: human_recording`, `speakerId`, `dialect`, `speechEndMs`). For a passage, update `passageTimings` too. The script never overwrites a human recording. The notice in Settings and the badge disappear by themselves.
 - Reply latency is measured from the microphone's level. Loud speakers or background noise can make a reply look early, so the learner's own "I said it" is always needed too.
 
-- **Stage 9 is the highest that practice alone can reach now, in all three languages.** Only patterns hold back stage 10. The stage jump test can go further.
+- **In `he-ar` and `he-ru`, stage 9 is the highest that practice alone can reach now.** Only patterns hold back stage 10. The stage jump test can go further. `he-en` reaches stage 12.
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **More probe passages needed.** There are six, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, fewer in the others, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.
 - **Needs a real key:** the Gemini request follows the published docs, but a successful answer was tested only against a simulated server. Use the check button in Settings, then one round of speaking.
-- **Content review:** Hebrew glosses, tips and coach wording, foundation cards, letter roles, and English passages and patterns, should be proofread by a bilingual editor.
-- `milestoneTargets.automatedUnits` (25) was set for the first lexicon. Raising it lowers progress already shown, so decide on it together with the next content expansion.
+- **Content review:** Hebrew glosses, tips and coach wording, foundation cards, letter roles, and English passages and patterns, above all the 135 units, 12 patterns and 6 stories of Milestone 5.2, should be proofread by a bilingual editor.
+- `milestoneTargets.automatedUnits` (25) was set for the first lexicon. Raising it lowers progress already shown, so it was left alone in Milestone 5.2; it needs a decision.
 - Hyphenated words (`well-known`) count as one lemma, so vocabulary lists must include them whole.
 - **Tooling:** `npm audit` reports 4 moderate advisories in `vite-plugin-pwa`'s build-time dependencies. Accepted: they do not ship to users.

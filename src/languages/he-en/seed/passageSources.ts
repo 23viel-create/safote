@@ -1,5 +1,6 @@
 import { stripProsody } from '../../../engine/prosody'
 import type { ComprehensionQuestion } from '../../../engine/types'
+import { advancedPassageSources } from './passageSourcesAdvanced'
 
 /** `[prosodyMarkup, glossL1]`; the asterisks surround each stressed syllable. */
 type SourcePhrase = readonly [string, string]
@@ -7,6 +8,8 @@ type SourcePhrase = readonly [string, string]
 export interface PassageSource {
   id: string
   title: string
+  /** First stage at which it is offered. Absent means from the start. */
+  fromStage?: number
   phrases: readonly SourcePhrase[]
   shadowingSentenceIndices: number[]
   speakingPromptL1: string
@@ -16,7 +19,8 @@ export interface PassageSource {
 
 export const phraseText = ([markup]: SourcePhrase) => stripProsody(markup)
 
-export const passageSources: readonly PassageSource[] = [
+/** For every stage: the first six stories. */
+const firstPassageSources: readonly PassageSource[] = [
   {
     id: 'first-hour',
     title: 'The First Hour',
@@ -490,3 +494,5 @@ export const passageSources: readonly PassageSource[] = [
     ],
   },
 ]
+
+export const passageSources = [...firstPassageSources, ...advancedPassageSources]

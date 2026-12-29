@@ -1,5 +1,6 @@
 import { createFsrsState } from '../../../engine/fsrs'
 import type { LexicalUnit } from '../../../engine/types'
+import { lexiconSources } from './lexiconSources'
 import { seedCatalog } from './seedCatalog'
 
 interface SeedUnit {
@@ -104,6 +105,8 @@ export const seedUnits: readonly SeedUnit[] = [
   target('sympathetic', 'calque', 'sympathetic', 3),
   target('convenient', 'vowel_choice', 'convenient', 3),
   target('embarrassed', 'vowel_choice', 'embarrassed', 3),
+  // Added in Milestone 5.2.
+  ...lexiconSources.map(({ id, trap, text, tier }) => target(id, trap, text, tier)),
 ]
 
 export function createSeedUnits(now: Date): LexicalUnit[] {

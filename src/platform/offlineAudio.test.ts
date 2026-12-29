@@ -1,4 +1,4 @@
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { audioCacheName, createOfflineAudio } from './offlineAudio'
 
 const ORIGIN = 'https://app.test'
@@ -17,7 +17,9 @@ class FakeCache {
 }
 
 let stores: Map<string, FakeCache>
-let indexes: Record<string, Record<string, string>>
+let packs: Record<string, Record<string, [hash: string, bytes: number, tier: number]>>
+let isOffline: boolean
+let body: (path: string) => string
 let requested: string[]
 let failing: (path: string) => boolean
 let isSavingData: boolean
@@ -27,9 +29,11 @@ beforeEach(() => {
   requested = []
   failing = () => false
   isSavingData = false
-  indexes = {
-    'xx-aa': { '/audio/xx-aa/1.mp3': 'h1', '/audio/xx-aa/2.mp3': 'h2' },
-    'xx-bb': { '/audio/xx-bb/1.mp3': 'h1' },
+  isOffline = false
+  body = () => 'sound'
+  packs = {
+    'xx-aa': { '/audio/xx-aa/1.mp3': ['h1', 5, 1], '/audio/xx-aa/2.mp3': ['h2', 5, 1] },
+    'xx-bb': { '/audio/xx-bb/1.mp3': ['h1', 5, 1] },
   }
 })
 
@@ -40,16 +44,20 @@ const create = () =>
         if (!stores.has(name)) stores.set(name, new FakeCache())
         return stores.get(name) as unknown as Cache
       },
+      delete: async (name) => stores.delete(name),
     },
     fetch: async (input, init) => {
       init?.signal?.throwIfAborted()
+      if (isOffline) throw new TypeError('Failed to fetch')
       const { pathname, search } = new URL(absolute(input as string))
-      const pairId = pathname.match(/^\/audio-index\/(.+)\.json$/)?.[1]
-      if (pairId) return Response.json(indexes[pairId])
+      const pairId = pathname.match(/^\/audio-packs\/(.+)\.json$/)?.[1]
+      if (pairId) return Response.json(packs[pairId])
       requested.push(pathname + search)
-      return failing(pathname) ? new Response(null, { status: 503 }) : new Response('sound')
+      return failing(pathname) ? new Response(null, { status: 503 }) : new Response(body(pathname))
     },
     isSavingData: () => isSavingData,
+    keepStorage: async () => true,
+    retryPausesMs: [1],
   })
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
@@ -60,9 +68,9 @@ it('saves the clips of the active language only, in a cache of its own', async (
   const audio = create()
   audio.prepare('xx-aa')
   await settle()
-  expect(audio.getStatus()).toEqual({ state: 'ready', saved: 2, total: 2 })
-  expect([...stores.keys()]).toEqual(['audio-xx-aa'])
-  expect(saved('xx-aa').sort()).toEqual(Object.keys(indexes['xx-aa']!))
+  expect(audio.getStatus()).toMatchObject({ state: 'ready', saved: 2, total: 2, savedBytes: 10 })
+  expect([...stores.keys()].sort()).toEqual(['audio-xx-aa', 'offline-packs'])
+  expect(saved('xx-aa').sort()).toEqual(Object.keys(packs['xx-aa']!))
 
   audio.prepare('xx-bb')
   await settle()
@@ -74,7 +82,7 @@ it('downloads again only what changed, and drops what is gone', async () => {
   create().prepare('xx-aa')
   await settle()
   requested = []
-  indexes['xx-aa'] = { '/audio/xx-aa/1.mp3': 'new', '/audio/xx-aa/3.mp3': 'h3' }
+  packs['xx-aa'] = { '/audio/xx-aa/1.mp3': ['new', 5, 1], '/audio/xx-aa/3.mp3': ['h3', 5, 1] }
   create().prepare('xx-aa')
   await settle()
   expect(requested.sort()).toEqual(['/audio/xx-aa/1.mp3?v=new', '/audio/xx-aa/3.mp3?v=h3'])
@@ -90,7 +98,7 @@ it('pauses when the network goes, and continues next time', async () => {
   failing = () => false
   audio.prepare('xx-aa')
   await settle()
-  expect(audio.getStatus()).toEqual({ state: 'ready', saved: 2, total: 2 })
+  expect(audio.getStatus()).toMatchObject({ state: 'ready', saved: 2, total: 2, savedBytes: 10 })
 })
 
 it('stops when the language is left', async () => {
@@ -98,7 +106,7 @@ it('stops when the language is left', async () => {
   audio.prepare('xx-aa')()
   await settle()
   expect(saved('xx-aa')).toEqual([])
-  expect(audio.getStatus().state).toBe('idle')
+  expect(audio.getStatus().state).toBe('checking')
 })
 
 it('downloads nothing ahead when the user saves data', async () => {
@@ -106,4 +114,97 @@ it('downloads nothing ahead when the user saves data', async () => {
   create().prepare('xx-aa')
   await settle()
   expect(requested).toEqual([])
+})
+
+describe('on request', () => {
+  it('downloads even when the user saves data', async () => {
+    isSavingData = true
+    const audio = create()
+    audio.prepare('xx-aa')
+    await settle()
+    expect(audio.getStatus()).toMatchObject({ state: 'partial', saved: 0, total: 2, totalBytes: 10 })
+    await audio.download('xx-aa')
+    expect(audio.getStatus().state).toBe('ready')
+  })
+
+  it('takes the early tiers first and reports each of them', async () => {
+    packs['xx-aa'] = {
+      '/audio/xx-aa/1.mp3': ['h', 5, 3],
+      '/audio/xx-aa/2.mp3': ['h', 5, 2],
+      '/audio/xx-aa/3.mp3': ['h', 5, 1],
+    }
+    const audio = create()
+    await audio.download('xx-aa')
+    expect(requested.map((path) => path.match(/(\d)\.mp3/)?.[1])).toEqual(['3', '2', '1'])
+    expect(audio.getStatus().tiers).toEqual([1, 2, 3].map((tier) => ({ tier, saved: 1, total: 1 })))
+  })
+
+  it('clears one language, and saves nothing ahead until it is asked again', async () => {
+    const audio = create()
+    await audio.download('xx-bb')
+    await audio.download('xx-aa')
+    await audio.clear('xx-aa')
+    expect(audio.getStatus()).toMatchObject({ state: 'partial', saved: 0, total: 2 })
+    expect(saved('xx-bb')).toHaveLength(1)
+    const later = create()
+    later.prepare('xx-aa')
+    await settle()
+    expect(later.getStatus()).toMatchObject({ state: 'partial', saved: 0 })
+    await later.download('xx-aa')
+    expect(later.getStatus().state).toBe('ready')
+  })
+
+  it('says why it stopped when there is no more room', async () => {
+    const audio = create()
+    const cache = new FakeCache()
+    cache.put = async () => {
+      throw Object.assign(new Error('full'), { name: 'QuotaExceededError' })
+    }
+    stores.set('audio-xx-aa', cache)
+    await audio.download('xx-aa')
+    expect(audio.getStatus()).toMatchObject({ state: 'paused', failure: 'storage_full', saved: 0 })
+  })
+})
+
+describe('ready', () => {
+  it('is confirmed without a connection', async () => {
+    await create().download('xx-aa')
+    isOffline = true
+    const audio = create()
+    audio.prepare('xx-aa')
+    await settle()
+    expect(audio.getStatus()).toMatchObject({ state: 'ready', saved: 2, failure: null })
+  })
+
+  it('is not said when a clip was discarded or cut short', async () => {
+    await create().download('xx-aa')
+    isOffline = true
+    const entries = stores.get('audio-xx-aa')!.entries
+    const [first, second] = [...entries.keys()]
+    entries.set(first!, new Response('so', { headers: { 'x-clip-hash': 'h1' } }))
+    let audio = create()
+    audio.prepare('xx-aa')
+    await settle()
+    expect(audio.getStatus()).toMatchObject({ state: 'paused', failure: 'network', saved: 1 })
+    entries.delete(second!)
+    audio = create()
+    audio.prepare('xx-aa')
+    await settle()
+    expect(audio.getStatus()).toMatchObject({ saved: 0, total: 2 })
+  })
+
+  it('never keeps a download that arrived incomplete', async () => {
+    body = (path) => (path.endsWith('1.mp3') ? 'sou' : 'sound')
+    const audio = create()
+    await audio.download('xx-aa')
+    expect(audio.getStatus()).toMatchObject({ state: 'paused', saved: 1 })
+    expect(saved('xx-aa')).toEqual(['/audio/xx-aa/2.mp3'])
+  })
+
+  it('is unavailable where the build has no list of clips', async () => {
+    const audio = create()
+    audio.prepare('xx-none')
+    await settle()
+    expect(audio.getStatus().state).toBe('unavailable')
+  })
 })

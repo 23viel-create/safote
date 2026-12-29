@@ -204,6 +204,7 @@ export const webNavigation: NavigationService = {
     window.history.replaceState(entry, '')
   },
   back: () => window.history.back(),
+  reload: () => window.location.reload(),
   subscribe(listener) {
     window.addEventListener('popstate', listener)
     return () => window.removeEventListener('popstate', listener)
@@ -223,4 +224,17 @@ export const webVisibility: AppVisibilityService = {
       window.removeEventListener('pagehide', listener)
     }
   },
+}
+
+/** Hands a file to the user through the browser's own download. */
+export function saveTextFile(name: string, content: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // Some browsers read the file only after the click was handled.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

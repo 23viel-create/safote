@@ -1,3 +1,4 @@
+import { createBackup } from './backup'
 import { webFeedback } from './feedback'
 import { createGeminiService } from './geminiAi'
 import { webOfflineAudio } from './offlineAudio'
@@ -7,6 +8,7 @@ import type {
   AppVisibilityService,
   AudioPlaybackService,
   AudioRecorderService,
+  BackupService,
   FeedbackService,
   NavigationService,
   OfflineAudioService,
@@ -14,7 +16,15 @@ import type {
   StorageService,
   ThemeService,
 } from './types'
-import { webAudioPlayback, webNavigation, webSpeechToText, webStorage, webVisibility } from './web'
+import {
+  saveTextFile,
+  webAudioPlayback,
+  webNavigation,
+  webSpeechToText,
+  webStorage,
+  webVisibility,
+} from './web'
+import { AI_KEY_SETTING } from './webDb'
 import { webAudioRecorder } from './webRecorder'
 
 /** Reads the global injected by the native shell, so `@capacitor/core` is not needed. */
@@ -28,6 +38,7 @@ export function isNativePlatform(): boolean {
 // Milestone 5: select adapters from `native.ts` here when `isNativePlatform()` is true.
 // Until then the web adapters serve both runtimes (they also work in a WebView).
 export const storageService: StorageService = webStorage
+export const backupService: BackupService = createBackup(webStorage, saveTextFile)
 export const audioPlaybackService: AudioPlaybackService = webAudioPlayback
 export const audioRecorderService: AudioRecorderService = webAudioRecorder
 export const speechToTextService: SpeechToTextService = webSpeechToText
@@ -45,5 +56,7 @@ export const createAIService = (apiKey: string | null): AIService | null =>
 
 export { type Preferences, loadPreferences, savePreferences } from './preferences'
 export { type AIFailureReason, AIServiceError, RecorderError, type RecorderErrorCode } from './errors'
+export { BackupError, type BackupProblem } from './backupFormat'
+export { AI_KEY_SETTING }
 export { MAX_TRANSFER_CORRECTIONS } from './types'
 export type * from './types'

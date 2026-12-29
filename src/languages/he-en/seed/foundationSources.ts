@@ -613,7 +613,7 @@ export const foundationSources: readonly FoundationSource[] = [
     targetTrackLevel: 4,
     titleL1: 'שאלה ושלילה עם {do} ו-{does}',
     summaryL1: 'מילת עזר שאין לה תרגום לעברית.',
-    relatedTags: ['pattern:it-depends-on'],
+    relatedTags: ['pattern:it-depends-on', 'pattern:indirect-question'],
     explanationBlocks: [
       {
         ruleL1: 'שאלה בהווה מתחילה ב-{do}. עם {he}, {she} או {it} זה {does}.',
@@ -774,7 +774,7 @@ export const foundationSources: readonly FoundationSource[] = [
     targetTrackLevel: 8,
     titleL1: 'עבר פשוט',
     summaryL1: 'מה שקרה ונגמר: {ed}, פעלים חריגים ו-{did}.',
-    relatedTags: ['pattern:used-to', 'pattern:did-you'],
+    relatedTags: ['pattern:used-to', 'pattern:did-you', 'pattern:said-that'],
     explanationBlocks: [
       {
         ruleL1: 'לרוב הפעלים מוסיפים {ed}.',
@@ -855,7 +855,7 @@ export const foundationSources: readonly FoundationSource[] = [
     targetTrackLevel: 10,
     titleL1: 'עתיד: {will} מול {going to}',
     summaryL1: 'החלטה של הרגע, או תוכנית שכבר קיימת.',
-    relatedTags: ['pattern:going-to-will'],
+    relatedTags: ['pattern:going-to-will', 'pattern:if-will'],
     explanationBlocks: [
       {
         ruleL1: 'החלטה ברגע הדיבור, הצעה או הבטחה: {will}.',
@@ -931,7 +931,7 @@ export const foundationSources: readonly FoundationSource[] = [
     targetTrackLevel: 12,
     titleL1: 'גשר הזמן: {Present Perfect}',
     summaryL1: 'משהו שהתחיל או קרה בעבר, ונוגע לעכשיו.',
-    relatedTags: ['pattern:have-been-for', 'pattern:since-for'],
+    relatedTags: ['pattern:have-been-for', 'pattern:since-for', 'pattern:how-long-have-you', 'pattern:passive-was-made'],
     explanationBlocks: [
       {
         ruleL1: '{have} או {has}, ואז הצורה השלישית של הפועל. התוצאה מורגשת עכשיו.',

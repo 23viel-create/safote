@@ -7,6 +7,12 @@
     npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders (he-en only)
     npm run generate:audio -- --pack he-ar    # another language pair, or he-ru
+    npm run generate:audio -- --concurrency 2 # requests at a time; the default depends on the pair
+
+Every recording is saved in .cache/seed-audio as soon as it arrives, so a run that stops or fails
+loses nothing: the next one asks only for what is still missing. A request gets 20 seconds and
+three more tries with growing pauses. When something is still missing at the end, the run changes
+no file of the app, lists what failed, and exits with an error.
 
 Writes public/audio/he-en/ and the manifest that carries the phrase timestamps
 (src/languages/he-en/seed/audioManifest.json). Commit both, and scripts/seed-audio-lock.json,
@@ -31,10 +37,10 @@ import io
 import json
 import math
 import os
+import random
 import shutil
 import subprocess
 import sys
-import tempfile
 import wave
 from pathlib import Path
 
@@ -82,6 +88,12 @@ PASSAGE_VOICES = {
     "island-winter": VOICES["us-f1"],
     "bag-on-train": VOICES["us-m1"],
     "seven-shirts": VOICES["us-f1"],
+    "monday-meeting": VOICES["us-m1"],
+    "music-at-ten": VOICES["us-m1"],
+    "too-much-salt": VOICES["us-f1"],
+    "second-price": VOICES["us-m1"],
+    "last-shop": VOICES["us-m1"],
+    "four-pages": VOICES["us-f1"],
 }
 # Groups that `--only` can generate on their own.
 CLIP_GROUPS = ["words", "hvpt", "patterns", "foundations", "letters", "probe"]
@@ -90,15 +102,19 @@ GROUPS = [*CLIP_GROUPS, "passages"]
 PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
-CONCURRENCY = 4
-# The service drops some requests, and a voice can be out of order for minutes. A run gives up
-# soon and says what is missing; the next one goes on from there.
-RETRY_PAUSES_S = [2, 5, 10]
+# Requests at a time. The Russian voices answer slowly and refuse more than a few.
+CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2}
 ATTEMPT_TIMEOUT_S = 20
+MAX_RETRIES = 3
+FIRST_PAUSE_S = 2
+# After this many recordings in a row that failed for good, a voice is taken to be down, and the
+# rest of its recordings are left for another run instead of waiting for each of them.
+VOICE_DOWN_AFTER = 4
+PROGRESS_EVERY = 25
 # Longer readings are recorded in parts, so that a dropped request costs little.
 MAX_PART_CHARS = 90
 PAUSE_BETWEEN_PARTS_MS = 480
-UNFINISHED_DIR = Path(tempfile.gettempdir()) / "safote-audio"
+CACHE_DIR = ROOT / ".cache/seed-audio"
 TICKS_PER_MS = 10_000
 # edge-tts always returns MP3 at a constant 48 kbit/s, so clips can be joined end to end.
 BYTES_PER_MS = 6
@@ -160,19 +176,22 @@ def speech_end_ms(boundaries: list[dict]) -> int:
     return (last["offset"] + last["duration"]) // TICKS_PER_MS
 
 
-async def generate_neural(jobs: dict) -> tuple[Files, Timings, dict[str, int]]:
-    """Also returns when speech ends in each clip, because clips go on in silence."""
-    import edge_tts
-    from edge_tts import network
+class RecordingsMissing(Exception):
+    """Some recordings failed. Those that succeeded are in the cache."""
 
-    # edge-tts trusts only its bundled CAs; also accept the machine's own (corporate proxies).
-    if ca_file := os.environ.get("SSL_CERT_FILE"):
-        network.SSL_CTX.load_verify_locations(ca_file)
 
-    slots = asyncio.Semaphore(CONCURRENCY)
-    failures: list[str] = []
+class Recorder:
+    """Gets recordings from the service, a few at a time, and keeps each one on disk."""
 
-    async def speak_once(text: str, voice: str) -> tuple[bytes, list[dict]]:
+    def __init__(self, concurrency: int) -> None:
+        self.slots = asyncio.Semaphore(concurrency)
+        self.recorded = self.reused = 0
+        self.failures: list[tuple[str, str, str]] = []
+        self.failed_in_a_row: dict[str, int] = {}
+
+    async def request(self, text: str, voice: str) -> tuple[bytes, list[dict]]:
+        import edge_tts
+
         name, _, setting = voice.partition("@")
         pitch, rate = setting.split(",") if setting else ("+0Hz", RATE)
         audio, boundaries = b"", []
@@ -184,51 +203,90 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings, dict[str, int]]:
                 audio += chunk["data"]
             else:
                 boundaries.append(chunk)
+        if not audio or not boundaries:
+            raise ValueError("The service sent no speech")
         return audio, boundaries
 
-    async def speak(text: str, voice: str) -> tuple[bytes, list[dict]]:
-        # An interrupted run goes on from here instead of starting over.
+    async def speak(self, text: str, voice: str) -> tuple[bytes, list[dict]]:
         key = hashlib.sha256(f"{voice}|{RATE}|{text}".encode()).hexdigest()
-        part = UNFINISHED_DIR / f"{key}.json"
-        if part.exists():
-            saved = json.loads(part.read_text())
+        file = CACHE_DIR / f"{key}.json"
+        if file.exists():
+            saved = json.loads(file.read_text())
+            self.reused += 1
             return base64.b64decode(saved["audio"]), saved["boundaries"]
-        async with slots:
-            for pause in [*RETRY_PAUSES_S, None]:
+
+        async with self.slots:
+            for attempt in range(MAX_RETRIES + 1):
+                if self.failed_in_a_row.get(voice, 0) >= VOICE_DOWN_AFTER:
+                    return self.fail(text, voice, "not tried again: this voice does not answer")
                 try:
                     audio, boundaries = await asyncio.wait_for(
-                        speak_once(text, voice), ATTEMPT_TIMEOUT_S
+                        self.request(text, voice), ATTEMPT_TIMEOUT_S
                     )
                     break
-                except Exception as error:  # noqa: BLE001 - reported below
-                    if pause is None:
-                        failures.append(f"{voice} | {text} | {type(error).__name__}: {error}")
-                        return b"", []
-                    await asyncio.sleep(pause)
-        UNFINISHED_DIR.mkdir(parents=True, exist_ok=True)
-        saved = {"audio": base64.b64encode(audio).decode(), "boundaries": boundaries}
-        part.write_text(json.dumps(saved))
+                except Exception as error:  # noqa: BLE001 - reported at the end
+                    if attempt == MAX_RETRIES:
+                        self.failed_in_a_row[voice] = self.failed_in_a_row.get(voice, 0) + 1
+                        return self.fail(text, voice, f"{type(error).__name__}: {error}")
+                    await asyncio.sleep(FIRST_PAUSE_S * 2**attempt * random.uniform(1, 1.25))
+
+        self.failed_in_a_row[voice] = 0
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        # Written aside first, so that an interrupted run never leaves half a recording.
+        unfinished = file.with_suffix(".part")
+        unfinished.write_text(
+            json.dumps({"audio": base64.b64encode(audio).decode(), "boundaries": boundaries})
+        )
+        unfinished.replace(file)
+        self.recorded += 1
+        if self.recorded % PROGRESS_EVERY == 0:
+            print(f"  {self.recorded} recorded, {len(self.failures)} failed", flush=True)
         return audio, boundaries
 
-    def stop_on_failures() -> None:
-        if failures:
-            listed = "\n".join(failures)
-            raise RuntimeError(f"{len(failures)} recordings failed; run again for them:\n{listed}")
+    def fail(self, text: str, voice: str, reason: str) -> tuple[bytes, list[dict]]:
+        self.failures.append((voice, text, reason))
+        return b"", []
 
-    await speak("ready", WORD_VOICE)  # fail fast when the service is unreachable
-    stop_on_failures()
+    def report(self) -> None:
+        """Sums up the run, and stops it when something is missing."""
+        print(
+            f"Recorded {self.recorded}, reused {self.reused} from {CACHE_DIR.relative_to(ROOT)}, "
+            f"failed {len(self.failures)}",
+            flush=True,
+        )
+        if not self.failures:
+            return
+        by_voice: dict[str, list[str]] = {}
+        for voice, text, reason in self.failures:
+            by_voice.setdefault(voice, []).append(f"    {text[:70]}\n      {reason}")
+        lines = [f"  {voice} ({len(items)})\n" + "\n".join(items) for voice, items in by_voice.items()]
+        raise RecordingsMissing("Missing recordings, by voice:\n" + "\n".join(lines))
+
+
+async def generate_neural(jobs: dict, concurrency: int) -> tuple[Files, Timings, dict[str, int]]:
+    """Also returns when speech ends in each clip, because clips go on in silence."""
+    from edge_tts import network
+
+    # edge-tts trusts only its bundled CAs; also accept the machine's own (corporate proxies).
+    if ca_file := os.environ.get("SSL_CERT_FILE"):
+        network.SSL_CTX.load_verify_locations(ca_file)
+
+    recorder = Recorder(concurrency)
+    speak = recorder.speak
 
     clips = [
         (j["path"], j["text"], j["voice"]) for group in CLIP_GROUPS for j in jobs.get(group, [])
     ]
     dialogues = [p for p in jobs["passages"] if "speakerIds" in p]
-    # Everything is tried before a failure stops the run, so that the next one has less to do.
     parts = [part for dialogue in dialogues for part in parts_of(dialogue)]
-    spoken_clips, *_ = await asyncio.gather(
+    passages = [p for p in jobs["passages"] if "speakerIds" not in p]
+    # Everything is tried before a failure stops the run, so that the next one has less to do.
+    spoken_clips, spoken_passages, *_ = await asyncio.gather(
         asyncio.gather(*(speak(t, v) for _, t, v in clips)),
+        asyncio.gather(*(speak(job_text(p), p["voice"]) for p in passages)),
         *(speak(" ".join(phrases), voice) for voice, phrases in parts),
     )
-    stop_on_failures()
+    recorder.report()
     files = {path: audio for (path, _, _), (audio, _) in zip(clips, spoken_clips)}
     ends = {path: speech_end_ms(b) for (path, _, _), (_, b) in zip(clips, spoken_clips)}
 
@@ -237,11 +295,6 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings, dict[str, int]]:
         files[dialogue["path"]], timings[dialogue["id"]] = await speak_turns(dialogue, speak)
         ends[dialogue["path"]] = timings[dialogue["id"]][-1][1]
 
-    passages = [p for p in jobs["passages"] if "speakerIds" not in p]
-    spoken_passages = await asyncio.gather(
-        *(speak(job_text(p), p["voice"]) for p in passages)
-    )
-    stop_on_failures()
     for passage, (audio, boundaries) in zip(passages, spoken_passages):
         files[passage["path"]] = audio
         timings[passage["id"]] = align_phrases(passage["phrases"], boundaries)
@@ -280,6 +333,7 @@ async def speak_turns(job: dict, speak) -> tuple[bytes, list[tuple[int, int]]]:
     return audio, timings
 
 
+TRY_AGAIN = "The existing audio was not touched. Run the same command again for what is missing."
 SAMPLE_RATE = 8000
 
 
@@ -408,17 +462,17 @@ def generate_with_manifest(args: argparse.Namespace) -> None:
     }
     wanted = {group: items for group, items in jobs.items() if args.only in (None, group)}
     drafts = {g: [j for j in items if not is_recorded(j)] for g, items in wanted.items()}
-    if args.force:
-        shutil.rmtree(UNFINISHED_DIR, ignore_errors=True)
     todo = drafts if args.force else select_missing(drafts, "mp3", manifest, lock)
     todo = {group: todo.get(group, []) for group in GROUPS}
-    files, timings, ends = asyncio.run(generate_neural(todo))
+    try:
+        files, timings, ends = asyncio.run(generate_neural(todo, args.concurrency))
+    except RecordingsMissing as error:
+        sys.exit(f"{error}\n{TRY_AGAIN}")
 
     for path, data in files.items():
         file = AUDIO_DIR / f"{path}.mp3"
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
-    shutil.rmtree(UNFINISHED_DIR, ignore_errors=True)
     all_timings.update(timings)
 
     entries, hashes = {}, {}
@@ -459,7 +513,13 @@ def main() -> None:
     parser.add_argument("--placeholder", action="store_true", help="skip edge-tts")
     parser.add_argument("--only", choices=GROUPS, help="generate one group of clips")
     parser.add_argument("--force", action="store_true", help="record existing clips again")
+    parser.add_argument(
+        "--concurrency", type=int, choices=range(1, 9), metavar="1-8", help="requests at a time"
+    )
     args = parser.parse_args()
+    args.concurrency = args.concurrency or CONCURRENCY[args.pack]
+    if args.force:
+        shutil.rmtree(CACHE_DIR, ignore_errors=True)
     if args.pack in MANIFEST_PAIRS:
         generate_with_manifest(args)
         return
@@ -490,17 +550,14 @@ def main() -> None:
 
     if not args.placeholder:
         try:
-            files, timings, _ = asyncio.run(generate_neural(todo))
-        except ValueError:
-            raise  # content does not match the audio: a real defect, not an outage
-        except Exception as error:  # noqa: BLE001 - missing package, network or service failure
-            print(f"edge-tts is unavailable: {error!r}", file=sys.stderr)
+            files, timings, _ = asyncio.run(generate_neural(todo, args.concurrency))
+        except (RecordingsMissing, ImportError) as error:
+            print(error, file=sys.stderr)
             if source == "edge-tts":
-                sys.exit("Keeping the existing neural audio.")
+                sys.exit(TRY_AGAIN)
             todo = {group: wanted.get(group, []) for group in GROUPS}
         else:
             write_output("edge-tts", "mp3", files, timings, wanted, manifest)
-            shutil.rmtree(UNFINISHED_DIR, ignore_errors=True)
             return
 
     write_output("placeholder", "wav", *generate_placeholders(todo), wanted, manifest)

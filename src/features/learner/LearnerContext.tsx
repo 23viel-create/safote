@@ -27,7 +27,7 @@ import type {
   WeeklyTransferProbe,
 } from '../../engine/types'
 import { type SeedPack, getSeedPack } from '../../languages'
-import { type AIService, createAIService, storageService } from '../../platform'
+import { AI_KEY_SETTING, type AIService, createAIService, storageService } from '../../platform'
 import { seedLearner } from './seedLearner'
 
 interface LearnerData {
@@ -56,7 +56,6 @@ interface LearnerData {
   ai: AIService | null
 }
 
-const AI_KEY_SETTING = 'geminiApiKey'
 const pacerSpeedSetting = (pairId: string) => `${pairId}:pacerSpeed`
 const exposuresSetting = (pairId: string) => `${pairId}:probeExposures`
 const customPassagesSetting = (pairId: string) => `${pairId}:customPassages`

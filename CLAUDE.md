@@ -6,7 +6,7 @@ Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
-Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian; clips marked `human_recording` are never overwritten.
+Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
 
 ## 4-layer architecture boundaries
 
@@ -64,7 +64,8 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Italic letters come only from a real italic font file, never from slanting an upright one. Only forms marked `isTrap` are drilled.
 - Replies in `call_and_response` are timed, never judged; whether they were right is the learner's own call.
 - Every clip of a pack with a manifest needs an honest `source` and `dialect` (`synthetic_placeholder` is a draft and shows a notice; `synthetic_voice` is not). Another dialect's clip gets its own transliteration (`exampleSoundL1`, `soundL1`).
-- Audio is cached per language (`audio-<pairId>`), never in the service worker's precache.
+- Audio is cached per language (`audio-<pairId>`), never in the service worker's precache. Say "ready offline" only when `offlineAudioService` reports `ready`, which means every clip was verified on the device.
+- A new database table or record field needs a check in `src/platform/backupFormat.ts`. Secrets are listed in `SECRET_SETTINGS` and never enter a backup.
 - Foundation cards are always optional and always open. `skipped_known` counts like `mastered` towards a level but stays distinguishable, and opening a card earns nothing.
 - Raw metrics (RT, CVRT, WPM, MLR, FSRS values, exact gates) appear only when `advancedMetricsMode` is on; otherwise use plain Hebrew.
 - Only device preferences are global. Anything about a language belongs to its workspace: rows by `pairId`, settings with a `<pairId>:` key, React state under `WorkspaceProvider`.

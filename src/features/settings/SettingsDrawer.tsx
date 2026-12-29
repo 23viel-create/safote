@@ -1,9 +1,10 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef } from 'react'
 import { SecondaryButton } from '../../components/buttons'
-import { type OfflineAudioStatus, type ThemePreference, offlineAudioService } from '../../platform'
-import { useActivePack } from '../../components/ActivePackContext'
+import type { ThemePreference } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import { AiKeySection } from './AiKeySection'
+import { BackupSection } from './BackupSection'
+import { OfflineSection } from './OfflineSection'
 import { usePreferences } from './PreferencesContext'
 import { AdvancedModeSwitch } from './toggles'
 
@@ -90,7 +91,8 @@ export function SettingsDrawer({ onRediagnose, onClose }: SettingsDrawerProps) {
           {REASSURANCE}
         </p>
       </div>
-      <AudioSection />
+      <OfflineSection />
+      <BackupSection />
       <h3 className="mt-5 border-t border-line pt-5 font-semibold">תוספות AI (לא חובה)</h3>
       <p className="mt-1 text-sm text-muted">
         הכול עובד גם בלי זה. עם מפתח <bdi lang="en">Gemini</bdi> אישי, אפשר לקבל עד
@@ -100,35 +102,5 @@ export function SettingsDrawer({ onRediagnose, onClose }: SettingsDrawerProps) {
       </p>
       <AiKeySection />
     </dialog>
-  )
-}
-
-const OFFLINE_TEXT: Record<OfflineAudioStatus['state'], (status: OfflineAudioStatus) => string> = {
-  idle: () => 'כל הקלטה נשמרת במכשיר אחרי שמשמיעים אותה בפעם הראשונה.',
-  saving: ({ saved, total }) =>
-    `ההקלטות של השפה הזו נשמרות ברקע לתרגול בלי רשת: ${saved} מתוך ${total}.`,
-  ready: () => 'כל ההקלטות של השפה הזו שמורות במכשיר, גם לתרגול בלי רשת.',
-  paused: ({ saved, total }) =>
-    `${saved} מתוך ${total} הקלטות שמורות במכשיר. השאר יישמרו כשיהיה חיבור.`,
-}
-
-/** Where the recordings of the active language stand, and what they are. */
-function AudioSection() {
-  const { displayNameL1, uiCopy } = useActivePack()
-  const { seed } = useLearner()
-  const status = useSyncExternalStore(offlineAudioService.subscribe, offlineAudioService.getStatus)
-  const hasDrafts = Object.values(seed.catalog).some(
-    ({ audioUrl }) => seed.clipInfo?.(audioUrl)?.source === 'synthetic_placeholder',
-  )
-  return (
-    <section className="mt-5 border-t border-line pt-5">
-      <h3 className="font-semibold">הקלטות: {displayNameL1}</h3>
-      {hasDrafts && uiCopy.draftAudioNoticeL1 && (
-        <p data-draft-audio className="mt-2 rounded-2xl bg-tint p-4 text-sm leading-relaxed">
-          {uiCopy.draftAudioNoticeL1}
-        </p>
-      )}
-      <p className="mt-2 text-sm text-muted tabular-nums">{OFFLINE_TEXT[status.state](status)}</p>
-    </section>
   )
 }

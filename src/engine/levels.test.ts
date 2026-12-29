@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { getLanguagePack, getSeedPack } from '../languages'
+import { tierOfStage } from '../languages/contentTiers'
 import { applyActiveReview } from './fsrs'
 import { type ProgressionInput, computeProgressionSnapshot, stagePosition } from './levels'
 import { passageBlock } from './passageOrder'
@@ -335,4 +337,72 @@ it('ignores records of other language pairs', () => {
       passages: foreign([makePassage('a')]),
     }),
   ).toEqual(snapshot())
+})
+
+describe('the way through a real pack', () => {
+  const pairId = 'he-en'
+  const pack = getLanguagePack(pairId)
+  const seed = getSeedPack(pairId)
+
+  /** Someone at `stage` who used only what is open there, without checks or generated texts. */
+  const withContentOf = (stage: number, overrides: Partial<ProgressionInput> = {}) => {
+    const tier = tierOfStage(stage)
+    const passages = seed.passages.filter(({ fromStage = 1 }) => fromStage <= stage)
+    return snapshot({
+      pack,
+      foundationCards: seed.foundations,
+      foundations: seed.foundations.map(({ id }) => makeFoundation(id, 'mastered', pairId)),
+      letters: pack.scriptSystem.symbols.map(({ id }) => ({
+        id,
+        pairId,
+        status: 'mastered',
+        attempts: 5,
+        correctCount: 5,
+        recentOutcomes: [],
+        updatedAtIso: automatedIso,
+      })),
+      hvptStats: Object.fromEntries(seed.hvpt.pairs.map(({ id }) => [id, { attempts: 40, correct: 40 }])),
+      units: seed
+        .createUnits(START)
+        .filter((unit) => (unit.tier ?? 1) <= tier)
+        .map((unit) => ({ ...unit, firstAutomatedIso: automatedIso })),
+      patterns: seed.patterns
+        .filter((pattern) => (pattern.tier ?? 1) <= tier)
+        .map(({ id }) => makePattern({ id, pairId, firstAutomatedIso: automatedIso })),
+      passages,
+      probes: [
+        makeProbe({
+          pairId,
+          unseenReadingSpeed: 230,
+          meanLengthOfRun: 11,
+          semanticMeanRtMs: 780,
+          semanticCvrt: 0.25,
+        }),
+      ],
+      sessions: Array.from({ length: 24 }, (_, i) =>
+        makeSession(i, {
+          pairId,
+          completedBlocks: ['reading', 'speaking', passageBlock(passages[i % passages.length]!.id)],
+        }),
+      ),
+      ...overrides,
+    })
+  }
+
+  it.each(Array.from({ length: 11 }, (_, i) => i + 1))(
+    'stage %i opens the content that the next one takes',
+    (stage) => {
+      expect(withContentOf(stage).currentStage).toBeGreaterThan(stage)
+    },
+  )
+
+  it('ends at stage 12, which still has to be earned in every track', () => {
+    expect(withContentOf(12)).toMatchObject({ currentStage: 12, nextStage: null })
+    const slower = [makeProbe({ pairId, unseenReadingSpeed: 150, meanLengthOfRun: 11 })]
+    expect(withContentOf(12, { probes: slower }).blockingTracks).toEqual(['reading'])
+    const halting = [makeProbe({ pairId, unseenReadingSpeed: 230, meanLengthOfRun: 5 })]
+    expect(withContentOf(12, { probes: halting }).blockingTracks).toEqual(['speaking'])
+    expect(withContentOf(12, { patterns: [] }).blockingTracks).toEqual(['patterns'])
+    expect(withContentOf(12, { units: [], probes: slower }).blockingTracks).toContain('vocabulary')
+  })
 })
