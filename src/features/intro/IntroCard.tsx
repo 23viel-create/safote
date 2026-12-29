@@ -14,6 +14,7 @@ import { useSilentFade } from '../shared/useSilentFade'
 import { useTaughtText } from '../shared/useTaughtText'
 import { LetterTiles } from '../warmup/LetterTiles'
 import { buildTiles, hiddenLetters } from '../warmup/tileModel'
+import { DialectNote } from '../shared/DialectNote'
 
 /** Errorless Intro: everything stays visible and the only response possible is the right one. */
 export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
@@ -81,6 +82,7 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
             נשמע: <Transliteration>{metadata.heard.soundL1}</Transliteration>
           </span>
         )}
+        <DialectNote audioUrl={metadata.audioUrl} />
         <span className="mt-3 block text-sm text-accent">הקישו על המילה כדי להמשיך</span>
       </button>
     </section>

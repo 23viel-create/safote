@@ -1,12 +1,12 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`).
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`).
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
-Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, or `-- --pack he-fr` for French; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
+Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, or `-- --pack he-es` for Spanish; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
 
 ## 4-layer architecture boundaries
 
@@ -64,6 +64,8 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Packs load lazily. App code gets a pack only through `loadPack` or the active workspace; `src/languages/allPacks.ts` is for tests and scripts. Update `manifest.ts` whenever content or audio changes (`manifest.test.ts` checks it).
 - Silent letters are positions (`silentIndices`), never changes to the text, and are drawn only by `<SilentLetters>`: light in pass 1 and exposures 1–2, partial in pass 2 and exposures 3–4, normal afterwards. Probes never have them.
 - What is heard in fast speech (`SpokenForm`) is shown only through `<HeardToggle>`, folded, and never while the learner answers. The recording says that form.
+- Spanish joins words with `‿` in the sources only (`los‿amigos`); `he-es/sounds.ts` writes the Hebrew sound from it. Never type that sound by hand, and never show the arc outside the folded layer and the card about it.
+- A clip in a dialect the learner does not speak gets a label through `<DialectNote>`, except where the region is the question. Production tasks stay in the pack's own variety.
 - French punctuation takes a no-break space for display (`keepSigns`); voices get plain spaces.
 - Italic letters come only from a real italic font file, never from slanting an upright one. Only forms marked `isTrap` are drilled.
 - Replies in `call_and_response` are timed, never judged; whether they were right is the learner's own call.

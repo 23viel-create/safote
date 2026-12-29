@@ -358,6 +358,8 @@ export interface PackUiCopy {
   readonly cutoffNoteL1?: string
   /** Hints for the three passes of a text whose stress marks fade. */
   readonly passHintsL1?: Readonly<Record<1 | 2 | 3, string>>
+  /** Names of the varieties of the target language that clips are labelled with, by `dialect`. */
+  readonly dialectNamesL1?: Readonly<Record<string, string>>
   /** Shown while any clip is a synthetic placeholder: in settings, and in short beside clips. */
   readonly draftAudioNoticeL1?: string
   readonly draftAudioBadgeL1?: string

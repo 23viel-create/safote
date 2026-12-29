@@ -17,6 +17,7 @@ import { useStressFade } from './useStressFade'
 import type { ReadingPassage } from '../../engine/types'
 import type { SessionPlan } from '../../engine/conductor'
 import { isDialogue, openPassages, orderPassages } from '../../engine/passageOrder'
+import { DialectNote } from '../shared/DialectNote'
 
 type Stage = PassNumber | 'choice' | 'questions'
 
@@ -118,6 +119,7 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
             className="font-reading text-2xl leading-snug font-bold"
           />
         </p>
+        <DialectNote audioUrl={passage.audioUrl} />
       </header>
 
       {stage === 3 ? (

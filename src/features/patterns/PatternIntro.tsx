@@ -11,6 +11,7 @@ import { useLearner } from '../learner/LearnerContext'
 import { useClipPlayer } from '../shared/useClipPlayer'
 import { usePatternMode } from './usePatternMode'
 import { PatternFrame } from './PatternFrame'
+import { DialectNote } from '../shared/DialectNote'
 
 /**
  * Errorless Pattern Intro: the model stays visible, and only the chunk that comes next can be
@@ -52,6 +53,7 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
           ? 'ברכה ותשובה. אין מה לנחש, רק להכיר.'
           : 'תבנית חדשה. אין מה לנחש, רק להכיר.'}
       </h2>
+      <DialectNote audioUrl={item.intro.audioUrl} />
       <div>
         <PatternFrame frame={item.frame} mode={mode} className="text-2xl" />
         <p className="mt-2 leading-relaxed">

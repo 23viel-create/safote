@@ -23,6 +23,7 @@ import { LevelWave } from '../shared/LevelWave'
 import { MicProblem } from '../shared/MicProblem'
 import { type Clip, useClipPlayer } from '../shared/useClipPlayer'
 import { useRecorder } from '../shared/useRecorder'
+import { DialectNote } from '../shared/DialectNote'
 
 /** Room to finish a reply that began at the last moment. */
 const REPLY_TAIL_MS = 1800
@@ -156,6 +157,7 @@ export function CallResponseTask({
       <h2 className="text-muted">
         {phase === 'compare' ? 'השוו לתשובה המקובלת' : 'הקשיבו, וענו מיד בקול'}
       </h2>
+      <DialectNote audioUrl={callAudioUrl} />
 
       <div className="grid min-h-56 flex-1 content-center justify-items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-center">
         {phase === 'compare' ? (

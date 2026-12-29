@@ -76,4 +76,21 @@ describe('buildHvptTrials', () => {
     expect(new Set(trials.slice(0, 6).map((t) => t.words[0])).size).toBe(6)
     trials.slice(1).forEach((trial, i) => expect(trial.speakerId).not.toBe(trials[i]!.speakerId))
   })
+
+  it('asks where the speaker is from with a voice of each region', () => {
+    const { hvpt } = getSeedPack('he-es')
+    const pairs = hvpt.pairs.filter(({ regions }) => regions)
+    const trials = buildHvptTrials({ ...hvpt, pairs }, {}, 40, seeded())
+    expect(new Set(trials.map(({ answer }) => answer)).size).toBe(2)
+    for (const { contrastId, regions, answer, speakerId } of trials) {
+      const pair = pairs.find(({ id }) => id === contrastId)!
+      expect(regions![answer].speakerId).toBe(speakerId)
+      regions!.forEach((region, i) => {
+        expect(pair.regions![i]!.labelL1).toBe(region.labelL1)
+        expect(pair.regions![i]!.speakerIds).toContain(region.speakerId)
+      })
+    }
+    // Ordinary pairs never carry a label that would give the answer away.
+    expect(buildHvptTrials(seed.hvpt, {}, 6, seeded()).every(({ regions }) => regions === undefined)).toBe(true)
+  })
 })

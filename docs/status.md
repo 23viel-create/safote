@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.4 complete: packs load on demand, and French (`he-fr`) is the fourth language that reaches stage 12 of 12 offline. **Next:** five more languages, one per milestone (5.5–5.9), up to nine. Then Capacitor (Milestone 6.0).
+**Current:** Milestone 5.5 complete: Spanish (`he-es`) is the fifth language that reaches stage 12 of 12 offline, with neutral Latin American speech to use and Argentina and Spain to understand. **Next:** four more languages, one per milestone (5.6–5.9), up to nine. Then Capacitor (Milestone 6.0).
 
 ## Milestones
 
@@ -23,7 +23,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.2** — Offline packs in three tiers with a verified ready badge, JSON backup and restore, resilient audio script, `he-en` expanded to stage 12
 - [x] **Milestone 5.3** — `he-ru` and `he-ar` expanded to stage 12, word goal on the Dashboard that follows the next stage
 - [x] **Milestone 5.4** — Lazy language packs, "download all languages", silent letters that fade, "מה נשמע בפועל", and the full `he-fr` pack to stage 12
-- [ ] **Milestones 5.5–5.9** — Five more languages, each to stage 12 offline
+- [x] **Milestone 5.5** — Full `he-es` pack to stage 12: words that run together, numbers, prices, times and dates from day one, regional labels and region listening pairs
+- [ ] **Milestones 5.6–5.9** — Four more languages, each to stage 12 offline
 - [ ] **Milestone 6.0** — Capacitor wrap & native plugins
 
 ## Milestone 0 notes
@@ -149,7 +150,22 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - **Fixed on the way:** titles of letter groups showed raw braces (`{th}`), in English too, and stage summaries did not support them.
 - `he-en`, `he-ar` and `he-ru`: no id, text, clip or stored record changed. Only a helper that two of them had twice moved to `languages/shared/`.
 
+## Milestone 5.5 notes
+
+- **`he-es`:** 222 units (103 / 68 / 51 by tier), 28 letters and stress rules in 4 groups, 16 sound pairs (12 word pairs, 4 region pairs), 34 patterns (25 frames and 9 exchanges), 13 foundation cards, 10 stories (171–192 words), 8 probe texts, 30 probe words.
+- **Stage 12 of 12 is reachable offline in `he-es`** without AI, a stage jump or a lower threshold (`levels.test.ts`). The last reading levels take up to 225 wpm.
+- **Audio:** 714 clips, 13.9 MB, none failed; 676 neutral Latin American, 21 Argentine, 17 from Spain. All five languages together: 62.3 MB.
+- **Eight different voices.** Length and pitch differ in all of them, and no two recordings are copies.
+- **Measured in the sound:** stress moves to the end in `habló`, `compró` and `papá` in all four Latin American voices; `rr` holds longer than `r` in all 12 comparisons; `sesenta` has its `s` where `setenta` has the silence of a `t`; `pollo` has a `sh` in both Argentine voices and none in the Mexican ones; the Argentine `s` of `estos perros` is breathed; `cinco cervezas` from Spain has the weaker `th`.
+- **Speech recognition** understood the stories to 99.8%. `ir`, `hay`, `oso`, `oveja` and `hablar` alone were misheard, probably because the voice starts the vowel hard; nothing is cut off. Listen to those first.
+- **Chosen differently from the plan:** `baca`/`vaca` sound the same, so they are explained in a card and not asked as a pair. The Argentine voices say `estos` alone carefully, so the pair is `estos perros`. Regional speech is about 5% of the clips, not 20%: it is concentrated in four sound pairs, two stories, two patterns and the cards.
+- **Fixed on the way:** foundation cards in `he-fr` never showed the Hebrew sound of their examples.
+- `he-en`, `he-ar`, `he-ru` and `he-fr`: no id, text, clip or stored record changed.
+- **Checked in Chromium** at 390 light and 320 dark, with the web server switched off.
+
 ## Open items
+
+- **`he-es` needs a Spanish speaker's review.** Nobody has checked the wording, the generated Hebrew sounds or the clips by ear. Listen first to the region pairs and the two regional stories.
 
 - **`he-fr` needs a French speaker's review.** Nobody has checked the wording, the Hebrew sounds or the clips by ear. Listen first to the sound pairs, then to the contracted forms (`chuis`, `chais pas`, `J'voudrais`).
 
@@ -161,7 +177,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **Probe passages:** ten in `he-en`, eight in `he-ru`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr` and `he-es`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.

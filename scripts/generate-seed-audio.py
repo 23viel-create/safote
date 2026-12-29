@@ -6,7 +6,7 @@
     npm run generate:audio -- --only letters  # the same for one group
     npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders (he-en only)
-    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru or he-fr
+    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr or he-es
     npm run generate:audio -- --concurrency 2 # requests at a time; the default depends on the pair
 
 Every recording is saved in .cache/seed-audio as soon as it arrives, so a run that stops or fails
@@ -74,12 +74,26 @@ HE_FR_VOICES = {
     "fr-f1-low": "fr-FR-DeniseNeural@-25Hz,-15%",
     "fr-m1-high": "fr-FR-HenriNeural@+20Hz,-5%",
 }
+# Eight people from four countries. Their recordings of one text differ in length and pitch and
+# share no waveform, so nobody has to be varied. Learners copy Colombia and Mexico; the voices of
+# Argentina and Spain are for listening.
+HE_ES_VOICES = {
+    "es-co-m": "es-CO-GonzaloNeural",
+    "es-co-f": "es-CO-SalomeNeural",
+    "es-mx-m": "es-MX-JorgeNeural",
+    "es-mx-f": "es-MX-DaliaNeural",
+    "es-ar-m": "es-AR-TomasNeural",
+    "es-ar-f": "es-AR-ElenaNeural",
+    "es-es-m": "es-ES-AlvaroNeural",
+    "es-es-f": "es-ES-ElviraNeural",
+}
 # Pairs with a manifest beside the audio, and what their synthetic clips are: a stand-in until
 # someone records them, or good enough to learn from.
 MANIFEST_PAIRS = {
     "he-ar": {"voices": HE_AR_VOICES, "source": "synthetic_placeholder"},
     "he-ru": {"voices": HE_RU_VOICES, "source": "synthetic_voice"},
     "he-fr": {"voices": HE_FR_VOICES, "source": "synthetic_voice"},
+    "he-es": {"voices": HE_ES_VOICES, "source": "synthetic_voice"},
 }
 VOICES = {
     "us-m1": "en-US-GuyNeural",
@@ -112,7 +126,7 @@ PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
 # Requests at a time. The Russian voices answer slowly and refuse more than a few.
-CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4}
+CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4}
 ATTEMPT_TIMEOUT_S = 20
 # An answer that comes at all starts within a few seconds, so a silent request is dropped early.
 FIRST_CHUNK_TIMEOUT_S = 7

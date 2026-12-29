@@ -9,6 +9,7 @@ import { LevelWave } from '../shared/LevelWave'
 import { MicProblem } from '../shared/MicProblem'
 import { useClipPlayer } from '../shared/useClipPlayer'
 import { useRecorder } from '../shared/useRecorder'
+import { DialectNote } from '../shared/DialectNote'
 
 /** Enough for one sentence at a relaxed pace; a forgotten recording ends by itself. */
 const MAX_RECORDING_MS = 9000
@@ -165,6 +166,7 @@ function Repeat({ item, mode, onDone }: Parameters<typeof ImitationTask>[0]) {
           </button>
         )}
       </div>
+      <DialectNote audioUrl={audioUrl} />
       {isShown && <HeardToggle items={[heard]} />}
       <LevelWave recorder={recorder} />
       <MicProblem problem={recorder.problem} />

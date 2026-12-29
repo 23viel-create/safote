@@ -18,6 +18,7 @@ const loaders: Readonly<Record<string, () => Promise<{ language: LoadedLanguage 
   'he-ar': () => import('./he-ar'),
   'he-ru': () => import('./he-ru'),
   'he-fr': () => import('./he-fr'),
+  'he-es': () => import('./he-es'),
 }
 
 const loaded = new Map<string, Promise<LoadedLanguage>>()

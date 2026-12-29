@@ -10,6 +10,13 @@ export interface HvptTrial {
   words: readonly [string, string]
   answer: 0 | 1
   speakerId: string
+  /** When the question is where the speaker is from: one voice and one label for each side. */
+  regions?: readonly [TrialRegion, TrialRegion]
+}
+
+interface TrialRegion {
+  labelL1: string
+  speakerId: string
 }
 
 export type DrillStep = (
@@ -67,10 +74,19 @@ export function buildHvptTrials(
   const trials: HvptTrial[] = []
   for (const pair of pairs) {
     const previous = trials.at(-1)?.speakerId
+    const answer = random() < 0.5 ? 0 : 1
+    const trial = { contrastId: pair.id, words: pair.words, answer } as const
+    if (pair.regions) {
+      const [first, second] = pair.regions.map(({ labelL1, speakerIds }) => ({
+        labelL1,
+        speakerId: pick(speakerIds, random),
+      })) as [TrialRegion, TrialRegion]
+      const regions = [first, second] as const
+      trials.push({ ...trial, speakerId: regions[answer].speakerId, regions })
+      continue
+    }
     trials.push({
-      contrastId: pair.id,
-      words: pair.words,
-      answer: random() < 0.5 ? 0 : 1,
+      ...trial,
       speakerId: pick(hvpt.speakerIds.filter((id) => id !== previous), random),
     })
   }
