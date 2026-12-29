@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { SLOT, countFrameSlots, evaluateChunkSlot, fillFrame } from '../../../engine/patterns'
 import { splitSentences } from '../../../engine/prosody'
 import { scoreComprehension } from '../../../engine/reading'
 import { selectTrapReminders } from '../../../engine/traps'
@@ -185,4 +186,94 @@ it('generates audio for the current phrases', () => {
   expect(audioJobs.passages.map((job) => job.phrases)).toEqual(
     seed.passages.map((passage) => passage.phrases.map((phrase) => phrase.text)),
   )
+})
+
+describe('seed patterns', () => {
+  it('has six patterns with unique ids', () => {
+    expect(seed.patterns).toHaveLength(6)
+    const ids = seed.patterns.flatMap(({ id, drills, imitations }) => [
+      id,
+      ...drills.map((drill) => drill.id),
+      ...imitations.map((item) => item.id),
+    ])
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it.each(seed.patterns.map((pattern) => [pattern.id, pattern] as const))(
+    '%s is complete',
+    (_, { frame, contrastTipL1, intro, drills, imitations }) => {
+      expect(frame).toMatch(/\[[^\]]+\]/)
+      expect(contrastTipL1).toMatch(/\{[^}]+\}/)
+      expect(contrastTipL1.replace(/\{[^}]*\}/g, '')).not.toMatch(/[a-z{}]/i)
+      expect(intro.chunks.length).toBeGreaterThanOrEqual(2)
+      expect(new Set(intro.chunks).size).toBe(intro.chunks.length)
+      expect(intro.slotIndices.length).toBeGreaterThan(0)
+      for (const index of intro.slotIndices) expect(intro.chunks[index]).toBeDefined()
+      expect(intro.meaningL1).toMatch(/[א-ת]/)
+      expect(assetExists(intro.audioUrl), intro.audioUrl).toBe(true)
+
+      expect(drills.length).toBeGreaterThanOrEqual(4)
+      expect(drills.length).toBeLessThanOrEqual(5)
+      for (const { cueL1, frame: sentence, tiles, acceptedVariants } of drills) {
+        const slots = countFrameSlots(sentence)
+        expect(cueL1).toMatch(/[א-ת]/)
+        expect(slots).toBeGreaterThanOrEqual(1)
+        expect(acceptedVariants.every((variant) => variant.length === slots)).toBe(true)
+        const [model] = acceptedVariants
+        expect(model!.every((chunk) => tiles.includes(chunk)), sentence).toBe(true)
+        expect(new Set(tiles).size).toBe(tiles.length)
+        // Something has to be left over, or there is nothing to decide.
+        expect(tiles.length).toBeGreaterThan(slots)
+        // The tiles must not give the answer away by their order.
+        expect(tiles.slice(0, slots)).not.toEqual(model)
+        expect(evaluateChunkSlot(model!, acceptedVariants).isCorrect).toBe(true)
+        expect(fillFrame(sentence, model!)).not.toContain(SLOT)
+      }
+
+      expect(imitations).toHaveLength(2)
+      for (const { sentence, questionL1, options, answer, audioUrl } of imitations) {
+        expect(pack.tokenize(sentence).length).toBeGreaterThanOrEqual(6)
+        expect(questionL1).toMatch(/[א-ת].*\?$/)
+        expect(options[0]).not.toBe(options[1])
+        expect([0, 1]).toContain(answer)
+        expect(audioUrl).toContain('/audio/he-en/patterns/')
+        expect(assetExists(audioUrl), audioUrl).toBe(true)
+      }
+    },
+  )
+
+  it('puts the right meaning in both positions', () => {
+    const answers = seed.patterns.flatMap(({ imitations }) => imitations.map((i) => i.answer))
+    expect(answers.filter((answer) => answer === 0)).toHaveLength(6)
+  })
+})
+
+describe('level scale', () => {
+  it('runs from 0 to 5 and never gets easier', () => {
+    expect(pack.levelScale.map(({ level }) => level)).toEqual([0, 1, 2, 3, 4, 5])
+    for (const [i, to] of pack.levelScale.entries()) {
+      const from = pack.levelScale[i - 1]
+      if (!from) continue
+      expect(to.automatedUnitsTarget).toBeGreaterThanOrEqual(from.automatedUnitsTarget)
+      expect(to.masteredPatternsTarget).toBeGreaterThanOrEqual(from.masteredPatternsTarget)
+      expect(to.minReadingSpeed!).toBeGreaterThan(from.minReadingSpeed ?? 0)
+      expect(to.maxMeanRtMs!).toBeLessThan(from.maxMeanRtMs ?? Infinity)
+      expect(to.maxCvrt ?? Infinity).toBeLessThanOrEqual(from.maxCvrt ?? Infinity)
+      expect(to.minMlr ?? 0).toBeGreaterThanOrEqual(from.minMlr ?? 0)
+    }
+  })
+
+  it('can be climbed to level 4 with the content of the pack', () => {
+    const reachable = pack.levelScale[4]!
+    expect(reachable.automatedUnitsTarget).toBeLessThanOrEqual(units.length)
+    expect(reachable.masteredPatternsTarget).toBeLessThanOrEqual(seed.patterns.length)
+  })
+
+  it('gives reasons of three to six words', () => {
+    const { patternBridge, ...fixed } = pack.coachCopy.reasons
+    for (const reason of [...Object.values(fixed), patternBridge(3), patternBridge(null)]) {
+      expect(reason.split(' ').length, reason).toBeGreaterThanOrEqual(3)
+      expect(reason.split(' ').length, reason).toBeLessThanOrEqual(6)
+    }
+  })
 })

@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** UX/UI Craft & Tactile Feel Pass complete. **Next:** test the web MVP on real phones, then Milestone 5.
+**Current:** Milestone 4.8 complete. **Next:** test the web MVP on real phones, then a second pack (`he-ar`) and Milestone 5.
 
 ## Milestones
 
@@ -12,6 +12,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 3** — Micro-Shadowing + Mini-4/3/2 (mic recording + local >0.25s pause VAD + optional delayed AI feedback capped at 2 errors)
 - [x] **Milestone 4** — Onboarding diagnostic, Weekly Unseen Transfer Probe, North Star dashboard, adaptive HVPT, Generate → Verify → Repair pipeline
 - [x] **UX/UI Craft & Tactile Feel Pass** — light and dark themes, synthesized feedback, letter tiles, swipe, A/B replay, live level, fluency timeline, dashboard cards
+- [x] **Milestone 4.8** — Conductor with explained daily focus, 0-5 level scale and pace per language, Sentence Pattern Builder, Advanced Mode, isolated language workspaces, interruption guard in probe reading
 - [ ] **Real-phone test of the web MVP**
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
 - [ ] **Milestone 5** — Capacitor wrap & native plugins
@@ -48,17 +49,25 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Checked in headless Chromium only. Still to be judged on real phones: loudness and character of the sounds, vibration, the keyboard staying open between spelling words on iOS, and the live level on iOS.
 - Semantic response times are now taken on press instead of release, so they are slightly shorter than any recorded before this pass.
 
+## Milestone 4.8 notes
+
+- Database schema is at version 2 (`patterns` table). Existing data is kept.
+- `DailySessionLog.levelBefore` is optional; sessions saved earlier lack it and are ignored by the pace estimate.
+- The mute preference is stored as `isSoundOn`, the inverse of the `sfxMuted` named in the spec.
+- The 18 pattern clips are real `edge-tts` speech. Existing clips were left as they were.
+- Isolation was checked in a browser with a temporary mock second pack, which is not in the repository.
+
 ## Open items
 
-
+- **Level 5 cannot be reached yet:** it asks for 60 automatic words and 12 patterns, and the seed has 29 and 6. It needs more content.
+- The level gates are reasoned estimates. Review them once there is data from real learners.
+- On very small screens (320 x 640) the Start button on Home needs a short scroll.
 - **More probe passages needed.** With three passages, the fourth weekly probe reuses a text first seen 21 days earlier. It counts as unseen by our rule, but fresh texts would be better evidence.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
-- Interruptions during probe reading (such as a phone call) are not detected and lower the measured speed.
-
-- **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`.
+- **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, and the new pattern sentences.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.
 - **Needs a real key:** the Gemini request follows the published docs but was tested only against a simulated server.
-- **Content review:** Hebrew glosses and tips, and English passages, should be proofread by a bilingual editor.
+- **Content review:** Hebrew glosses, tips and coach wording, and English passages and patterns, should be proofread by a bilingual editor.
 - `milestoneTargets.automatedUnits` (25) matches the seed lexicon. Raising it lowers progress already shown, so grow it only together with the lexicon.
 - Hyphenated words (`well-known`) count as one lemma, so vocabulary lists must include them whole.
 - **Tooling:** `npm audit` reports 4 moderate advisories in `vite-plugin-pwa`'s build-time dependencies. Accepted: they do not ship to users.

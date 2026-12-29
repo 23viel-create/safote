@@ -6,6 +6,7 @@ import { seedCatalog } from './seedCatalog'
 import { seedHvpt } from './seedHvpt'
 import { createSeedUnits } from './seedLexicon'
 import { buildSeedPassages } from './seedPassages'
+import { seedPatterns } from './seedPatterns'
 import {
   buildSeedProbePassages,
   seedDiagnosticUnitIds,
@@ -15,6 +16,7 @@ import {
 export const heEnSeed: SeedPack = {
   createUnits: createSeedUnits,
   catalog: seedCatalog,
+  patterns: seedPatterns,
   passages: buildSeedPassages(heEnPack),
   hvpt: seedHvpt,
   probePassages: buildSeedProbePassages(heEnPack),

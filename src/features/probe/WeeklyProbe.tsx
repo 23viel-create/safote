@@ -45,8 +45,6 @@ export function WeeklyProbe({ onClose }: { onClose: () => void }) {
       <main className="flex flex-1 flex-col pb-5">
         {saved ? (
           <ProbeResult
-            title="הבדיקה נשמרה"
-            detail="המגמה לאורך זמן מופיעה במסך ההתקדמות. מדידה אחת יכולה לנוע לכאן או לכאן."
             probe={saved}
             metricIds={[
               'unseenReadingSpeed',

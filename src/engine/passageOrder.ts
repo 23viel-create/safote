@@ -1,4 +1,4 @@
-import type { DailySessionLog, ReadingPassage } from '../../engine/types'
+import type { DailySessionLog, ReadingPassage } from './types'
 
 /** How a session log records which passage was read. */
 export const passageBlock = (passageId: string) => `passage:${passageId}`

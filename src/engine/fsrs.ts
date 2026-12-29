@@ -45,8 +45,28 @@ function elapsedDays(lastReviewIso: string, now: Date): number {
   return Math.max(0, (now.getTime() - Date.parse(lastReviewIso)) / MS_PER_DAY)
 }
 
-const appendToWindow = <T>(window: readonly T[], value: T): T[] =>
+export const appendToWindow = <T>(window: readonly T[], value: T): T[] =>
   [...window, value].slice(-ROLLING_WINDOW)
+
+/** One explicit review step, for anything that is scheduled with FSRS. */
+export function reviewFsrsState(previous: FsrsState, rating: ReviewRating, now: Date): FsrsState {
+  const { difficulty, stability, lastReviewIso } = previous
+  const isFirstReview = lastReviewIso === null
+  const memory = scheduler.next_state(
+    isFirstReview ? null : { difficulty, stability },
+    isFirstReview ? 0 : elapsedDays(lastReviewIso, now),
+    GRADES[rating],
+  )
+  return {
+    difficulty: memory.difficulty,
+    stability: memory.stability,
+    activeStability: memory.stability,
+    lastReviewIso: now.toISOString(),
+    reps: previous.reps + 1,
+    // Failing an item on first sight is not forgetting it.
+    lapses: previous.lapses + (rating === 'again' && !isFirstReview ? 1 : 0),
+  }
+}
 
 /**
  * Records that the learner passed Errorless Intro. This is exposure, not a test, so no
@@ -76,15 +96,7 @@ export function applyActiveReview(
   if (unit.introducedAtIso === null) {
     throw new Error(`Unit "${unit.id}" must pass Errorless Intro before active review`)
   }
-  const { fsrs: previous } = unit
-  const isFirstReview = previous.lastReviewIso === null
   const isLapse = rating === 'again'
-
-  const memory = scheduler.next_state(
-    isFirstReview ? null : { difficulty: previous.difficulty, stability: previous.stability },
-    previous.lastReviewIso === null ? 0 : elapsedDays(previous.lastReviewIso, now),
-    GRADES[rating],
-  )
 
   // Error RTs measure confusion, not access speed, so only correct responses count.
   const isUsableRt = isCorrect && rtMs !== undefined && filterValidRtSamples([rtMs]).length === 1
@@ -94,15 +106,7 @@ export function applyActiveReview(
 
   const reviewed: LexicalUnit = {
     ...unit,
-    fsrs: {
-      difficulty: memory.difficulty,
-      stability: memory.stability,
-      activeStability: memory.stability,
-      lastReviewIso: now.toISOString(),
-      reps: previous.reps + 1,
-      // Failing an item on first sight is not forgetting it.
-      lapses: previous.lapses + (isLapse && !isFirstReview ? 1 : 0),
-    },
+    fsrs: reviewFsrsState(unit.fsrs, rating, now),
     recentRtMs,
     recentOutcomes,
     meanRtMs,
@@ -156,14 +160,17 @@ export function applyImplicitReadingCredit(
   return { ...unit, fsrs: { ...unit.fsrs, stability: credited } }
 }
 
-/** Probability of recall (0–1); 0 for a unit that was never reviewed. */
-export function getRetrievability(unit: LexicalUnit, now: Date): number {
+/** A lexical unit or a sentence pattern. */
+type Scheduled = Pick<LexicalUnit, 'fsrs'>
+
+/** Probability of recall (0–1); 0 for an item that was never reviewed. */
+export function getRetrievability(unit: Scheduled, now: Date): number {
   const { lastReviewIso, stability } = unit.fsrs
   if (lastReviewIso === null) return 0
   return scheduler.forgetting_curve(elapsedDays(lastReviewIso, now), stability)
 }
 
-/** Never-reviewed units count as due. */
-export function isUnitDue(unit: LexicalUnit, now: Date, targetRetention = 0.9): boolean {
+/** Never-reviewed items count as due. */
+export function isUnitDue(unit: Scheduled, now: Date, targetRetention = 0.9): boolean {
   return getRetrievability(unit, now) <= targetRetention
 }

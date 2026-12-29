@@ -20,6 +20,8 @@ function getPair(pairId: string): PairEntry {
   return entry
 }
 
+export const hasLanguagePack = (pairId: string): boolean => pairs.has(pairId)
+
 export const getLanguagePack = (pairId: string): LanguagePack => getPair(pairId).pack
 
 export const getSeedPack = (pairId: string): SeedPack => getPair(pairId).seed

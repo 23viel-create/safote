@@ -43,6 +43,8 @@ PASSAGE_VOICES = {
     "wrong-bus": VOICES["us-m1"],
     "one-word": VOICES["us-m1"],
 }
+# Taken in turn, so that a learner hears patterns from more than one speaker.
+PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
 CONCURRENCY = 6
@@ -100,6 +102,10 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings]:
 
     clips = [(j["path"], j["text"], WORD_VOICE) for j in jobs["words"]]
     clips += [(j["path"], j["text"], VOICES[j["speakerId"]]) for j in jobs["hvpt"]]
+    clips += [
+        (j["path"], j["text"], PATTERN_VOICES[i % len(PATTERN_VOICES)])
+        for i, j in enumerate(jobs["patterns"])
+    ]
     spoken_clips = await asyncio.gather(*(speak(t, v) for _, t, v in clips))
     files = {path: audio for (path, _, _), (audio, _) in zip(clips, spoken_clips)}
 
@@ -146,6 +152,10 @@ def generate_placeholders(jobs: dict) -> tuple[Files, Timings]:
         base = 260 + 40 * speakers.index(job["speakerId"])
         second = base * (1.5 if job["wordIndex"] else 0.75)
         files[job["path"]] = render_wav(700, [(100, 200, base), (320, 250, second)])
+
+    for job in jobs["patterns"]:
+        words = len(job["text"].split())
+        files[job["path"]] = render_wav(300 * words + 300, [(300 * i + 100, 150, 330) for i in range(words)])
 
     timings: Timings = {}
     for passage in jobs["passages"]:

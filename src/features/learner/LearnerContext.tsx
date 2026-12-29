@@ -17,6 +17,7 @@ import type {
   LanguagePack,
   LexicalUnit,
   ReadingPassage,
+  SentencePatternProgress,
   SessionMode,
   WeeklyTransferProbe,
 } from '../../engine/types'
@@ -26,6 +27,8 @@ import { seedLearner } from './seedLearner'
 
 interface LearnerData {
   units: readonly LexicalUnit[]
+  /** Sentence patterns, in teaching order. */
+  patterns: readonly SentencePatternProgress[]
   passages: readonly ReadingPassage[]
   probes: readonly WeeklyTransferProbe[]
   sessionLogs: readonly DailySessionLog[]
@@ -54,6 +57,11 @@ export interface Learner extends LearnerData {
   hasSaveError: boolean
   /** Applies a pure update to the latest version of a unit and persists the result. */
   updateUnit(id: string, update: (unit: LexicalUnit) => LexicalUnit): void
+  /** The same for a sentence pattern. */
+  updatePattern(
+    id: string,
+    update: (pattern: SentencePatternProgress) => SentencePatternProgress,
+  ): void
   recordHvpt(contrastId: string, isCorrect: boolean): void
   setPacerSpeed(speed: number): void
   saveProbe(probe: WeeklyTransferProbe): void
@@ -62,7 +70,13 @@ export interface Learner extends LearnerData {
   completeOnboarding(): void
   /** Saves the key on this device only; `null` deletes it. */
   setAiKey(key: string | null): void
-  logSession(mode: SessionMode, completedBlocks: string[], startedAt: Date): void
+  /** @param levelBefore Position on the level scale when the session began. */
+  logSession(
+    mode: SessionMode,
+    completedBlocks: string[],
+    startedAt: Date,
+    levelBefore: number,
+  ): void
 }
 
 const LearnerContext = createContext<Learner | null>(null)
@@ -82,6 +96,7 @@ async function loadLearner(
   const { settings } = storageService
   const [
     units,
+    storedPatterns,
     passages,
     probes,
     sessionLogs,
@@ -93,6 +108,7 @@ async function loadLearner(
     aiKey,
   ] = await Promise.all([
     storageService.lexicalUnits.list(pairId),
+    storageService.patterns.list(pairId),
     storageService.passages.list(pairId),
     storageService.probes.list(pairId),
     storageService.sessionLogs.list(pairId),
@@ -105,6 +121,8 @@ async function loadLearner(
   ])
   return {
     units,
+    // Storage sorts by id. A pattern that is no longer in the seed has no content to show.
+    patterns: seed.patterns.flatMap(({ id }) => storedPatterns.find((p) => p.id === id) ?? []),
     passages,
     probes,
     sessionLogs,
@@ -134,6 +152,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
   const [hasSaveError, setHasSaveError] = useState(false)
   // Latest units, so that quick successive updates never build on a stale render.
   const unitsRef = useRef(new Map<string, LexicalUnit>())
+  const patternsRef = useRef<readonly SentencePatternProgress[]>([])
   const hvptRef = useRef<HvptAccuracy>({})
 
   useEffect(() => {
@@ -142,6 +161,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
       (loaded) => {
         if (!active) return
         unitsRef.current = new Map(loaded.units.map((unit) => [unit.id, unit]))
+        patternsRef.current = loaded.patterns
         hvptRef.current = loaded.hvptAccuracy
         setData(loaded)
       },
@@ -171,6 +191,20 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
       unitsRef.current.set(id, next)
       setData((previous) => previous && { ...previous, units: [...unitsRef.current.values()] })
       persist(storageService.lexicalUnits.put(next))
+    },
+    [persist],
+  )
+
+  const updatePattern = useCallback<Learner['updatePattern']>(
+    (id, update) => {
+      const current = patternsRef.current.find((pattern) => pattern.id === id)
+      if (!current) throw new Error(`Unknown pattern "${id}"`)
+      const next = update(current)
+      if (next === current) return
+      const patterns = patternsRef.current.map((pattern) => (pattern === current ? next : pattern))
+      patternsRef.current = patterns
+      setData((previous) => previous && { ...previous, patterns })
+      persist(storageService.patterns.put(next))
     },
     [persist],
   )
@@ -236,7 +270,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
   )
 
   const logSession = useCallback<Learner['logSession']>(
-    (mode, completedBlocks, startedAt) => {
+    (mode, completedBlocks, startedAt, levelBefore) => {
       const dateIso = startedAt.toISOString()
       const log: DailySessionLog = {
         id: dateIso,
@@ -245,6 +279,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
         mode,
         completedBlocks,
         durationSec: Math.round((Date.now() - startedAt.getTime()) / 1000),
+        levelBefore,
       }
       setData((previous) => previous && { ...previous, sessionLogs: [...previous.sessionLogs, log] })
       persist(storageService.sessionLogs.put(log))
@@ -259,6 +294,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
         seed,
         hasSaveError,
         updateUnit,
+        updatePattern,
         recordHvpt,
         setPacerSpeed,
         saveProbe,
@@ -273,6 +309,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
       seed,
       hasSaveError,
       updateUnit,
+      updatePattern,
       recordHvpt,
       setPacerSpeed,
       saveProbe,

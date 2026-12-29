@@ -5,23 +5,39 @@ import { loadPreferences, savePreferences } from './preferences'
 import { THEME_COLORS, THEME_MIRROR_KEY, resolveTheme } from './theme'
 import { createWebStorage } from './webDb'
 
+const DEFAULTS = {
+  theme: 'system',
+  isSoundOn: true,
+  advancedMetricsMode: false,
+  activePairId: null,
+}
+
 it('defaults to the system theme with sound on', async () => {
   const { settings } = createWebStorage('preferences-defaults')
-  expect(await loadPreferences(settings)).toEqual({ theme: 'system', isSoundOn: true })
+  expect(await loadPreferences(settings)).toEqual(DEFAULTS)
 })
 
 it('keeps each preference across a reload, independently', async () => {
   await savePreferences(createWebStorage('preferences').settings, { theme: 'dark' })
   await savePreferences(createWebStorage('preferences').settings, { isSoundOn: false })
+  await savePreferences(createWebStorage('preferences').settings, { advancedMetricsMode: true })
+  await savePreferences(createWebStorage('preferences').settings, { activePairId: 'he-en' })
   const { settings } = createWebStorage('preferences')
-  expect(await loadPreferences(settings)).toEqual({ theme: 'dark', isSoundOn: false })
+  expect(await loadPreferences(settings)).toEqual({
+    theme: 'dark',
+    isSoundOn: false,
+    advancedMetricsMode: true,
+    activePairId: 'he-en',
+  })
 })
 
 it('ignores stored values it does not know', async () => {
   const { settings } = createWebStorage('preferences-invalid')
   await settings.set('theme', 'sepia')
   await settings.set('isSoundOn', 'no')
-  expect(await loadPreferences(settings)).toEqual({ theme: 'system', isSoundOn: true })
+  await settings.set('advancedMetricsMode', 'yes')
+  await settings.set('activePairId', 7)
+  expect(await loadPreferences(settings)).toEqual(DEFAULTS)
 })
 
 it('follows the system only when asked to', () => {

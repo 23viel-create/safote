@@ -16,7 +16,7 @@ features (React UI) ──► engine (pure domain logic)
 
 ## 2. Multi-language extensibility
 
-A pair is described entirely by a `LanguagePack` (`src/engine/types.ts`): codes, directions, speed unit, trap taxonomy, thresholds, `tokenize`, `lemmatize` and `isIgnorableToken`. The engine receives the pack as an argument and never branches on a language code.
+A pair is described entirely by a `LanguagePack` (`src/engine/types.ts`): codes, directions, speed unit, script policy, trap taxonomy, thresholds, the 0-5 `levelScale`, `coachCopy` (every sentence the coach can say, in L1), `tokenize`, `lemmatize` and `isIgnorableToken`. The engine receives the pack as an argument and never branches on a language code.
 
 Every domain table in IndexedDB is keyed by a compound primary key that starts with `pairId`:
 
@@ -24,17 +24,20 @@ Every domain table in IndexedDB is keyed by a compound primary key that starts w
 | --- | --- | --- |
 | `lexicalUnits` | `[pairId+id]` | `pairId` |
 | `passages` | `[pairId+id]` | `pairId` |
+| `patterns` (schema version 2) | `[pairId+id]` | `pairId` |
 | `probes` | `[pairId+weekNumber]` | `pairId` |
 | `sessionLogs` | `[pairId+id]` | `pairId` |
 | `settings` | `key` | — |
 
 `storageService.hvptAccuracy` is one small record per pair, kept in `settings` under `<pairId>:hvptAccuracy`.
 
-The same `id` can therefore exist in two pairs without collision, and all reads require a `pairId`. `settings` is app-global (for example, the active pair); a per-pair setting should prefix its key, e.g. `he-en:readingRate`.
+The same `id` can therefore exist in two pairs without collision, and all reads require a `pairId`. `settings` holds device-level preferences under plain keys (`theme`, `isSoundOn`, `advancedMetricsMode`, `activePairId`); anything about one language has a prefixed key, e.g. `he-en:pacerSpeed`.
+
+**Workspaces.** `activePairId` selects the whole personal workspace. `WorkspaceProvider` mounts `LearnerProvider` with `key={pairId}`, so switching discards all React state of the previous language and loads the other one from its own rows. `computeLevelSnapshot` and `buildDailyPlan` also drop records of any other `pairId`. An unknown stored pair falls back to the default.
 
 `weekNumber` is the probe's position in the learner's series: 0 is the baseline and each saved probe adds one. It is not a calendar week, so probes never overwrite each other; `dateIso` holds the actual time.
 
-**Adding a pair:** create `src/languages/<pairId>/pack.ts`, then register it in `src/languages/index.ts`. No DB migration or engine change is needed.
+**Adding a pair:** create `src/languages/<pairId>/` with a pack, level scale and seed (including patterns). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then register it in `src/languages/index.ts`. No DB migration or engine change is needed.
 
 ## 3. Capacitor migration path
 
@@ -67,7 +70,7 @@ In Milestone 5:
 
 ### Seed pack and audio
 
-`src/languages/<pairId>/seed/` implements `SeedPack` (`src/languages/types.ts`): starter units, learning catalog, HVPT pairs and passages. On start, `seedLearner` adds units that are missing from IndexedDB and never rewrites existing ones, so progress survives reloads and lexicon updates.
+`src/languages/<pairId>/seed/` implements `SeedPack` (`src/languages/types.ts`): starter units, learning catalog, HVPT pairs, passages and sentence patterns. On start, `seedLearner` adds units and pattern records that are missing from IndexedDB and never rewrites existing ones, so progress survives reloads and lexicon updates.
 
 `scripts/generate-seed-audio.py` reads its job list from the seed itself, generates the clips with `edge-tts`, and writes `audioManifest.json` with phrase timestamps taken from the voice's word boundaries. If the service is unreachable it writes WAV placeholders instead, but never over existing neural audio. A passage whose phrases no longer match the manifest fails loudly.
 
@@ -80,6 +83,10 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 - **`metrics.ts`** — RT/CVRT statistics, stage evaluation, reading speed, speech fluency. A global CVRT (weekly probe) needs 20 valid trials; one unit's CVRT needs 5.
 - **`fsrs.ts`** — the only importer of `ts-fsrs`. It uses fractional elapsed days rather than calendar days, so results do not depend on time zone or midnight.
 - **`verifier.ts`** — lexical coverage. Bands do not overlap: fluency `[0.98, 1]`, i+1 `[0.95, 0.98)`, too hard below (values from the pack). Text with nothing to count never passes.
+- **`levels.ts`** — `computeLevelSnapshot`: level, way to the next one, requirements and pace (see section 6).
+- **`patterns.ts`** — sentence pattern progress and the chunk-slot evaluator.
+- **`conductor.ts`** — `buildDailyPlan`: today's focus, the reason for it, and a plan for each duration.
+- **`passageOrder.ts`** — which practice passage comes next.
 - **`planner.ts`** — unit selection for `micro` sessions: due reviews, then slow trap-tagged declarative units, then a few units flagged `needsIntro`, then introduced units that were never tested.
 - **`milestones.ts`** — capability milestones that never move backwards. Targets come from `LanguagePack.milestoneTargets`.
 - **`reading.ts`** — active phrase lookup, silent-reading pacer (the recording's rhythm scaled to a target speed), comprehension scoring by concept.
@@ -107,6 +114,30 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 
 ## 6. Learning loop
 
+### Level scale (0-5)
+
+Each pack defines six levels. A level is reached when all its gates are met: automated words, mastered patterns, unseen reading speed with comprehension, semantic RT with CVRT, and speech run length. A `null` gate is not required. The percentage is the average way from the previous level's gates to the next one's; words and patterns still in practice earn up to half credit, so work shows before mastery does. Level 5 asks for more words and patterns than `he-en` ships today, on purpose.
+
+The pace line appears after three sessions. It uses the last 28 days up to the latest session, and the level stored with each session (`levelBefore`); without measurable progress there is no estimate.
+
+### The conductor
+
+`buildDailyPlan` picks one focus, in this order: five or more due reviews; a due probe (the baseline is only suggested, and becomes the focus after three sessions); otherwise the widest gap to the next level, with a penalty for what was just practiced. It returns a headline, a rationale and a plan for each of the three durations. Every planned item carries `reasonL1`, a few words shown above the exercise. The engine only chooses; all wording comes from `coachCopy`.
+
+### Sentence patterns
+
+A pattern is a reusable frame (`It depends on X`). Six ship with `he-en`, each with five chunk-slot drills and two imitation sentences.
+
+1. **Errorless intro:** model audio, the frame with its slot marked, one tip, one guided build. Only then can it be tested; `applyPatternReview` throws otherwise.
+2. **Chunk-slot:** an L1 cue and a frame with gaps, filled by tapping chunks or typing. The first answer is the review. A miss shows the right sentence in place.
+3. **Timed elicited imitation:** listen, answer one meaning question from memory, then say the sentence aloud and compare recordings. It is never scored and records no review, with or without a microphone.
+
+A pattern is mastered after ten recent answers with at least 90% correct and an FSRS stability of 7 days or more.
+
+### Advanced Mode
+
+Off by default. The interface then speaks only of levels, reading ease, retrieval smoothness and speaking flow. On, the same screens add RT, CVRT, speed, MLR, pauses, FSRS stability and the exact gates.
+
 ### Daily session: three energy-matched modes
 
 | Mode | Length | Content |
@@ -122,6 +153,7 @@ The `full` loop (15 min):
 | Warmup | 3 min |
 | Repeated Reading Studio (phrase-cued, with audio) | 7 min |
 | Micro-shadowing | 2 min |
+| Sentence patterns | 2-3 min |
 | Mini-4/3/2 speaking | 3 min |
 
 The shorter modes are legitimate sessions, not failed `full` ones, and the UI must never frame them as a loss. Passive reading may grant capped FIRe credit but can never promote a unit to `automated`.
@@ -132,13 +164,13 @@ The shorter modes are legitimate sessions, not failed `full` ones, and the UI mu
 
 ### Onboarding diagnostic (week 0)
 
-First-time users see it before Home and can skip it at any step; Home then keeps offering it. It has three steps: an unseen passage with questions, 20 semantic decisions, and 8 vowel-slot words. The first two form the baseline probe. The spelling checks place units: fast and correct becomes `declarative`, missed or slow becomes `target_i_plus_1` and goes through Errorless Intro. No review is recorded, and units with a review history are left alone.
+First-time users see it before Home and can skip it at any step; Home then keeps offering it. It has three steps: an unseen passage with questions, 20 semantic decisions, and 8 vowel-slot words. The first two form the baseline probe. The spelling checks place units: fast and correct becomes `declarative`, missed or slow becomes `target_i_plus_1` and goes through Errorless Intro. No review is recorded, and units with a review history are left alone. It ends with a starting profile (level, strongest area, first bottleneck) that leads into the first session.
 
 ### Weekly Unseen Transfer Probe
 
 Due 7 days after the last probe, and available at any time. It is saved only when all three steps are over.
 
-1. **Unseen passage**, silent, without pacer or audio. Speed counts only when comprehension reaches the pack's `comprehensionGateMin` and the passage is unseen: never shown, or last shown at least 21 days ago. Exposure is recorded when the text appears, even if the probe is abandoned.
+1. **Unseen passage**, silent, without pacer or audio. Speed counts only when comprehension reaches the pack's `comprehensionGateMin` and the passage is unseen: never shown, or last shown at least 21 days ago. Exposure is recorded when the text appears, even if the probe is abandoned. Leaving the app while reading stops the measurement (`visibilityService`); the learner starts over with another text if one is unseen, and is told when the speed will not count.
 2. **Semantic decisions:** 24 trials, extended up to 30 until 20 correct, valid RTs exist. Otherwise mean RT and CVRT are `null`. The baseline and weekly probes draw on the same 30 words, so their RTs are comparable.
 3. **Spoken summary** of up to 60 seconds. It needs 15 seconds of actual speech, pauses excluded; shorter takes can be continued and are analyzed as one turn. Without a microphone the spoken metrics are `null`.
 
@@ -154,7 +186,7 @@ Dialogues are static `DialogueNode` graphs. The learner sees a goal cue in L1 an
 
 Verified passages are stored under `<pairId>:customPassages` in `settings`. They have no audio, glosses or questions, so they are read silently with the pacer, and give neither a reading speed nor FIRe credit.
 
-## Look and feel
+## 7. Look and feel
 
 **Themes.** `src/index.css` defines the color tokens for Warm Paper (light) and Calm Charcoal (dark), selected by `data-theme` on `<html>`. The preference (`system`, `light` or `dark`) is stored in `settings`. IndexedDB cannot be read before the first paint, so `platform/theme.ts` keeps a copy in `localStorage` for a small inline script in `index.html`; a unit test keeps the colors and key of the two in step.
 

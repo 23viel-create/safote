@@ -14,6 +14,49 @@ export interface UnitLearningMetadata {
   audioUrl: string
 }
 
+/** Chunks with which to complete a sentence frame. */
+export interface ChunkSlotDrill {
+  id: string
+  /** The meaning to express, in L1. */
+  cueL1: string
+  /** The sentence with `___` for each slot. */
+  frame: string
+  /** Chunks to choose from: every part of the model answer, and typical transfer errors. */
+  tiles: readonly string[]
+  /** Accepted chunks, one per slot. The first variant is the model answer. */
+  acceptedVariants: readonly (readonly string[])[]
+}
+
+/** A sentence to understand and then say again from memory. */
+export interface ImitationSentence {
+  id: string
+  sentence: string
+  /** Checks, in L1, that the meaning was understood before the sentence is repeated. */
+  questionL1: string
+  options: readonly [string, string]
+  answer: 0 | 1
+  audioUrl: string
+}
+
+/** Static content of one sentence pattern; learner state is in `SentencePatternProgress`. */
+export interface SentencePatternItem {
+  id: string
+  /** The structure, with each open part in square brackets: `It depends on [X]`. */
+  frame: string
+  /** One line in L1 on how the L1 interferes, with L2 parts in braces. */
+  contrastTipL1: string
+  intro: {
+    /** The model sentence in the chunks it is built from, in order. */
+    chunks: readonly string[]
+    /** Which of the chunks fill the open part of the frame. */
+    slotIndices: readonly number[]
+    meaningL1: string
+    audioUrl: string
+  }
+  drills: readonly ChunkSlotDrill[]
+  imitations: readonly ImitationSentence[]
+}
+
 export interface HvptPair {
   id: string
   words: readonly [string, string]
@@ -41,6 +84,8 @@ export interface SeedPack {
   createUnits(now: Date): LexicalUnit[]
   /** Learning metadata by unit id. */
   catalog: Readonly<Record<string, UnitLearningMetadata>>
+  /** Sentence patterns in teaching order. */
+  patterns: readonly SentencePatternItem[]
   passages: readonly ReadingPassage[]
   hvpt: HvptPack
   /** Reserved for probes; practice must never show them. */

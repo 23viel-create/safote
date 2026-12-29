@@ -1,0 +1,67 @@
+import { useState } from 'react'
+import { ReasonPill } from '../../components/ReasonPill'
+import { PrimaryButton } from '../../components/buttons'
+import type { PlannedPattern } from '../../engine/conductor'
+import { useLearner } from '../learner/LearnerContext'
+import { useReportProgress } from '../session/SessionProgress'
+import { useScrollToTop } from '../shared/useScrollToTop'
+import { ChunkSlotTask } from './ChunkSlotTask'
+import { ImitationTask } from './ImitationTask'
+import { PatternIntro } from './PatternIntro'
+import { type PatternLoad, buildPatternSteps } from './buildPatternSteps'
+
+interface PatternBuilderProps {
+  /** Read once: progress made during the block must not reshuffle it. */
+  planned: readonly PlannedPattern[]
+  load: PatternLoad
+  onFinish: () => void
+  /** Nothing was there to practice, so nothing is recorded. */
+  onSkip: () => void
+}
+
+/** From words to sentences: fixed frames with open slots, then whole sentences said aloud. */
+export function PatternBuilder({ planned, load, onFinish, onSkip }: PatternBuilderProps) {
+  const { seed, patterns } = useLearner()
+  const [steps] = useState(() => buildPatternSteps(planned, seed.patterns, patterns, load))
+  const [index, setIndex] = useState(0)
+  const [isTyping, setIsTyping] = useState(false)
+  const step = steps[index]
+  const item = seed.patterns.find(({ id }) => id === step?.patternId)
+
+  useReportProgress(steps.length > 0 ? index / steps.length : 0)
+  useScrollToTop(index)
+
+  if (!step || !item) {
+    return (
+      <section className="flex flex-1 flex-col justify-center gap-6 text-center">
+        <p className="text-lg">כל התבניות טריות בזיכרון. הן ישובו כשיגיע הזמן לרענן אותן.</p>
+        <PrimaryButton onClick={onSkip}>להמשיך</PrimaryButton>
+      </section>
+    )
+  }
+
+  const next = () => (index + 1 < steps.length ? setIndex(index + 1) : onFinish())
+  const drill = item.drills[step.itemIndex]
+  const imitation = item.imitations[step.itemIndex]
+
+  return (
+    <div key={index} className="animate-enter flex flex-1 flex-col gap-3">
+      <ReasonPill>{step.reasonL1}</ReasonPill>
+      {step.kind === 'intro' && <PatternIntro item={item} onDone={next} />}
+      {step.kind === 'chunk_slot' && drill && (
+        <ChunkSlotTask
+          // Switching between tiles and typing starts the item afresh.
+          key={String(isTyping)}
+          patternId={item.id}
+          drill={drill}
+          isTyping={isTyping}
+          onToggleTyping={() => setIsTyping(!isTyping)}
+          onDone={next}
+        />
+      )}
+      {step.kind === 'elicited_imitation' && imitation && (
+        <ImitationTask item={imitation} onDone={next} />
+      )}
+    </div>
+  )
+}

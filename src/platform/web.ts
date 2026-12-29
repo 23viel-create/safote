@@ -1,4 +1,6 @@
-import type { AudioPlaybackService, NavigationService, SpeechToTextService } from './types'
+import type {
+  AppVisibilityService,
+  AudioPlaybackService, NavigationService, SpeechToTextService } from './types'
 import { createWebStorage } from './webDb'
 
 export const webStorage = createWebStorage()
@@ -197,9 +199,28 @@ export const webNavigation: NavigationService = {
     const entry: HistoryEntry = { depth: (currentEntry()?.depth ?? 0) + 1, state }
     window.history.pushState(entry, '')
   },
+  replace: (state) => {
+    const entry: HistoryEntry = { depth: currentEntry()?.depth ?? 0, state }
+    window.history.replaceState(entry, '')
+  },
   back: () => window.history.back(),
   subscribe(listener) {
     window.addEventListener('popstate', listener)
     return () => window.removeEventListener('popstate', listener)
+  },
+}
+
+export const webVisibility: AppVisibilityService = {
+  subscribeToHidden(listener) {
+    const check = () => {
+      if (document.visibilityState === 'hidden') listener()
+    }
+    document.addEventListener('visibilitychange', check)
+    // Older versions of Safari may leave a page without a visibility change.
+    window.addEventListener('pagehide', listener)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('pagehide', listener)
+    }
   },
 }

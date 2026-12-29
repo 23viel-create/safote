@@ -3,27 +3,43 @@ import { PrimaryButton } from '../../components/buttons'
 import { countsForReading } from '../../engine/probe'
 import type { NorthStarId } from '../../engine/probeSchedule'
 import type { WeeklyTransferProbe } from '../../engine/types'
+import { PlainTrends } from '../dashboard/PlainTrends'
 import { metricViews } from '../dashboard/metrics'
+import { useCoach } from '../learner/useCoach'
+import { LevelCard } from '../level/LevelCard'
+import { usePreferences } from '../settings/PreferencesContext'
 
-interface ProbeResultProps {
-  title: string
-  detail: string
+interface ProbeNumbersProps {
   probe: WeeklyTransferProbe
   metricIds: readonly NorthStarId[]
-  onClose: () => void
 }
 
-/** What was measured, without judging it. */
-export function ProbeResult({ title, detail, probe, metricIds, onClose }: ProbeResultProps) {
+/** The result of a weekly probe: place on the scale and what changed, in words. */
+export function ProbeResult({ onClose, ...numbers }: ProbeNumbersProps & { onClose: () => void }) {
+  const { snapshot } = useCoach()
+  const { advancedMetricsMode } = usePreferences()
+  return (
+    <section className="flex flex-1 flex-col gap-5">
+      <div>
+        <h2 className="text-xl font-bold">הבדיקה נשמרה</h2>
+        <p className="mt-1 text-muted">מדידה אחת יכולה לנוע לכאן או לכאן. מה שחשוב הוא הכיוון.</p>
+      </div>
+      <LevelCard snapshot={snapshot} />
+      <PlainTrends />
+      {advancedMetricsMode && <ProbeNumbers {...numbers} />}
+      <PrimaryButton className="mt-auto" onClick={onClose}>
+        להמשיך
+      </PrimaryButton>
+    </section>
+  )
+}
+
+/** What was measured, without judging it. For Advanced Mode. */
+export function ProbeNumbers({ probe, metricIds }: ProbeNumbersProps) {
   const { thresholds, readingSpeedUnit } = useActivePack()
   const views = metricViews(thresholds, readingSpeedUnit)
 
   return (
-    <section className="flex flex-1 flex-col gap-6">
-      <div>
-        <h2 className="text-xl font-bold">{title}</h2>
-        <p className="mt-1 text-muted">{detail}</p>
-      </div>
       <dl className="divide-y divide-line">
         {metricIds.map((id) => {
           const value = probe[id]
@@ -49,9 +65,5 @@ export function ProbeResult({ title, detail, probe, metricIds, onClose }: ProbeR
           )
         })}
       </dl>
-      <PrimaryButton className="mt-auto" onClick={onClose}>
-        להמשיך
-      </PrimaryButton>
-    </section>
   )
 }

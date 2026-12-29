@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { ReasonPill } from '../../components/ReasonPill'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { TargetText } from '../../components/TargetText'
 import { useLearner } from '../learner/LearnerContext'
@@ -10,7 +11,8 @@ import { ComprehensionCheck } from './ComprehensionCheck'
 import { PassMarker } from './PassMarker'
 import type { PassNumber } from './PassageText'
 import { SilentPass } from './SilentPass'
-import { orderPassages } from './pickNextPassage'
+import type { SessionPlan } from '../../engine/conductor'
+import { orderPassages } from '../../engine/passageOrder'
 
 type Stage = PassNumber | 'choice' | 'questions'
 
@@ -26,10 +28,12 @@ const STAGE_PROGRESS: Record<Stage, number> = { 1: 0, 2: 0.25, 3: 0.5, choice: 0
 interface ReadingStudioProps {
   /** Only the first pass is expected; everything after it is offered, not assumed. */
   isCalm: boolean
+  /** Why the conductor chose its passage. */
+  planned: SessionPlan['passage']
   onFinish: (passageId: string) => void
 }
 
-export function ReadingStudio({ isCalm, onFinish }: ReadingStudioProps) {
+export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps) {
   const pack = useActivePack()
   const { passages, sessionLogs } = useLearner()
   const [ordered] = useState(() =>
@@ -82,7 +86,12 @@ export function ReadingStudio({ isCalm, onFinish }: ReadingStudioProps) {
           )}
         </div>
         <p className="mt-1 text-sm text-muted">{PASS_HINTS[stage]}</p>
-        <TargetText as="p" className="mt-5 font-reading text-2xl leading-snug font-bold">
+        {planned?.passageId === passage.id && (
+          <div className="mt-3">
+            <ReasonPill>{planned.reasonL1}</ReasonPill>
+          </div>
+        )}
+        <TargetText as="p" className="mt-4 font-reading text-2xl leading-snug font-bold">
           {passage.title}
         </TargetText>
       </header>

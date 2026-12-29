@@ -2,8 +2,15 @@ import { useActivePack } from '../../components/ActivePackContext'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { type NorthStarId, computeNorthStars, getProbeStatus } from '../../engine/probeSchedule'
-import { CapabilityOdometer } from '../home/CapabilityOdometer'
 import { useLearner } from '../learner/LearnerContext'
+import { useCoach } from '../learner/useCoach'
+import { LevelCard } from '../level/LevelCard'
+import { RequirementList } from '../level/RequirementList'
+import { usePreferences } from '../settings/PreferencesContext'
+import { AdvancedModeSwitch } from '../settings/toggles'
+import { CapabilityOdometer } from './CapabilityOdometer'
+import { PlainTrends } from './PlainTrends'
+import { GateTable, MemoryTable } from './RawTables'
 import { TrendChart } from './TrendChart'
 import { metricViews } from './metrics'
 
@@ -24,23 +31,92 @@ interface DashboardScreenProps {
 }
 
 export function DashboardScreen({ onClose, onMeasure, onOpenCustomPassages }: DashboardScreenProps) {
-  const { thresholds, readingSpeedUnit, l1Code } = useActivePack()
+  const { levelScale } = useActivePack()
   const { probes, ai } = useLearner()
-  const trends = computeNorthStars(probes, thresholds)
-  const views = metricViews(thresholds, readingSpeedUnit)
+  const { snapshot } = useCoach()
+  const { advancedMetricsMode } = usePreferences()
+  const { currentLevel, nextLevel, requirements } = snapshot
   const { kind } = getProbeStatus(probes, new Date())
-  const hasUncounted = trends.unseenReadingSpeed.points.some((point) => !point.isCounted)
-  const ordered = [...probes].sort((a, b) => a.weekNumber - b.weekNumber)
 
   return (
     <>
       <ScreenHeader title="ההתקדמות שלי" onClose={onClose} closeLabel="חזרה" />
       <main className="flex flex-1 flex-col gap-8 pb-6">
-        <CapabilityOdometer />
+        <AdvancedModeSwitch />
+        <LevelCard snapshot={snapshot} />
 
+        <section className="flex flex-col gap-4">
+          <h2 className="text-lg font-bold">
+            {nextLevel === null ? 'מה הביא אתכם לכאן' : `מה יקדם אתכם לרמה ${nextLevel}`}
+          </h2>
+          <RequirementList requirements={requirements} />
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-bold">מאז הבדיקה הראשונה</h2>
+          <PlainTrends />
+        </section>
+
+        <details>
+          <summary className="touch-target focus-ring flex cursor-pointer items-center text-sm text-accent">
+            כל הרמות, מ-0 עד 5
+          </summary>
+          <ol className="divide-y divide-line">
+            {levelScale.map(({ level, titleL1, summaryL1 }) => (
+              <li
+                key={level}
+                aria-current={level === currentLevel ? 'step' : undefined}
+                className="flex gap-3 py-3"
+              >
+                <span
+                  className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${level <= currentLevel ? 'bg-accent text-on-accent' : 'bg-tint'}`}
+                >
+                  {level}
+                </span>
+                <span>
+                  <span className="font-semibold">{titleL1}</span>
+                  <span className="block text-sm text-muted">{summaryL1}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </details>
+
+        {advancedMetricsMode && <RawMetrics />}
+
+        <div className="mt-auto flex flex-col gap-3">
+          <PrimaryButton onClick={onMeasure}>
+            {kind === 'baseline' ? 'לבדיקת הפתיחה' : 'לבדיקה שבועית עכשיו'}
+          </PrimaryButton>
+          {ai ? (
+            <SecondaryButton onClick={onOpenCustomPassages}>צור קטע קריאה מותאם</SecondaryButton>
+          ) : (
+            <p className="text-center text-sm text-muted">
+              קטעי קריאה בנושא שלכם: זמין עם מפתח אישי בהגדרות
+            </p>
+          )}
+        </div>
+      </main>
+    </>
+  )
+}
+
+/** Everything Advanced Mode adds: trends in numbers, exact gates and memory state. */
+function RawMetrics() {
+  const { thresholds, readingSpeedUnit, l1Code } = useActivePack()
+  const { probes } = useLearner()
+  const { snapshot } = useCoach()
+  const trends = computeNorthStars(probes, thresholds)
+  const views = metricViews(thresholds, readingSpeedUnit)
+  const hasUncounted = trends.unseenReadingSpeed.points.some((point) => !point.isCounted)
+  const ordered = [...probes].sort((a, b) => a.weekNumber - b.weekNumber)
+
+
+  return (
+    <>
         {probes.length === 0 ? (
           <p className="text-muted">
-            המגמות יופיעו כאן אחרי בדיקת הפתיחה: קריאה שקטה, החלטות מהירות והשלמת אותיות.
+            המדדים יופיעו כאן אחרי בדיקת הפתיחה.
           </p>
         ) : (
           SECTIONS.map(({ title, note, ids }) => (
@@ -106,19 +182,18 @@ export function DashboardScreen({ onClose, onMeasure, onOpenCustomPassages }: Da
           </details>
         )}
 
-        <div className="mt-auto flex flex-col gap-3">
-          <PrimaryButton onClick={onMeasure}>
-            {kind === 'baseline' ? 'לבדיקת הפתיחה' : 'לבדיקה שבועית עכשיו'}
-          </PrimaryButton>
-          {ai ? (
-            <SecondaryButton onClick={onOpenCustomPassages}>צור קטע קריאה מותאם</SecondaryButton>
-          ) : (
-            <p className="text-center text-sm text-muted">
-              קטעי קריאה בנושא שלכם: זמין עם מפתח אישי בהגדרות
-            </p>
-          )}
-        </div>
-      </main>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-bold">ספי הרמות</h2>
+        <GateTable currentLevel={snapshot.currentLevel} />
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-bold">
+          זיכרון לפי פריט (<bdi lang="en">FSRS</bdi>)
+        </h2>
+        <MemoryTable />
+      </section>
+      <CapabilityOdometer />
     </>
   )
 }

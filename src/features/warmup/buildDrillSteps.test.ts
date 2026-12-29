@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { getSeedPack } from '../../languages'
-import {
-  MICRO_PLAN,
-  WARMUP_PLAN,
-  buildDrillSteps,
-  buildFocusedSteps,
-  buildHvptTrials,
-} from './buildDrillSteps'
+import { planUnits } from '../../engine/conductor'
+import { getLanguagePack, getSeedPack } from '../../languages'
+import { buildDrillSteps, buildFocusedSteps, buildHvptTrials } from './buildDrillSteps'
 
 const NOW = new Date('2026-01-01T08:00:00.000Z')
 const seed = getSeedPack('he-en')
 const units = seed.createUnits(NOW)
+const pack = getLanguagePack('he-en')
+const source = { pack, units, hvpt: seed.hvpt, accuracy: {} }
+const plan = (maxUnits: number, maxIntros: number, hvptTrials: number) => ({
+  units: planUnits({ pack, units, now: NOW }, maxUnits, maxIntros),
+  isSpeedFocus: false,
+  hvptTrials,
+  leadContrastId: null,
+})
 
 /** Deterministic pseudo-random sequence. */
 const seeded = () => {
@@ -20,10 +23,10 @@ const seeded = () => {
 
 describe('buildDrillSteps', () => {
   it.each([
-    ['micro', MICRO_PLAN, 12],
-    ['warmup', WARMUP_PLAN, 21],
-  ])('%s introduces every new unit before drilling it', (_, plan, length) => {
-    const steps = buildDrillSteps(units, seed.hvpt, {}, plan, NOW, seeded())
+    [plan(8, 2, 2), 2, 12],
+    [plan(14, 3, 4), 3, 21],
+  ])('introduces every new unit before drilling it (case %#)', (session, maxIntros, length) => {
+    const steps = buildDrillSteps(session, source, seeded())
     expect(steps).toHaveLength(length)
     const introduced = new Set(units.filter((u) => u.introducedAtIso).map((u) => u.id))
     let intros = 0
@@ -34,27 +37,39 @@ describe('buildDrillSteps', () => {
         introduced.add(step.unitId)
       } else expect(introduced).toContain(step.unitId)
     }
-    expect(intros).toBe(plan.maxIntros)
+    expect(intros).toBe(maxIntros)
+    expect(steps.every(({ reasonL1 }) => reasonL1 !== '')).toBe(true)
   })
 
   it('mixes both unit drills and HVPT', () => {
-    const kinds = buildDrillSteps(units, seed.hvpt, {}, MICRO_PLAN, NOW, seeded()).map((s) => s.kind)
+    const kinds = buildDrillSteps(plan(8, 2, 2), source, seeded()).map((s) => s.kind)
     expect(new Set(kinds)).toEqual(new Set(['intro', 'semantic', 'orthographic', 'hvpt']))
+  })
+
+  it('asks only for quick decisions when speed is the focus', () => {
+    const steps = buildDrillSteps({ ...plan(8, 2, 0), isSpeedFocus: true }, source, seeded())
+    expect(new Set(steps.map((s) => s.kind))).toEqual(new Set(['intro', 'semantic']))
   })
 })
 
 describe('buildFocusedSteps', () => {
   it('never drills a unit awaiting intro', () => {
     const waiting = new Set(units.filter((u) => !u.introducedAtIso).map((u) => u.id))
-    for (const step of buildFocusedSteps('semantic', units, seed.hvpt, {}, NOW)) {
+    for (const step of buildFocusedSteps('semantic', source, NOW)) {
       expect(step.kind === 'semantic' && waiting.has(step.unitId)).toBe(false)
     }
-    const intros = buildFocusedSteps('intro', units, seed.hvpt, {}, NOW)
+    const intros = buildFocusedSteps('intro', source, NOW)
     expect(intros).toHaveLength(waiting.size)
   })
 })
 
 describe('buildHvptTrials', () => {
+  it('keeps returning to the pair in focus', () => {
+    const trials = buildHvptTrials(seed.hvpt, {}, 4, seeded(), 'live-leave')
+    const isLead = trials.map((trial) => trial.contrastId === 'live-leave')
+    expect(isLead).toEqual([true, false, true, false])
+  })
+
   it('covers all pairs before repeating and changes voice every time', () => {
     const trials = buildHvptTrials(seed.hvpt, {}, 12, seeded())
     expect(new Set(trials.slice(0, 6).map((t) => t.words[0])).size).toBe(6)

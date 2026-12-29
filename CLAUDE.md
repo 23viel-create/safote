@@ -38,7 +38,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 10. **FIRe cap.** Implicit reading credit MUST stay below 85% of an explicit "Good" FSRS step, cumulatively between active reviews (rereading never compounds). The `automated` stage can ONLY be updated from active tasks, never passive reading.
 11. **Verified passages only.** Generated passages MUST pass the deterministic lexical coverage verifier before display, using thresholds from the active `LanguagePack` (`he-en`: `[0.98, 1]` for fluency, `[0.95, 0.98)` for i+1).
 
-12. **Errorless Intro gate.** NO `target_i_plus_1` unit may enter active testing or drills before passing Errorless Intro (`introducedAtIso !== null`). The engine enforces it: `applyActiveReview` throws otherwise. An intro never records a review, outcome or RT. The onboarding diagnostic may check such units, but only to place them: it records no review either.
+12. **Errorless Intro gate.** NO `target_i_plus_1` unit may enter active testing or drills before passing Errorless Intro (`introducedAtIso !== null`). The engine enforces it: `applyActiveReview` throws otherwise. An intro never records a review, outcome or RT. The same gate holds for sentence patterns (`applyPatternReview`), and imitation practice is never scored. The onboarding diagnostic may check such units, but only to place them: it records no review either.
 13. **RT purity.** Only correct responses contribute RT samples, and only semantic decisions feed `recentRtMs`; typing time may inform the FSRS rating but is never compared to `automatedRtMaxMs`.
 
 ## Conventions
@@ -53,6 +53,9 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Generated text reaches the UI only through `generateVerifiedPassage`; never render `generatePassageDraft` output directly.
 - Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key.
 - Screens above Home are history entries (`navigationService`); anything to save on leaving must be saved on unmount, because the system's Back action skips exit buttons.
+- Coach wording (headlines, rationales, `reasonL1`, level titles) lives in the pack (`coachCopy`, `levelScale`), never in the engine.
+- Raw metrics (RT, CVRT, WPM, MLR, FSRS values, exact gates) appear only when `advancedMetricsMode` is on; otherwise use plain Hebrew.
+- Only device preferences are global. Anything about a language belongs to its workspace: rows by `pairId`, settings with a `<pairId>:` key, React state under `WorkspaceProvider`.
 - L1 strings that contain target-language words mark them with braces (`{affect}`) and render through `<MixedText>`.
 - Never return a browser call's value from `useEffect` (use braces): some now return promises, which React would call as a cleanup.
 - ALL engine, pack and stored ratios (coverage, accuracy, comprehension, progress) are `0..1`. Convert to `%` only in UI display.

@@ -1,5 +1,12 @@
 import { createFsrsState } from './fsrs'
-import type { LanguagePack, LexicalUnit } from './types'
+import type {
+  DailySessionLog,
+  LanguagePack,
+  LexicalUnit,
+  ReadingPassage,
+  SentencePatternProgress,
+  WeeklyTransferProbe,
+} from './types'
 
 /** Shared by engine unit tests only. */
 export const THRESHOLDS: LanguagePack['thresholds'] = {
@@ -31,6 +38,69 @@ export function makeUnit(overrides: Partial<LexicalUnit> = {}): LexicalUnit {
     cvrt: null,
     stage: 'declarative',
     firstAutomatedIso: null,
+    ...overrides,
+  }
+}
+
+export function makePattern(
+  overrides: Partial<SentencePatternProgress> = {},
+): SentencePatternProgress {
+  return {
+    id: 'p1',
+    pairId: 'xx-yy',
+    introducedAtIso: START.toISOString(),
+    stage: 'declarative',
+    fsrs: createFsrsState(),
+    recentOutcomes: [],
+    firstAutomatedIso: null,
+    ...overrides,
+  }
+}
+
+export function makePassage(id: string, verifiedCoverage = 1): ReadingPassage {
+  return {
+    id,
+    pairId: 'xx-yy',
+    title: id,
+    unitCount: 10,
+    verifiedCoverage,
+    audioUrl: '',
+    phrases: [],
+    shadowingSentenceIndices: [],
+    speakingPromptL1: '',
+    speakingCues: [],
+    comprehensionQuestions: [],
+  }
+}
+
+export function makeProbe(overrides: Partial<WeeklyTransferProbe> = {}): WeeklyTransferProbe {
+  return {
+    pairId: 'xx-yy',
+    weekNumber: 0,
+    dateIso: START.toISOString(),
+    passageId: 'x',
+    isPassageUnseen: true,
+    unseenReadingSpeed: null,
+    readingSpeedUnit: 'wpm',
+    comprehensionRatio: 1,
+    semanticMeanRtMs: null,
+    semanticCvrt: null,
+    prunedSpeechRateSpm: null,
+    meanLengthOfRun: null,
+    midClausePausesPerMin: null,
+    ...overrides,
+  }
+}
+
+export function makeSession(day: number, overrides: Partial<DailySessionLog> = {}): DailySessionLog {
+  const dateIso = daysAfterStart(day).toISOString()
+  return {
+    id: dateIso,
+    pairId: 'xx-yy',
+    dateIso,
+    mode: 'micro',
+    completedBlocks: ['shadowing'],
+    durationSec: 90,
     ...overrides,
   }
 }

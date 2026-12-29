@@ -2,7 +2,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { CustomPassages } from './features/customPassage/CustomPassages'
 import { DashboardScreen } from './features/dashboard/DashboardScreen'
 import { HomeScreen } from './features/home/HomeScreen'
-import { LearnerProvider, useLearner } from './features/learner/LearnerContext'
+import { useLearner } from './features/learner/LearnerContext'
+import { WorkspaceProvider } from './features/learner/WorkspaceProvider'
 import { Diagnostic } from './features/onboarding/Diagnostic'
 import { WeeklyProbe } from './features/probe/WeeklyProbe'
 import { type Launch, SessionScreen } from './features/session/SessionScreen'
@@ -34,7 +35,7 @@ export default function App() {
       className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh max-w-md flex-col"
     >
       <PreferencesProvider>
-        <LearnerProvider
+        <WorkspaceProvider
           loading={<Notice>טוען…</Notice>}
           failure={
             <Notice>
@@ -43,7 +44,7 @@ export default function App() {
           }
         >
           <Screens />
-        </LearnerProvider>
+        </WorkspaceProvider>
       </PreferencesProvider>
     </div>
   )
@@ -76,13 +77,18 @@ function Screens() {
   }
 
   const measure = () => open({ screen: probes.length === 0 ? 'diagnostic' : 'probe' })
+  const startFirstSession = () => {
+    // Replaces the diagnostic, so that Back leads home.
+    navigationService.replace({ screen: 'session', launch: { mode: 'micro' } } satisfies Route)
+    setRoute(currentRoute())
+  }
   const openCustomPassages = () => open({ screen: 'customPassages' })
 
   switch (route?.screen) {
     case 'session':
       return <SessionScreen launch={route.launch} onExit={goBack} />
     case 'diagnostic':
-      return <Diagnostic exitLabel="לא עכשיו" onExit={goBack} onDone={goBack} />
+      return <Diagnostic exitLabel="לא עכשיו" onExit={goBack} onDone={startFirstSession} />
     case 'probe':
       return <WeeklyProbe onClose={goBack} />
     case 'dashboard':
@@ -102,7 +108,10 @@ function Screens() {
       <Diagnostic
         exitLabel="דלג להתחלה מהירה"
         onExit={completeOnboarding}
-        onDone={completeOnboarding}
+        onDone={() => {
+          completeOnboarding()
+          open({ screen: 'session', launch: { mode: 'micro' } })
+        }}
       />
     )
   }

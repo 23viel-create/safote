@@ -4,6 +4,7 @@ import type {
   DailySessionLog,
   LexicalUnit,
   ReadingPassage,
+  SentencePatternProgress,
   WeeklyTransferProbe,
 } from '../engine/types'
 
@@ -31,6 +32,7 @@ export interface StorageService {
   /** Opens the database; rejects if local storage is unavailable. */
   init(): Promise<void>
   readonly lexicalUnits: PairScopedRepository<LexicalUnit, string>
+  readonly patterns: PairScopedRepository<SentencePatternProgress, string>
   readonly passages: PairScopedRepository<ReadingPassage, string>
   /** Keyed by `weekNumber`. */
   readonly probes: PairScopedRepository<WeeklyTransferProbe, number>
@@ -154,9 +156,17 @@ export interface NavigationService {
   /** State of the current entry; `null` on the first screen. */
   current(): unknown
   push(state: unknown): void
+  /** Changes the current entry without adding one. */
+  replace(state: unknown): void
   back(): void
   /** Fires after Back or Forward. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void
+}
+
+/** Whether the app is on screen, as opposed to behind another app or a phone call. */
+export interface AppVisibilityService {
+  /** Fires when the app leaves the screen. Returns an unsubscribe function. */
+  subscribeToHidden(listener: () => void): () => void
 }
 
 export type ThemePreference = 'system' | 'light' | 'dark'

@@ -1,3 +1,4 @@
+import { patternImitationPath, patternIntroPath, patternSources } from './patternSources'
 import { passageSources, phraseText } from './passageSources'
 import { seedHvpt } from './seedHvpt'
 import { seedUnits } from './seedLexicon'
@@ -26,6 +27,10 @@ export const audioJobs = {
       })),
     ),
   ),
+  patterns: patternSources.flatMap(({ id, intro, imitations }) => [
+    { path: patternIntroPath(id), text: intro.chunks.join(' ') },
+    ...imitations.map(({ sentence }, i) => ({ path: patternImitationPath(id, i), text: sentence })),
+  ]),
   passages: passageSources.map((source) => ({
     id: source.id,
     path: `passages/${source.id}`,

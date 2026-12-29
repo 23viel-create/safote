@@ -11,10 +11,10 @@ const LABELS: Record<MilestoneId, string> = {
 }
 
 /**
- * Four stages that only fill up. No dates, no streaks, nothing to lose.
- * `isCompact` shows one row of bars and names only the stage in progress.
+ * Gains relative to the learner's own first check. They only fill up: no dates, no streaks,
+ * nothing to lose. The level scale is the main measure; this is a detail of Advanced Mode.
  */
-export function CapabilityOdometer({ isCompact = false }: { isCompact?: boolean }) {
+export function CapabilityOdometer() {
   const { thresholds, milestoneTargets } = useActivePack()
   const { units, probes, sessionLogs } = useLearner()
   const { milestones, estimatedWeeksToNextMilestone } = computeMilestones({
@@ -45,7 +45,7 @@ export function CapabilityOdometer({ isCompact = false }: { isCompact?: boolean 
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          className={`overflow-hidden rounded-full bg-line ${isCompact ? 'h-1.5' : 'h-2.5'}`}
+          className="h-2.5 overflow-hidden rounded-full bg-line"
         >
           <div
             className="animate-fill h-full rounded-full bg-accent"
@@ -56,29 +56,13 @@ export function CapabilityOdometer({ isCompact = false }: { isCompact?: boolean 
     }
   })
 
-  if (isCompact) {
-    const current = stages.find(({ percent }) => percent < 100)
-    return (
-      <div>
-        <ul className="grid grid-cols-4 gap-1.5">
-          {stages.map(({ id, bar }) => (
-            <li key={id}>{bar}</li>
-          ))}
-        </ul>
-        <p className="mt-2.5 text-sm text-muted">
-          {current ? `${LABELS[current.id]}: ${current.percent}%` : 'כל ארבע התחנות מלאות'}
-        </p>
-      </div>
-    )
-  }
-
   return (
     <section
       aria-labelledby="odometer-heading"
       className="rounded-2xl border border-line bg-surface p-5"
     >
       <h2 id="odometer-heading" className="font-semibold">
-        ארבע תחנות
+        מול נקודת הפתיחה שלכם
       </h2>
       <ol className="mt-4 flex flex-col gap-4">
         {stages.map(({ id, percent, bar }) => (
@@ -95,7 +79,7 @@ export function CapabilityOdometer({ isCompact = false }: { isCompact?: boolean 
       </ol>
       {estimatedWeeksToNextMilestone !== null && (
         <p className="mt-4 text-sm text-muted">
-          בקצב הנוכחי, התחנה הבאה בעוד כ-{estimatedWeeksToNextMilestone} שבועות
+          בקצב הנוכחי, היעד הבא בעוד כ-{estimatedWeeksToNextMilestone} שבועות
         </p>
       )}
     </section>

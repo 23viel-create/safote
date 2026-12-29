@@ -4,6 +4,7 @@ import type {
   DailySessionLog,
   LexicalUnit,
   ReadingPassage,
+  SentencePatternProgress,
   WeeklyTransferProbe,
 } from '../engine/types'
 import type { PairScopedRepository, StorageService } from './types'
@@ -12,6 +13,7 @@ type PairKey<K> = [pairId: string, key: K]
 
 class SafoteDb extends Dexie {
   declare lexicalUnits: Table<LexicalUnit, PairKey<string>>
+  declare patterns: Table<SentencePatternProgress, PairKey<string>>
   declare passages: Table<ReadingPassage, PairKey<string>>
   declare probes: Table<WeeklyTransferProbe, PairKey<number>>
   declare sessionLogs: Table<DailySessionLog, PairKey<string>>
@@ -26,6 +28,8 @@ class SafoteDb extends Dexie {
       sessionLogs: '[pairId+id], pairId',
       settings: 'key',
     })
+    // Lists only what is new: Dexie carries every other table over with its data.
+    this.version(2).stores({ patterns: '[pairId+id], pairId' })
   }
 }
 
@@ -56,6 +60,7 @@ export function createWebStorage(dbName = 'safote-db'): StorageService {
       await db.open()
     },
     lexicalUnits: pairScoped(db.lexicalUnits),
+    patterns: pairScoped(db.patterns),
     passages: pairScoped(db.passages),
     probes: pairScoped(db.probes),
     sessionLogs: pairScoped(db.sessionLogs),

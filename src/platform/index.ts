@@ -3,6 +3,7 @@ import { createGeminiService } from './geminiAi'
 import { webTheme } from './theme'
 import type {
   AIService,
+  AppVisibilityService,
   AudioPlaybackService,
   AudioRecorderService,
   FeedbackService,
@@ -11,7 +12,7 @@ import type {
   StorageService,
   ThemeService,
 } from './types'
-import { webAudioPlayback, webNavigation, webSpeechToText, webStorage } from './web'
+import { webAudioPlayback, webNavigation, webSpeechToText, webStorage, webVisibility } from './web'
 import { webAudioRecorder } from './webRecorder'
 
 /** Reads the global injected by the native shell, so `@capacitor/core` is not needed. */
@@ -29,6 +30,7 @@ export const audioPlaybackService: AudioPlaybackService = webAudioPlayback
 export const audioRecorderService: AudioRecorderService = webAudioRecorder
 export const speechToTextService: SpeechToTextService = webSpeechToText
 export const navigationService: NavigationService = webNavigation
+export const visibilityService: AppVisibilityService = webVisibility
 export const themeService: ThemeService = webTheme
 /** On a native build this can map to the Capacitor Haptics plugin. */
 export const feedbackService: FeedbackService = webFeedback

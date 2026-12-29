@@ -1,12 +1,18 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { recordHvptAnswer } from '../engine/hvpt'
+import { buildDailyPlan } from '../engine/conductor'
+import { computeLevelSnapshot } from '../engine/levels'
+import { applyPatternReview, createPatternProgress, markPatternIntroduced } from '../engine/patterns'
 import type {
   DailySessionLog,
   LexicalUnit,
   ReadingPassage,
   WeeklyTransferProbe,
 } from '../engine/types'
+import type { LanguagePack } from '../engine/types'
+import { getLanguagePack } from '../languages'
 import type { StorageService } from './types'
 import { createWebStorage } from './webDb'
 
@@ -161,5 +167,118 @@ describe('webStorage pairId isolation', () => {
       expect(await storage.probes.list(pairId)).toEqual([probe(pairId, 1)])
       expect(await storage.sessionLogs.list(pairId)).toEqual([log(pairId)])
     }
+  })
+})
+
+describe('sentence patterns', () => {
+  const now = new Date('2026-01-04T08:00:00.000Z')
+
+  it('are kept apart by pair, even with the same id', async () => {
+    const english = createPatternProgress('p1', 'he-en')
+    const arabic = createPatternProgress('p1', 'he-xx')
+    await storage.patterns.putMany([english, arabic])
+    const practiced = applyPatternReview(markPatternIntroduced(english, now), 'good', {
+      now,
+      isCorrect: true,
+    })
+    await storage.patterns.put(practiced)
+    expect(await storage.patterns.list('he-en')).toEqual([practiced])
+    expect(await storage.patterns.list('he-xx')).toEqual([arabic])
+    await storage.patterns.delete('he-en', 'p1')
+    expect(await storage.patterns.get('he-xx', 'p1')).toEqual(arabic)
+  })
+
+  it('get their table in a database from the first version, whose data stays', async () => {
+    const old = new Dexie('upgrade-test')
+    old.version(1).stores({
+      lexicalUnits: '[pairId+id], pairId',
+      passages: '[pairId+id], pairId',
+      probes: '[pairId+weekNumber], pairId',
+      sessionLogs: '[pairId+id], pairId',
+      settings: 'key',
+    })
+    await old.table('lexicalUnits').put(unit('he-en', 'u1', 'house'))
+    await old.table('probes').put(probe('he-en', 0))
+    await old.table('settings').put({ key: 'theme', value: 'dark' })
+    old.close()
+
+    const upgraded = createWebStorage('upgrade-test')
+    await upgraded.init()
+    expect(await upgraded.lexicalUnits.list('he-en')).toEqual([unit('he-en', 'u1', 'house')])
+    expect(await upgraded.probes.list('he-en')).toEqual([probe('he-en', 0)])
+    expect(await upgraded.settings.get('theme')).toBe('dark')
+    expect(await upgraded.patterns.list('he-en')).toEqual([])
+    await upgraded.patterns.put(createPatternProgress('p1', 'he-en'))
+    expect(await upgraded.patterns.list('he-en')).toHaveLength(1)
+  })
+})
+
+describe('switching the active pair', () => {
+  const now = new Date('2026-01-06T08:00:00.000Z')
+  const heEn = getLanguagePack('he-en')
+  /** A second language with easier gates, to show that each pack uses its own scale. */
+  const mockPack: LanguagePack = {
+    ...heEn,
+    pairId: 'he-xx',
+    levelScale: heEn.levelScale.map((level) => ({
+      ...level,
+      minReadingSpeed: level.minReadingSpeed && level.minReadingSpeed / 2,
+    })),
+  }
+
+  /** What the app loads for a workspace. */
+  const open = async (pack: LanguagePack) => {
+    const { pairId } = pack
+    const data = {
+      pack,
+      now,
+      units: await storage.lexicalUnits.list(pairId),
+      patterns: await storage.patterns.list(pairId),
+      probes: await storage.probes.list(pairId),
+      sessions: await storage.sessionLogs.list(pairId),
+    }
+    const levelSnapshot = computeLevelSnapshot(data)
+    const plan = buildDailyPlan({
+      ...data,
+      levelSnapshot,
+      hvptStats: await storage.hvptAccuracy.get(pairId),
+      passages: await storage.passages.list(pairId),
+    })
+    return { levelSnapshot, plan }
+  }
+
+  it('gives completely independent levels and plans', async () => {
+    const emptyMock = await open(mockPack)
+    expect(emptyMock.levelSnapshot).toMatchObject({ currentLevel: 0, progressInLevel: 0 })
+
+    // Progress in one language only.
+    const iso = now.toISOString()
+    await storage.lexicalUnits.putMany(
+      Array.from({ length: 6 }, (_, i) => ({
+        ...unit('he-en', `u${i}`, 'house'),
+        firstAutomatedIso: iso,
+      })),
+    )
+    await storage.patterns.putMany([
+      ...['p1', 'p2'].map((id) => ({
+        ...createPatternProgress(id, 'he-en'),
+        introducedAtIso: iso,
+        firstAutomatedIso: iso,
+      })),
+    ])
+    await storage.probes.put(probe('he-en', 0))
+    await storage.passages.put({ ...passage('he-en'), verifiedCoverage: 1 })
+    await storage.sessionLogs.put({ ...log('he-en'), levelBefore: 0 })
+    await storage.hvptAccuracy.put('he-en', { 'live-leave': { attempts: 10, correct: 1 } })
+
+    const english = await open(heEn)
+    expect(english.levelSnapshot).toMatchObject({ pairId: 'he-en', currentLevel: 2, nextLevel: 3 })
+    expect(await open(mockPack)).toEqual(emptyMock)
+
+    // And then in the other: the first one does not move.
+    await storage.probes.put({ ...probe('he-xx', 0), unseenReadingSpeed: 36 })
+    const mock = await open(mockPack)
+    expect(mock.levelSnapshot).toMatchObject({ pairId: 'he-xx', currentLevel: 1, nextLevel: 2 })
+    expect(await open(heEn)).toEqual(english)
   })
 })

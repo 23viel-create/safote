@@ -20,8 +20,12 @@ import {
 interface PreferencesValue extends Preferences {
   /** The theme on screen. */
   resolvedTheme: ResolvedTheme
+  /** Stored preferences have been read, or could not be. */
+  isLoaded: boolean
   setTheme: (theme: Preferences['theme']) => void
   setSoundOn: (isSoundOn: boolean) => void
+  setAdvancedMetricsMode: (isOn: boolean) => void
+  setActivePairId: (pairId: string) => void
 }
 
 const PreferencesContext = createContext<PreferencesValue | null>(null)
@@ -42,16 +46,23 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(() => ({
     theme: themeService.current(),
     isSoundOn: true,
+    advancedMetricsMode: false,
+    activePairId: null,
   }))
+  const [isLoaded, setIsLoaded] = useState(false)
   const { theme, isSoundOn } = preferences
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light')
 
   useEffect(() => {
     let active = true
     loadPreferences(storageService.settings).then(
-      (loaded) => active && setPreferences(loaded),
+      (loaded) => {
+        if (!active) return
+        setPreferences(loaded)
+        setIsLoaded(true)
+      },
       // Without storage the defaults apply, and the app itself reports the problem.
-      () => undefined,
+      () => active && setIsLoaded(true),
     )
     return () => {
       active = false
@@ -80,9 +91,35 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     save({ isSoundOn: next })
   }, [])
 
+  const setAdvancedMetricsMode = useCallback((next: boolean) => {
+    setPreferences((previous) => ({ ...previous, advancedMetricsMode: next }))
+    save({ advancedMetricsMode: next })
+  }, [])
+
+  const setActivePairId = useCallback((next: string) => {
+    setPreferences((previous) => ({ ...previous, activePairId: next }))
+    save({ activePairId: next })
+  }, [])
+
   const value = useMemo(
-    () => ({ theme, isSoundOn, resolvedTheme, setTheme, setSoundOn }),
-    [theme, isSoundOn, resolvedTheme, setTheme, setSoundOn],
+    () => ({
+      ...preferences,
+      resolvedTheme,
+      isLoaded,
+      setTheme,
+      setSoundOn,
+      setAdvancedMetricsMode,
+      setActivePairId,
+    }),
+    [
+      preferences,
+      resolvedTheme,
+      isLoaded,
+      setTheme,
+      setSoundOn,
+      setAdvancedMetricsMode,
+      setActivePairId,
+    ],
   )
   return <PreferencesContext value={value}>{children}</PreferencesContext>
 }

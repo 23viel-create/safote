@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ReasonPill } from '../../components/ReasonPill'
 import { PrimaryButton } from '../../components/buttons'
 import { IntroCard } from '../intro/IntroCard'
 import { useLearner } from '../learner/LearnerContext'
@@ -35,7 +36,8 @@ export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
   const unit = step.kind === 'hvpt' ? undefined : units.find(({ id }) => id === step.unitId)
 
   return (
-    <div key={index} className="animate-enter flex flex-1 flex-col">
+    <div key={index} className="animate-enter flex flex-1 flex-col gap-3">
+      <ReasonPill>{step.reasonL1}</ReasonPill>
       {step.kind === 'hvpt' && <HvptDrill trial={step.trial} onDone={next} />}
       {step.kind === 'intro' && unit && <IntroCard unit={unit} onDone={next} />}
       {step.kind === 'orthographic' && unit && <OrthographicDrill unit={unit} onDone={next} />}

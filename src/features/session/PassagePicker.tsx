@@ -1,7 +1,7 @@
 import { useActivePack } from '../../components/ActivePackContext'
 import { TargetText } from '../../components/TargetText'
 import { useLearner } from '../learner/LearnerContext'
-import { orderPassages } from '../reading/pickNextPassage'
+import { orderPassages } from '../../engine/passageOrder'
 
 /** Chooses the story for a speaking exercise started on its own; the best known come first. */
 export function PassagePicker({ onPick }: { onPick: (passageId: string) => void }) {

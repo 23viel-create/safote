@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { expect, it } from 'vitest'
 import { applyActiveReview } from '../../engine/fsrs'
+import { markPatternIntroduced } from '../../engine/patterns'
 import { getLanguagePack, getSeedPack } from '../../languages'
 import { createWebStorage } from '../../platform/webDb'
 import { seedLearner } from './seedLearner'
@@ -24,7 +25,14 @@ it('seeds once and never overwrites progress on later runs', async () => {
   // A unit absent from the database, as after an app update that extends the lexicon.
   await storage.lexicalUnits.delete('he-en', 'quiet')
 
+  const [pattern] = await storage.patterns.list('he-en')
+  expect(await storage.patterns.list('he-en')).toHaveLength(seed.patterns.length)
+  const introduced = markPatternIntroduced(pattern!, NOW)
+  await storage.patterns.put(introduced)
+
   await seedLearner(storage, 'he-en', seed, LATER)
+  expect(await storage.patterns.get('he-en', introduced.id)).toEqual(introduced)
+  expect(await storage.patterns.list('he-en')).toHaveLength(seed.patterns.length)
   expect(await storage.lexicalUnits.get('he-en', 'quite')).toEqual(practised)
   expect(await storage.lexicalUnits.get('he-en', 'quiet')).toBeDefined()
   expect(await storage.lexicalUnits.list('he-en')).toHaveLength(first.length)

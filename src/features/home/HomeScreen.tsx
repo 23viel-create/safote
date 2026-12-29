@@ -1,35 +1,16 @@
-import { useActivePack } from '../../components/ActivePackContext'
-import { IconButton, PrimaryButton } from '../../components/buttons'
+import { IconButton } from '../../components/buttons'
 import { Icon } from '../../components/icons'
 import { getProbeStatus } from '../../engine/probeSchedule'
 import { useLearner } from '../learner/LearnerContext'
+import { useCoach } from '../learner/useCoach'
+import { LevelCard } from '../level/LevelCard'
 import type { Launch } from '../session/SessionScreen'
 import { SoundToggle, ThemeToggle } from '../settings/toggles'
-import { CapabilityOdometer } from './CapabilityOdometer'
-
-// Ranges use a hyphen: an en dash would display reversed (2–1) in RTL text.
-const SESSIONS: { launch: Launch; title: string; time: string; detail: string }[] = [
-  {
-    launch: { mode: 'micro' },
-    title: 'יש לי רגע',
-    time: '1-2 דק׳',
-    detail: 'כמה מילים וצלילים',
-  },
-  {
-    launch: { mode: 'receptive_only' },
-    title: 'יום רגוע',
-    time: '5-7 דק׳',
-    detail: 'סיפור קצר, קריאה והאזנה בלבד',
-  },
-  {
-    launch: { mode: 'full' },
-    title: 'סשן מלא',
-    time: '12-15 דק׳',
-    detail: 'חימום, סיפור, חזרה בקול ודיבור',
-  },
-]
+import { FocusCard } from './FocusCard'
+import { WorkspacePicker } from './WorkspacePicker'
 
 const FOCUSED: { focus: NonNullable<Launch['focus']>; title: string }[] = [
+  { focus: 'patterns', title: 'בניית משפטים' },
   { focus: 'intro', title: 'מילים חדשות' },
   { focus: 'orthographic', title: 'השלמת אותיות' },
   { focus: 'semantic', title: 'החלטה מהירה' },
@@ -55,18 +36,18 @@ export function HomeScreen({
   onOpenCustomPassages,
   onOpenSettings,
 }: HomeScreenProps) {
-  const pack = useActivePack()
-  const { seed, hasSaveError, ai, probes } = useLearner()
+  const { seed, hasSaveError, ai, probes, sessionLogs } = useLearner()
+  const { snapshot, plan } = useCoach()
   const { kind, isDue } = getProbeStatus(probes, new Date())
 
   return (
     <>
-      <header className="flex min-h-16 items-center justify-between gap-2">
+      <header className="flex min-h-18 items-center justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-lg leading-tight font-bold">
             שפות — <bdi lang="en">Safote</bdi>
           </h1>
-          <p className="text-sm text-muted">{pack.displayNameL1}</p>
+          <WorkspacePicker />
         </div>
         <div className="-me-3 flex shrink-0">
           <SoundToggle />
@@ -77,61 +58,25 @@ export function HomeScreen({
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col gap-6 pt-3 pb-4">
-        <button
-          type="button"
-          aria-labelledby="dashboard-label"
-          onClick={onOpenDashboard}
-          className="pressable focus-ring -mx-2 rounded-xl px-2 py-2 text-start active:bg-tint"
-        >
-          <span className="mb-3 flex items-baseline justify-between gap-3 font-semibold">
-            <span id="dashboard-label">ההתקדמות שלי</span>
-            <span className="text-sm font-normal text-accent">לפרטים</span>
-          </span>
-          <CapabilityOdometer isCompact />
-        </button>
-
-        {isDue && (
-          <section className="rounded-2xl bg-tint p-4">
-            <h2 className="font-semibold">
-              {kind === 'baseline' ? 'בדיקת פתיחה, מתי שנוח' : 'אפשר לבדוק מה השתנה'}
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              {kind === 'baseline'
-                ? 'חמש דקות שמתאימות את המילים הראשונות ומראות בהמשך מה השתנה.'
-                : 'עבר לפחות שבוע מהבדיקה האחרונה. חמש דקות: קריאה, החלטות מהירות וסיכום בקול.'}
-            </p>
-            <PrimaryButton className="mt-3" onClick={onMeasure}>
-              {kind === 'baseline' ? 'לבדיקת הפתיחה' : 'לבדיקה השבועית'}
-            </PrimaryButton>
-          </section>
-        )}
-
-        <section aria-labelledby="sessions-heading" className="mt-auto">
-          <h2 id="sessions-heading" className="mb-3 text-xl font-bold">
-            כמה כוח יש היום?
-          </h2>
-          <div className="flex flex-col gap-3">
-            {SESSIONS.map(({ launch, title, time, detail }) => (
-              <button
-                key={launch.mode}
-                type="button"
-                onClick={() => onLaunch(launch)}
-                className="pressable focus-ring min-h-22 rounded-2xl border border-line bg-surface px-5 py-4 text-start active:bg-tint"
-              >
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-lg font-semibold">{title}</span>
-                  <span className="text-sm text-accent">{time}</span>
-                </span>
-                <span className="mt-1 block text-sm text-muted">{detail}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+      <main className="flex flex-1 flex-col gap-4 pt-2 pb-4">
+        <LevelCard snapshot={snapshot} onOpenDetails={onOpenDashboard} />
+        <FocusCard
+          plan={plan}
+          initialMode={sessionLogs.at(-1)?.mode ?? 'micro'}
+          onStart={(mode) => onLaunch({ mode })}
+          onMeasure={onMeasure}
+          probeInvitation={
+            !isDue
+              ? null
+              : kind === 'baseline'
+                ? 'מתי שנוח: בדיקת פתיחה, חמש דקות'
+                : 'הגיע הזמן גם לבדיקה השבועית'
+          }
+        />
 
         <details>
-          <summary className="touch-target flex cursor-pointer items-center text-sm text-accent">
-            תרגול ממוקד
+          <summary className="touch-target focus-ring flex cursor-pointer items-center text-sm text-accent">
+            תרגול ממוקד חופשי
           </summary>
           <ul className="divide-y divide-line">
             {FOCUSED.map(({ focus, title }) => (

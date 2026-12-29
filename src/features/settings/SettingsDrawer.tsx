@@ -3,6 +3,7 @@ import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { ThemePreference } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import { usePreferences } from './PreferencesContext'
+import { AdvancedModeSwitch } from './toggles'
 
 const THEMES: { id: ThemePreference; label: string }[] = [
   { id: 'system', label: 'לפי המכשיר' },
@@ -75,6 +76,9 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
           className="size-6 shrink-0 accent-(--accent)"
         />
       </label>
+      <div className="mt-3">
+        <AdvancedModeSwitch />
+      </div>
       <h3 className="mt-5 border-t border-line pt-5 font-semibold">תוספות AI (לא חובה)</h3>
       <p className="mt-1 text-sm text-muted">
         הכול עובד גם בלי זה. עם מפתח <bdi lang="en">Gemini</bdi> אישי, אפשר לקבל עד

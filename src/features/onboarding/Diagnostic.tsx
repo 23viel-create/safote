@@ -6,11 +6,11 @@ import { type UnitCheck, scoreDiagnostic } from '../../engine/diagnostic'
 import type { ReadingMeasurement, SemanticTrial } from '../../engine/probe'
 import type { WeeklyTransferProbe } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
-import { ProbeResult } from '../probe/ProbeResult'
 import { SemanticTrials } from '../probe/SemanticTrials'
 import { UnseenReading } from '../probe/UnseenReading'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { SpellingChecks } from './SpellingChecks'
+import { StartingProfile } from './StartingProfile'
 
 const PLANNED_TRIALS = 20
 
@@ -18,6 +18,7 @@ interface DiagnosticProps {
   /** Label of the way out, which is offered at every step. */
   exitLabel: string
   onExit: () => void
+  /** Goes straight into the first session. */
   onDone: () => void
 }
 
@@ -82,13 +83,7 @@ export function Diagnostic({ exitLabel, onExit, onDone }: DiagnosticProps) {
       />
       <main className="flex flex-1 flex-col pb-5">
         {baseline ? (
-          <ProbeResult
-            title="נקודת הפתיחה נשמרה"
-            detail="המילים הראשונות הותאמו לתשובות שלכם. מכאן משווים רק אתכם לעצמכם."
-            probe={baseline}
-            metricIds={['unseenReadingSpeed', 'semanticMeanRtMs', 'semanticCvrt']}
-            onClose={onDone}
-          />
+          <StartingProfile probe={baseline} onStart={onDone} onClose={onExit} />
         ) : step === 1 ? (
           <UnseenReading onDone={setReading} />
         ) : step === 2 ? (
