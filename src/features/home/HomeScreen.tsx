@@ -1,9 +1,11 @@
 import { IconButton } from '../../components/buttons'
 import { Icon } from '../../components/icons'
+import { isFoundationDone } from '../../engine/foundations'
 import { getProbeStatus } from '../../engine/probeSchedule'
+import type { TrackId } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
-import { LevelCard } from '../level/LevelCard'
+import { StageCard } from '../progress/StageCard'
 import type { Launch } from '../session/SessionScreen'
 import { SoundToggle, ThemeToggle } from '../settings/toggles'
 import { FocusCard } from './FocusCard'
@@ -25,6 +27,8 @@ interface HomeScreenProps {
   /** Opens the diagnostic, or the weekly probe once there is a baseline. */
   onMeasure: () => void
   onOpenDashboard: () => void
+  onOpenTrack: (trackId: TrackId) => void
+  onOpenFoundations: () => void
   onOpenCustomPassages: () => void
   onOpenSettings: () => void
 }
@@ -33,10 +37,12 @@ export function HomeScreen({
   onLaunch,
   onMeasure,
   onOpenDashboard,
+  onOpenTrack,
+  onOpenFoundations,
   onOpenCustomPassages,
   onOpenSettings,
 }: HomeScreenProps) {
-  const { seed, hasSaveError, ai, probes, sessionLogs } = useLearner()
+  const { seed, foundations, hasSaveError, ai, probes, sessionLogs } = useLearner()
   const { snapshot, plan } = useCoach()
   const { kind, isDue } = getProbeStatus(probes, new Date())
 
@@ -59,7 +65,11 @@ export function HomeScreen({
       </header>
 
       <main className="flex flex-1 flex-col gap-4 pt-2 pb-4">
-        <LevelCard snapshot={snapshot} onOpenDetails={onOpenDashboard} />
+        <StageCard
+          snapshot={snapshot}
+          onOpenTrack={onOpenTrack}
+          onOpenDetails={onOpenDashboard}
+        />
         <FocusCard
           plan={plan}
           initialMode={sessionLogs.at(-1)?.mode ?? 'micro'}
@@ -73,6 +83,20 @@ export function HomeScreen({
                 : 'הגיע הזמן גם לבדיקה השבועית'
           }
         />
+
+        <button
+          type="button"
+          onClick={onOpenFoundations}
+          className="touch-target pressable focus-ring flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-start"
+        >
+          <span>
+            <span className="block font-semibold">יסודות ומבנה</span>
+            <span className="block text-sm text-muted">כללים קצרים, מאותיות ועד זמנים</span>
+          </span>
+          <span className="shrink-0 text-sm text-muted tabular-nums">
+            {foundations.filter(isFoundationDone).length} מתוך {seed.foundations.length}
+          </span>
+        </button>
 
         <details>
           <summary className="touch-target focus-ring flex cursor-pointer items-center text-sm text-accent">

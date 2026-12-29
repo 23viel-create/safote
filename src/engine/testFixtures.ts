@@ -1,6 +1,8 @@
 import { createFsrsState } from './fsrs'
 import type {
   DailySessionLog,
+  FoundationLessonProgress,
+  FoundationStatus,
   LanguagePack,
   LexicalUnit,
   ReadingPassage,
@@ -102,5 +104,20 @@ export function makeSession(day: number, overrides: Partial<DailySessionLog> = {
     completedBlocks: ['shadowing'],
     durationSec: 90,
     ...overrides,
+  }
+}
+
+export function makeFoundation(
+  id: string,
+  status: FoundationStatus = 'mastered',
+  pairId = 'xx-yy',
+): FoundationLessonProgress {
+  return {
+    id,
+    pairId,
+    status,
+    attempts: status === 'mastered' ? 1 : 0,
+    bestAccuracy: status === 'mastered' ? 1 : null,
+    updatedAtIso: START.toISOString(),
   }
 }

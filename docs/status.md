@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 4.8 complete. **Next:** test the web MVP on real phones, then a second pack (`he-ar`) and Milestone 5.
+**Current:** Milestone 4.9 complete. **Next:** test the web MVP on real phones, then a second pack (`he-ar`) and Milestone 5.
 
 ## Milestones
 
@@ -13,6 +13,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 4** — Onboarding diagnostic, Weekly Unseen Transfer Probe, North Star dashboard, adaptive HVPT, Generate → Verify → Repair pipeline
 - [x] **UX/UI Craft & Tactile Feel Pass** — light and dark themes, synthesized feedback, letter tiles, swipe, A/B replay, live level, fluency timeline, dashboard cards
 - [x] **Milestone 4.8** — Conductor with explained daily focus, 0-5 level scale and pace per language, Sentence Pattern Builder, Advanced Mode, isolated language workspaces, interruption guard in probe reading
+- [x] **Milestone 4.9** — 12 stages over five whole-level tracks, track screens, 12 foundation cards (letters to tenses) with audio and micro-drills, card links from drills
 - [ ] **Real-phone test of the web MVP**
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
 - [ ] **Milestone 5** — Capacitor wrap & native plugins
@@ -57,17 +58,27 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - The 18 pattern clips are real `edge-tts` speech. Existing clips were left as they were.
 - Isolation was checked in a browser with a temporary mock second pack, which is not in the repository.
 
+## Milestone 4.9 notes
+
+- Database schema is at version 3 (`foundations` table). Existing data is kept, and stages are computed from it.
+- The 0-5 scale is gone. The pace estimate starts afresh, because positions on the old scale cannot be compared.
+- The 101 foundation clips are real `edge-tts` speech. `npm run generate:audio -- --only <group>` generates one group and leaves all other clips untouched.
+- Listening items use whole words. Voices do not pronounce isolated letters reliably.
+- A 1-2 minute session on a speaking day is now Micro-Shadowing instead of words. Before, it had no speaking in it.
+- A new learner's first session opens with the first letters card. "כבר מכיר" passes a card in one tap.
+
 ## Open items
 
-- **Level 5 cannot be reached yet:** it asks for 60 automatic words and 12 patterns, and the seed has 29 and 6. It needs more content.
-- The level gates are reasoned estimates. Review them once there is data from real learners.
+
+- **Stage 6 is the highest that can be reached now:** with everything in the seed, patterns end at level 13 and vocabulary at 19. Stages 7-12 need more content.
+- The track requirements and level sources are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
 - **More probe passages needed.** With three passages, the fourth weekly probe reuses a text first seen 21 days earlier. It counts as unseen by our rule, but fresh texts would be better evidence.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
-- **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, and the new pattern sentences.
+- **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.
 - **Needs a real key:** the Gemini request follows the published docs but was tested only against a simulated server.
-- **Content review:** Hebrew glosses, tips and coach wording, and English passages and patterns, should be proofread by a bilingual editor.
+- **Content review:** Hebrew glosses, tips and coach wording, foundation cards, and English passages and patterns, should be proofread by a bilingual editor.
 - `milestoneTargets.automatedUnits` (25) matches the seed lexicon. Raising it lowers progress already shown, so grow it only together with the lexicon.
 - Hyphenated words (`well-known`) count as one lemma, so vocabulary lists must include them whole.
 - **Tooling:** `npm audit` reports 4 moderate advisories in `vite-plugin-pwa`'s build-time dependencies. Accepted: they do not ship to users.

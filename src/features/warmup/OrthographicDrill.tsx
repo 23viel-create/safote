@@ -5,6 +5,7 @@ import { TargetText } from '../../components/TargetText'
 import { applyActiveReview } from '../../engine/fsrs'
 import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
+import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
 import { useClipPlayer } from '../shared/useClipPlayer'
 import { LetterTiles } from './LetterTiles'
@@ -18,6 +19,7 @@ const SLOW_PER_LETTER_MS = 1000
 export function OrthographicDrill({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
   const pack = useActivePack()
   const { updateUnit } = useLearner()
+  const { noteMiss } = useRefresher()
 
   const review = ({ isCorrect, isSlow }: OrthographicAnswer) => {
     // No RT is passed on purpose: typing time would distort the unit's semantic RT.
@@ -28,6 +30,7 @@ export function OrthographicDrill({ unit, onDone }: { unit: LexicalUnit; onDone:
         thresholds: pack.thresholds,
       }),
     )
+    if (!isCorrect) noteMiss({ kind: 'unit', unit })
   }
 
   return <OrthographicTask unit={unit} onAnswer={review} onDone={onDone} />

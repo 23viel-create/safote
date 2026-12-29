@@ -3,12 +3,14 @@ import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import { PlayingBars } from '../../components/PlayingBars'
 import { TargetText } from '../../components/TargetText'
 import { feedbackService } from '../../platform'
+import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
 import { useClipPlayer } from '../shared/useClipPlayer'
 import type { HvptTrial } from './buildDrillSteps'
 
 export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => void }) {
   const { seed, recordHvpt } = useLearner()
+  const { noteMiss } = useRefresher()
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const [hasHeard, setHasHeard] = useState(false)
   const [choice, setChoice] = useState<number | null>(null)
@@ -27,6 +29,7 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
     else feedbackService.miss()
     setChoice(index)
     recordHvpt(trial.contrastId, index === trial.answer)
+    if (index !== trial.answer) noteMiss({ kind: 'sound', contrastId: trial.contrastId })
   }
 
   useEffect(() => {

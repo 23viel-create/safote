@@ -9,11 +9,13 @@ import {
   useState,
 } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { createFoundationProgress } from '../../engine/foundations'
 import { type HvptAccuracy, recordHvptAnswer } from '../../engine/hvpt'
 import type { PassageExposures } from '../../engine/probeSchedule'
 import type {
   CustomPassage,
   DailySessionLog,
+  FoundationLessonProgress,
   LanguagePack,
   LexicalUnit,
   ReadingPassage,
@@ -29,6 +31,8 @@ interface LearnerData {
   units: readonly LexicalUnit[]
   /** Sentence patterns, in teaching order. */
   patterns: readonly SentencePatternProgress[]
+  /** Foundation cards that were opened, practiced or marked as known. */
+  foundations: readonly FoundationLessonProgress[]
   passages: readonly ReadingPassage[]
   probes: readonly WeeklyTransferProbe[]
   sessionLogs: readonly DailySessionLog[]
@@ -62,6 +66,11 @@ export interface Learner extends LearnerData {
     id: string,
     update: (pattern: SentencePatternProgress) => SentencePatternProgress,
   ): void
+  /** The same for a foundation card, which gets a record on its first change. */
+  updateFoundation(
+    id: string,
+    update: (progress: FoundationLessonProgress) => FoundationLessonProgress,
+  ): void
   recordHvpt(contrastId: string, isCorrect: boolean): void
   setPacerSpeed(speed: number): void
   saveProbe(probe: WeeklyTransferProbe): void
@@ -70,12 +79,12 @@ export interface Learner extends LearnerData {
   completeOnboarding(): void
   /** Saves the key on this device only; `null` deletes it. */
   setAiKey(key: string | null): void
-  /** @param levelBefore Position on the level scale when the session began. */
+  /** @param stageBefore Position on the stage scale when the session began. */
   logSession(
     mode: SessionMode,
     completedBlocks: string[],
     startedAt: Date,
-    levelBefore: number,
+    stageBefore: number,
   ): void
 }
 
@@ -97,6 +106,7 @@ async function loadLearner(
   const [
     units,
     storedPatterns,
+    foundations,
     passages,
     probes,
     sessionLogs,
@@ -109,6 +119,7 @@ async function loadLearner(
   ] = await Promise.all([
     storageService.lexicalUnits.list(pairId),
     storageService.patterns.list(pairId),
+    storageService.foundations.list(pairId),
     storageService.passages.list(pairId),
     storageService.probes.list(pairId),
     storageService.sessionLogs.list(pairId),
@@ -123,6 +134,7 @@ async function loadLearner(
     units,
     // Storage sorts by id. A pattern that is no longer in the seed has no content to show.
     patterns: seed.patterns.flatMap(({ id }) => storedPatterns.find((p) => p.id === id) ?? []),
+    foundations,
     passages,
     probes,
     sessionLogs,
@@ -153,6 +165,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
   // Latest units, so that quick successive updates never build on a stale render.
   const unitsRef = useRef(new Map<string, LexicalUnit>())
   const patternsRef = useRef<readonly SentencePatternProgress[]>([])
+  const foundationsRef = useRef<readonly FoundationLessonProgress[]>([])
   const hvptRef = useRef<HvptAccuracy>({})
 
   useEffect(() => {
@@ -162,6 +175,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
         if (!active) return
         unitsRef.current = new Map(loaded.units.map((unit) => [unit.id, unit]))
         patternsRef.current = loaded.patterns
+        foundationsRef.current = loaded.foundations
         hvptRef.current = loaded.hvptAccuracy
         setData(loaded)
       },
@@ -207,6 +221,20 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
       persist(storageService.patterns.put(next))
     },
     [persist],
+  )
+
+  const updateFoundation = useCallback<Learner['updateFoundation']>(
+    (id, update) => {
+      const stored = foundationsRef.current.find((entry) => entry.id === id)
+      const current = stored ?? createFoundationProgress(id, pairId, new Date())
+      const next = update(current)
+      if (next === current) return
+      const foundations = [...foundationsRef.current.filter((entry) => entry !== stored), next]
+      foundationsRef.current = foundations
+      setData((previous) => previous && { ...previous, foundations })
+      persist(storageService.foundations.put(next))
+    },
+    [pairId, persist],
   )
 
   const recordHvpt = useCallback<Learner['recordHvpt']>(
@@ -270,7 +298,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
   )
 
   const logSession = useCallback<Learner['logSession']>(
-    (mode, completedBlocks, startedAt, levelBefore) => {
+    (mode, completedBlocks, startedAt, stageBefore) => {
       const dateIso = startedAt.toISOString()
       const log: DailySessionLog = {
         id: dateIso,
@@ -279,7 +307,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
         mode,
         completedBlocks,
         durationSec: Math.round((Date.now() - startedAt.getTime()) / 1000),
-        levelBefore,
+        stageBefore,
       }
       setData((previous) => previous && { ...previous, sessionLogs: [...previous.sessionLogs, log] })
       persist(storageService.sessionLogs.put(log))
@@ -295,6 +323,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
         hasSaveError,
         updateUnit,
         updatePattern,
+        updateFoundation,
         recordHvpt,
         setPacerSpeed,
         saveProbe,
@@ -310,6 +339,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
       hasSaveError,
       updateUnit,
       updatePattern,
+      updateFoundation,
       recordHvpt,
       setPacerSpeed,
       saveProbe,

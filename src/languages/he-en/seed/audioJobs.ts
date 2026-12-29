@@ -1,3 +1,4 @@
+import { foundationAudioPath, foundationAudioTexts } from './foundationSources'
 import { patternImitationPath, patternIntroPath, patternSources } from './patternSources'
 import { passageSources, phraseText } from './passageSources'
 import { seedHvpt } from './seedHvpt'
@@ -31,6 +32,7 @@ export const audioJobs = {
     { path: patternIntroPath(id), text: intro.chunks.join(' ') },
     ...imitations.map(({ sentence }, i) => ({ path: patternImitationPath(id, i), text: sentence })),
   ]),
+  foundations: foundationAudioTexts.map((text) => ({ path: foundationAudioPath(text), text })),
   passages: passageSources.map((source) => ({
     id: source.id,
     path: `passages/${source.id}`,

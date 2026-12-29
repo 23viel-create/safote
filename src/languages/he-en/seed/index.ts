@@ -3,6 +3,7 @@ import { heEnPack } from '../pack'
 import manifest from './audioManifest.json'
 import { seedBaselineKnownLemmas } from './seedBaselineKnownLemmas'
 import { seedCatalog } from './seedCatalog'
+import { seedFoundations } from './seedFoundations'
 import { seedHvpt } from './seedHvpt'
 import { createSeedUnits } from './seedLexicon'
 import { buildSeedPassages } from './seedPassages'
@@ -17,6 +18,7 @@ export const heEnSeed: SeedPack = {
   createUnits: createSeedUnits,
   catalog: seedCatalog,
   patterns: seedPatterns,
+  foundations: seedFoundations,
   passages: buildSeedPassages(heEnPack),
   hvpt: seedHvpt,
   probePassages: buildSeedProbePassages(heEnPack),

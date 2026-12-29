@@ -1,284 +1,352 @@
-import { MIN_SAMPLES_UNIT } from './metrics'
-import { MASTERY_STABILITY_DAYS, PATTERN_MASTERY_WINDOW } from './patterns'
+import { isFoundationDone } from './foundations'
+import { type HvptAccuracy, isContrastPassed } from './hvpt'
+import { passageBlock } from './passageOrder'
 import { countsForReading } from './probe'
 import type {
   DailySessionLog,
+  FoundationCardRef,
+  FoundationLessonProgress,
+  FsrsState,
   LanguagePack,
-  Level,
-  LevelDefinition,
+  LevelSource,
   LexicalUnit,
-  RequirementId,
+  ReadingPassage,
   SentencePatternProgress,
+  StageDefinition,
+  TrackDefinition,
+  TrackId,
   WeeklyTransferProbe,
 } from './types'
 
 /**
- * Position on a language pack's 0-5 scale. It rests on first-time achievements and best
- * measurements, so neither time away nor a weak day can lower a level.
+ * Progress in one language: whole levels on five tracks, and an official stage title that
+ * takes all of them together.
+ *
+ * Levels rest on first-time achievements, best measurements and counts that only grow, so
+ * neither time away nor a weak day can lower one.
  */
-export interface LevelRequirement {
-  id: RequirementId
-  labelL1: string
-  /** Plain L1 without technical numbers. */
-  currentDisplay: string
-  targetDisplay: string
-  /** Share of the way from the current level's gate to the next one's. */
-  ratio01: number
-  met: boolean
-  /** `false` until there is a measurement or practice to judge by. */
-  isMeasured: boolean
-  /** Exact values and thresholds, in language-neutral abbreviations. */
-  advancedDetail: string
+export interface TrackSnapshot {
+  id: TrackId
+  /** Whole level that counts now, never above `unlockableCapLevel`. */
+  currentLevel: number
+
+  // Stage window: only the part between this stage and the next one.
+  /** What the current stage took. */
+  prevStageReq: number
+  /** What the next stage takes; at the top, what the last one took. 0: not part of it yet. */
+  nextStageReq: number
+  /** 0–1 between the two. Includes the part of a level still being earned; 1 only when met. */
+  windowRatio01: number
+  /** Whole levels beyond what the next stage takes. */
+  surplusLevels: number
+  isBlockingNextStage: boolean
+
+  // Full track.
+  maxLevel: number
+  /** `currentLevel / maxLevel`. */
+  fullRatio01: number
+  /** Highest level that can count at the current stage. */
+  unlockableCapLevel: number
+  isAtLookaheadCap: boolean
+  /** Earned levels above the cap. They count as soon as the stage allows. */
+  bankedLevels: number
+  /** Highest stage whose requirement for this track is met. */
+  reachedStage: number
+  /** What the level is made of, in language-neutral abbreviations. For Advanced Mode. */
+  advancedMetrics: TrackMetric[]
 }
 
-export interface LevelSnapshot {
+export interface TrackMetric {
+  kind: LevelSource['kind']
+  /** Levels that this source adds, before the track is rounded down. */
+  levels: number
+  detail: string
+}
+
+export interface ProgressionSnapshot {
   pairId: string
-  currentLevel: Level
-  /** `null` at the top of the scale. */
-  nextLevel: Level | null
-  /** 0–1 towards `nextLevel`; 1 at the top. */
-  progressInLevel: number
-  /** What the next level takes, or at the top, what the last one took. */
-  requirements: LevelRequirement[]
-  /** The measured ability that reaches furthest up the scale. */
-  strongestArea: RequirementId | null
+  /** 1–12. */
+  currentStage: number
+  /** `null` at the top. */
+  nextStage: number | null
+  officialStageDef: StageDefinition
+  nextStageDef: StageDefinition | null
+  /** 0–1 towards the next stage, averaged over the tracks it asks for; 1 at the top. */
+  progressToNext: number
+  /** In the pack's order. */
+  tracks: TrackSnapshot[]
+  /** Tracks that hold the next stage back, the one with the longest way to go first. */
+  blockingTracks: TrackId[]
+  /** The track furthest up the stages; `null` before anything was earned. */
+  strongestTrack: TrackId | null
   /** At the recent pace; `null` with fewer than three sessions or without any gain. */
   estimatedSessionsToNext: number | null
   estimatedWeeksToNext: number | null
 }
 
-export interface LevelInput {
+export interface ProgressionInput {
   pack: LanguagePack
+  foundationCards: readonly FoundationCardRef[]
+  foundations: readonly FoundationLessonProgress[]
+  hvptStats: HvptAccuracy
   units: readonly LexicalUnit[]
   patterns: readonly SentencePatternProgress[]
-  probes: readonly WeeklyTransferProbe[]
+  passages: readonly ReadingPassage[]
   sessions: readonly DailySessionLog[]
+  probes: readonly WeeklyTransferProbe[]
   now: Date
 }
 
+export const LOOKAHEAD_STAGES = 2
 export const MIN_FORECAST_SESSIONS = 3
 const MS_PER_DAY = 86_400_000
 const FORECAST_WINDOW_MS = 28 * MS_PER_DAY
 /** Practice counts for up to half of an item until it is automatic. */
 const PRACTICE_SHARE = 0.5
-
-const REQUIREMENT_IDS: readonly RequirementId[] = [
-  'words',
-  'patterns',
-  'reading',
-  'retrieval',
-  'speaking',
-]
+/** Remembered reviews that earn the whole practice share. */
+const PRACTICE_REVIEWS = 6
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
+/** Absorbs rounding errors, so that ten tenths make a whole level. */
+const wholeLevels = (score: number) => Math.floor(score + 1e-9)
 
-/** Share of the climb from `base` to `target`. */
-const climbed = (base: number, value: number, target: number) =>
-  value >= target ? 1 : clamp01((value - base) / (target - base))
-
-/** Same, where lower is better. Without a base the share is the ratio to the target. */
-const descended = (base: number | null, value: number, target: number) =>
-  value <= target
+/**
+ * 1 once automatic, and up to a half before. Reviews minus lapses never goes down: a lapse
+ * adds one to both.
+ */
+const itemCredit = (item: { firstAutomatedIso: string | null; fsrs: FsrsState }) =>
+  item.firstAutomatedIso !== null
     ? 1
-    : base === null || base <= target
-      ? clamp01(target / value)
-      : clamp01((base - value) / (base - target))
+    : Math.min(1, (item.fsrs.reps - item.fsrs.lapses) / PRACTICE_REVIEWS) * PRACTICE_SHARE
 
-interface Evidence {
-  automatedUnits: number
-  /** Practice credit of units that were never automatic, 0–`PRACTICE_SHARE`, best first. */
-  unitCredits: number[]
-  masteredPatterns: number
-  patternCredits: number[]
-  probes: WeeklyTransferProbe[]
-}
-
-function collectMastery(
-  items: readonly Pick<LexicalUnit, 'firstAutomatedIso' | 'recentOutcomes'>[],
-  answersNeeded: number,
-): { achieved: number; credits: number[] } {
-  const open = items.filter((item) => item.firstAutomatedIso === null)
-  const credits = open
-    .map(({ recentOutcomes }) =>
-      Math.min(1, recentOutcomes.filter(Boolean).length / answersNeeded) * PRACTICE_SHARE,
-    )
-    .sort((a, b) => b - a)
-  return { achieved: items.length - open.length, credits }
-}
-
-/** Only records of the pack's own pair count, whatever the caller passes in. */
-function collectEvidence({ pack: { pairId }, units, patterns, probes }: LevelInput): Evidence {
-  const isOwn = (record: { pairId: string }) => record.pairId === pairId
-  const words = collectMastery(units.filter(isOwn), MIN_SAMPLES_UNIT)
-  const sentences = collectMastery(patterns.filter(isOwn), PATTERN_MASTERY_WINDOW)
+function scoreItems(
+  kind: 'units' | 'patterns',
+  items: readonly { firstAutomatedIso: string | null; fsrs: FsrsState }[],
+  levelsPerItem: number,
+): TrackMetric {
+  const automated = items.filter((item) => item.firstAutomatedIso !== null).length
+  const credit = items.reduce((sum, item) => sum + itemCredit(item), 0)
   return {
-    automatedUnits: words.achieved,
-    unitCredits: words.credits,
-    masteredPatterns: sentences.achieved,
-    patternCredits: sentences.credits,
-    probes: probes.filter(isOwn),
+    kind,
+    levels: credit * levelsPerItem,
+    detail: `auto ${automated}/${items.length} · Σ ${credit.toFixed(1)} × ${levelsPerItem}`,
   }
 }
 
-/** Best result by `score`, the first one winning ties. */
-const best = <T>(items: readonly T[], score: (item: T) => number): T | undefined =>
-  items.reduce<T | undefined>(
-    (top, item) => (top === undefined || score(item) > score(top) ? item : top),
-    undefined,
-  )
+/** Leading steps that were reached. */
+const stepsReached = <T>(steps: readonly T[], isReached: (step: T) => boolean): number => {
+  const firstOpen = steps.findIndex((step) => !isReached(step))
+  return firstOpen < 0 ? steps.length : firstOpen
+}
 
-/** One gate of `to`, with progress counted from `from`; `null` if `to` does not require it. */
-function evaluateRequirement(
-  id: RequirementId,
-  from: LevelDefinition,
-  to: LevelDefinition,
-  evidence: Evidence,
-  pack: LanguagePack,
-): LevelRequirement | null {
-  const { coachCopy: copy, thresholds } = pack
-  const labelL1 = copy.requirementLabels[id]
+function scoreMeasure(
+  kind: 'reading_speed' | 'run_length',
+  values: readonly number[],
+  steps: readonly number[],
+  label: string,
+  digits: number,
+): TrackMetric {
+  const best = values.length > 0 ? Math.max(...values) : null
+  const levels = best === null ? 0 : stepsReached(steps, (step) => best >= step)
+  const next = steps[levels]
+  return {
+    kind,
+    levels,
+    detail: `${label} ${best === null ? '–' : best.toFixed(digits)}${next === undefined ? '' : ` / ≥ ${next}`}`,
+  }
+}
 
-  if (id === 'words' || id === 'patterns') {
-    const isWords = id === 'words'
-    const target = isWords ? to.automatedUnitsTarget : to.masteredPatternsTarget
-    if (target <= 0) return null
-    const base = isWords ? from.automatedUnitsTarget : from.masteredPatternsTarget
-    const achieved = isWords ? evidence.automatedUnits : evidence.masteredPatterns
-    const credits = isWords ? evidence.unitCredits : evidence.patternCredits
-    // Practice credit only fills places that are still open, so it can never pass the gate.
-    const credit = credits
-      .slice(0, Math.max(0, target - achieved))
-      .reduce((sum, value) => sum + value, 0)
-    return {
-      id,
-      labelL1,
-      currentDisplay: copy.countOf(Math.min(achieved, target), target),
-      targetDisplay: String(target),
-      ratio01: climbed(base, achieved + credit, target),
-      met: achieved >= target,
-      isMeasured: achieved + credit > 0,
-      advancedDetail: isWords
-        ? `${achieved}/${target} · RT ≤ ${thresholds.automatedRtMaxMs} ms · CVRT ≤ ${thresholds.automatedCvrtMax}`
-        : `${achieved}/${target} · FSRS S ≥ ${MASTERY_STABILITY_DAYS} d`,
+function scoreSource(source: LevelSource, trackId: TrackId, input: ProgressionInput): TrackMetric {
+  const { pack, probes, sessions } = input
+  const { kind } = source
+  switch (kind) {
+    case 'foundations': {
+      const cards = input.foundationCards.filter((card) => card.trackId === trackId)
+      const statusOf = (id: string) => input.foundations.find((entry) => entry.id === id)
+      const done = cards.filter(({ id }) => isFoundationDone(statusOf(id)))
+      const mastered = done.filter(({ id }) => statusOf(id)?.status === 'mastered').length
+      return {
+        kind,
+        levels: done.length * source.levelsPerItem,
+        detail: `mastered ${mastered} · skipped_known ${done.length - mastered} / ${cards.length}`,
+      }
+    }
+    case 'sounds': {
+      const passed = Object.values(input.hvptStats).filter(isContrastPassed).length
+      return { kind, levels: passed * source.levelsPerItem, detail: `HVPT ≥ 80%: ${passed}` }
+    }
+    case 'units':
+      return scoreItems(kind, input.units, source.levelsPerItem)
+    case 'patterns':
+      return scoreItems(kind, input.patterns, source.levelsPerItem)
+    case 'passages': {
+      const read = input.passages.filter(({ id }) =>
+        sessions.some((log) => log.completedBlocks.includes(passageBlock(id))),
+      ).length
+      return {
+        kind,
+        levels: read * source.levelsPerItem,
+        detail: `texts ${read}/${input.passages.length}`,
+      }
+    }
+    case 'sessions': {
+      const count = sessions.filter((log) =>
+        log.completedBlocks.some((block) => source.blocks.includes(block)),
+      ).length
+      return {
+        kind,
+        levels: Math.min(source.maxLevels, count * source.levelsPerItem),
+        detail: `sessions ${count} × ${source.levelsPerItem}, max ${source.maxLevels}`,
+      }
+    }
+    case 'reading_speed':
+      return scoreMeasure(
+        kind,
+        probes.flatMap((probe) =>
+          countsForReading(probe, pack.thresholds) ? probe.unseenReadingSpeed : [],
+        ),
+        source.steps,
+        pack.readingSpeedUnit.toUpperCase(),
+        0,
+      )
+    case 'run_length':
+      return scoreMeasure(
+        kind,
+        probes.flatMap((probe) => probe.meanLengthOfRun ?? []),
+        source.steps,
+        'MLR',
+        1,
+      )
+    case 'word_access': {
+      const results = probes.flatMap(({ semanticMeanRtMs: rtMs, semanticCvrt: cvrt }) =>
+        rtMs === null
+          ? []
+          : {
+              rtMs,
+              cvrt,
+              levels: stepsReached(
+                source.steps,
+                ({ maxMeanRtMs, maxCvrt }) =>
+                  rtMs <= maxMeanRtMs && (maxCvrt === null || (cvrt !== null && cvrt <= maxCvrt)),
+              ),
+            },
+      )
+      const top = results.reduce<(typeof results)[number] | null>(
+        (best, result) =>
+          best === null ||
+          result.levels > best.levels ||
+          (result.levels === best.levels && result.rtMs < best.rtMs)
+            ? result
+            : best,
+        null,
+      )
+      const next = source.steps[top?.levels ?? 0]
+      const target = next
+        ? ` / RT ≤ ${next.maxMeanRtMs} ms${next.maxCvrt === null ? '' : ` · CVRT ≤ ${next.maxCvrt}`}`
+        : ''
+      return {
+        kind,
+        levels: top?.levels ?? 0,
+        detail: top
+          ? `RT ${Math.round(top.rtMs)} ms · CVRT ${top.cvrt?.toFixed(2) ?? '–'}${target}`
+          : `RT –${target}`,
+      }
     }
   }
+}
 
-  const measured = (ratio: number | null, advancedDetail: string): LevelRequirement => ({
+interface EarnedTrack {
+  track: TrackDefinition
+  /** Exact, including the part of a level still being earned. */
+  score: number
+  level: number
+  metrics: TrackMetric[]
+}
+
+function earn(track: TrackDefinition, input: ProgressionInput): EarnedTrack {
+  const metrics = track.levelSources.map((source) => scoreSource(source, track.id, input))
+  const score = Math.min(
+    track.maxLevel,
+    metrics.reduce((sum, { levels }) => sum + levels, 0),
+  )
+  return { track, score, level: wholeLevels(score), metrics }
+}
+
+const requirement = (stage: StageDefinition, id: TrackId) => stage.requiredTrackLevels[id]
+
+/** Whether every track that takes part in the stage is far enough. A threshold of 0 never blocks. */
+const isStageReached = (stage: StageDefinition, earned: readonly EarnedTrack[]) =>
+  earned.every(({ track, level }) => level >= requirement(stage, track.id))
+
+/** Highest level that counts while the official stage is `currentStage`. */
+export function lookaheadCap(
+  { maxLevel, lookaheadPolicy, id }: TrackDefinition,
+  stages: readonly StageDefinition[],
+  currentStage: number,
+): number {
+  if (lookaheadPolicy === 'unbounded') return maxLevel
+  const furthest = stages[Math.min(stages.length, currentStage + LOOKAHEAD_STAGES) - 1]!
+  return Math.min(maxLevel, requirement(furthest, id))
+}
+
+function snapshotTrack(
+  { track, score, level: earnedLevel, metrics }: EarnedTrack,
+  stages: readonly StageDefinition[],
+  stageIndex: number,
+): TrackSnapshot {
+  const { id, maxLevel, lookaheadPolicy } = track
+  const current = stages[stageIndex]!
+  const next = stages[stageIndex + 1]
+  const cap = lookaheadCap(track, stages, current.stage)
+  const currentLevel = Math.min(earnedLevel, cap)
+  const prevStageReq = requirement(current, id)
+  const nextStageReq = requirement(next ?? current, id)
+  const isMet = currentLevel >= nextStageReq
+  // What the next stages ask for only grows, so the first one that is not met ends the search.
+  const firstOpen = stages.findIndex((stage) => currentLevel < requirement(stage, id))
+  return {
     id,
-    labelL1,
-    currentDisplay: copy.closeness(ratio),
-    targetDisplay: copy.requirementTargets[id],
-    ratio01: ratio ?? 0,
-    met: ratio === 1,
-    isMeasured: ratio !== null,
-    advancedDetail,
-  })
-
-  if (id === 'reading') {
-    const { minReadingSpeed: target } = to
-    if (target === null) return null
-    const minComprehension = Math.max(
-      to.minComprehensionRatio ?? 0,
-      thresholds.comprehensionGateMin,
-    )
-    const speed = best(
-      evidence.probes.flatMap((probe) =>
-        countsForReading(probe, { comprehensionGateMin: minComprehension })
-          ? probe.unseenReadingSpeed
-          : [],
-      ),
-      (value) => value,
-    )
-    return measured(
-      speed === undefined ? null : climbed(from.minReadingSpeed ?? 0, speed, target),
-      `${speed === undefined ? '–' : Math.round(speed)} / ≥ ${target} ${pack.readingSpeedUnit.toUpperCase()} · C ≥ ${minComprehension}`,
-    )
+    currentLevel,
+    prevStageReq,
+    nextStageReq,
+    windowRatio01: isMet ? 1 : clamp01((score - prevStageReq) / (nextStageReq - prevStageReq)),
+    surplusLevels: Math.max(0, currentLevel - nextStageReq),
+    isBlockingNextStage: next !== undefined && !isMet,
+    maxLevel,
+    fullRatio01: currentLevel / maxLevel,
+    unlockableCapLevel: cap,
+    isAtLookaheadCap: lookaheadPolicy === 'plus_two_stages' && cap < maxLevel && currentLevel >= cap,
+    bankedLevels: earnedLevel - currentLevel,
+    reachedStage: firstOpen < 0 ? stages.length : firstOpen,
+    advancedMetrics: metrics,
   }
-
-  if (id === 'retrieval') {
-    const { maxMeanRtMs, maxCvrt } = to
-    if (maxMeanRtMs === null) return null
-    // Speed and stability have to come together, so each probe is scored on both.
-    const results = evidence.probes.flatMap(({ semanticMeanRtMs: rtMs, semanticCvrt: cvrt }) => {
-      if (rtMs === null || (maxCvrt !== null && cvrt === null)) return []
-      const speedShare = descended(from.maxMeanRtMs, rtMs, maxMeanRtMs)
-      const ratio =
-        maxCvrt === null || cvrt === null
-          ? speedShare
-          : (speedShare + descended(from.maxCvrt, cvrt, maxCvrt)) / 2
-      return { ratio, rtMs, cvrt }
-    })
-    const top = best(results, ({ ratio }) => ratio)
-    const cvrtText =
-      maxCvrt === null ? '' : ` · CVRT ${top?.cvrt?.toFixed(2) ?? '–'} / ≤ ${maxCvrt}`
-    return measured(
-      top?.ratio ?? null,
-      `RT ${top ? Math.round(top.rtMs) : '–'} / ≤ ${maxMeanRtMs} ms${cvrtText}`,
-    )
-  }
-
-  const { minMlr } = to
-  if (minMlr === null) return null
-  const run = best(
-    evidence.probes.flatMap((probe) => probe.meanLengthOfRun ?? []),
-    (value) => value,
-  )
-  return measured(
-    run === undefined ? null : climbed(from.minMlr ?? 0, run, minMlr),
-    `MLR ${run === undefined ? '–' : run.toFixed(1)} / ≥ ${minMlr}`,
-  )
 }
 
-const evaluateLevel = (level: number, evidence: Evidence, pack: LanguagePack) =>
-  REQUIREMENT_IDS.flatMap(
-    (id) =>
-      evaluateRequirement(
-        id,
-        pack.levelScale[level - 1]!,
-        pack.levelScale[level]!,
-        evidence,
-        pack,
-      ) ?? [],
-  )
-
-/** How far up the scale one ability reaches on its own. */
-function reachOf(id: RequirementId, evidence: Evidence, pack: LanguagePack): number {
-  let reach = 0
-  for (let level = 1; level < pack.levelScale.length; level++) {
-    const requirement = evaluateLevel(level, evidence, pack).find((r) => r.id === id)
-    if (!requirement) continue
-    if (!requirement.isMeasured) return 0
-    if (!requirement.met) return Math.max(reach, level - 1 + requirement.ratio01)
-    reach = level
-  }
-  return reach
-}
-
-/** Place on the scale as one number: 2.4 is 40% of the way from level 2 to level 3. */
-export const levelPosition = ({ currentLevel, nextLevel, progressInLevel }: LevelSnapshot) =>
-  currentLevel + (nextLevel === null ? 0 : progressInLevel)
+/** Stage and the way to the next one as one number: 2.4 is 40% of the way from 2 to 3. */
+export const stagePosition = ({ currentStage, nextStage, progressToNext }: ProgressionSnapshot) =>
+  currentStage + (nextStage === null ? 0 : progressToNext)
 
 /**
  * Projects the pace of the last 28 days of practice. The window ends at the latest session
  * rather than today, so a break neither erases the estimate nor makes it worse.
  */
 function forecast(
-  { pack, sessions, now }: LevelInput,
+  { sessions, now }: ProgressionInput,
   position: number,
-): Pick<LevelSnapshot, 'estimatedSessionsToNext' | 'estimatedWeeksToNext'> {
+): Pick<ProgressionSnapshot, 'estimatedSessionsToNext' | 'estimatedWeeksToNext'> {
   const none = { estimatedSessionsToNext: null, estimatedWeeksToNext: null }
   const history = sessions
-    .filter((log) => log.pairId === pack.pairId && Date.parse(log.dateIso) <= now.getTime())
-    .map(({ dateIso, levelBefore }) => ({ timeMs: Date.parse(dateIso), levelBefore }))
+    .map(({ dateIso, stageBefore }) => ({ timeMs: Date.parse(dateIso), stageBefore }))
+    .filter(({ timeMs }) => timeMs <= now.getTime())
     .sort((a, b) => a.timeMs - b.timeMs)
   const latestMs = history.at(-1)?.timeMs ?? 0
   const recent = history.filter(({ timeMs }) => timeMs > latestMs - FORECAST_WINDOW_MS)
-  const startIndex = recent.findIndex(({ levelBefore }) => levelBefore !== undefined)
+  const startIndex = recent.findIndex(({ stageBefore }) => stageBefore !== undefined)
   if (startIndex < 0) return none
 
   const counted = recent.slice(startIndex)
   const start = counted[0]!
-  const gain = position - start.levelBefore!
+  const gain = position - start.stageBefore!
   if (counted.length < MIN_FORECAST_SESSIONS || gain <= 0) return none
 
   const remaining = Math.floor(position) + 1 - position
@@ -291,40 +359,63 @@ function forecast(
   }
 }
 
-export function computeLevelSnapshot(input: LevelInput): LevelSnapshot {
-  const { pack } = input
-  const evidence = collectEvidence(input)
-  const topLevel = pack.levelScale.length - 1
-
-  let currentLevel = 0
-  while (
-    currentLevel < topLevel &&
-    evaluateLevel(currentLevel + 1, evidence, pack).every(({ met }) => met)
-  ) {
-    currentLevel++
+/**
+ * Only records of the pack's own pair count, whatever the caller passes in. `hvptStats` carry
+ * no pair, so they must come from the pair's own storage key.
+ */
+export function computeProgressionSnapshot(raw: ProgressionInput): ProgressionSnapshot {
+  const { pack } = raw
+  const isOwn = (record: { pairId: string }) => record.pairId === pack.pairId
+  const input: ProgressionInput = {
+    ...raw,
+    foundations: raw.foundations.filter(isOwn),
+    units: raw.units.filter(isOwn),
+    patterns: raw.patterns.filter(isOwn),
+    passages: raw.passages.filter(isOwn),
+    sessions: raw.sessions.filter(isOwn),
+    probes: raw.probes.filter(isOwn),
   }
+  const { stages } = pack
+  const earned = pack.tracks.map((track) => earn(track, input))
 
-  const isTop = currentLevel === topLevel
-  const requirements = evaluateLevel(isTop ? topLevel : currentLevel + 1, evidence, pack)
-  const progressInLevel = isTop
-    ? 1
-    : requirements.reduce((sum, { ratio01 }) => sum + ratio01, 0) / requirements.length
-  const strongestArea = best(
-    REQUIREMENT_IDS.map((id) => ({ id, reach: reachOf(id, evidence, pack) })).filter(
-      ({ reach }) => reach > 0,
-    ),
-    ({ reach }) => reach,
-  )
+  let index = 0
+  while (index + 1 < stages.length && isStageReached(stages[index + 1]!, earned)) index++
+  const officialStageDef = stages[index]!
+  const nextStageDef = stages[index + 1] ?? null
+
+  const tracks = earned.map((track) => snapshotTrack(track, stages, index))
+  const active = tracks.filter(({ nextStageReq }) => nextStageReq > 0)
+  const progressToNext =
+    nextStageDef === null || active.length === 0
+      ? 1
+      : active.reduce((sum, { windowRatio01 }) => sum + windowRatio01, 0) / active.length
+  const strongest = tracks
+    .filter(({ currentLevel }) => currentLevel > 0)
+    .reduce<TrackSnapshot | null>(
+      (best, track) =>
+        best === null ||
+        track.reachedStage > best.reachedStage ||
+        (track.reachedStage === best.reachedStage && track.windowRatio01 > best.windowRatio01)
+          ? track
+          : best,
+      null,
+    )
 
   return {
     pairId: pack.pairId,
-    currentLevel: currentLevel as Level,
-    nextLevel: isTop ? null : ((currentLevel + 1) as Level),
-    progressInLevel,
-    requirements,
-    strongestArea: strongestArea?.id ?? null,
-    ...(isTop
+    currentStage: officialStageDef.stage,
+    nextStage: nextStageDef?.stage ?? null,
+    officialStageDef,
+    nextStageDef,
+    progressToNext,
+    tracks,
+    blockingTracks: tracks
+      .filter(({ isBlockingNextStage }) => isBlockingNextStage)
+      .sort((a, b) => a.windowRatio01 - b.windowRatio01)
+      .map(({ id }) => id),
+    strongestTrack: strongest?.id ?? null,
+    ...(nextStageDef === null
       ? { estimatedSessionsToNext: null, estimatedWeeksToNext: null }
-      : forecast(input, currentLevel + progressInLevel)),
+      : forecast(input, officialStageDef.stage + progressToNext)),
   }
 }

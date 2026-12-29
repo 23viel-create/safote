@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { LevelSnapshot } from '../../engine/levels'
+import type { ProgressionSnapshot } from '../../engine/levels'
 import { paceLine, percentPair } from './format'
 
 it('shows a small gain with one decimal, and an unchanged value without', () => {
@@ -10,14 +10,14 @@ it('shows a small gain with one decimal, and an unchanged value without', () => 
 })
 
 it('states the pace only when there is one', () => {
-  const snapshot = (sessions: number | null, weeks: number | null, nextLevel = 3) =>
+  const snapshot = (sessions: number | null, weeks: number | null, nextStage = 3) =>
     ({
-      nextLevel,
+      nextStage,
       estimatedSessionsToNext: sessions,
       estimatedWeeksToNext: weeks,
-    }) as LevelSnapshot
-  expect(paceLine(snapshot(6, 2), 5)).toBe('בקצב שלכם: עוד ~6 סשנים לרמה 3, כ-2 שבועות')
-  expect(paceLine(snapshot(80, 30), 5)).toBe('בקצב שלכם: עוד ~80 סשנים לרמה 3')
+    }) as ProgressionSnapshot
+  expect(paceLine(snapshot(6, 2), 5)).toBe('בקצב שלכם: עוד ~6 סשנים לשלב 3, כ-2 שבועות')
+  expect(paceLine(snapshot(80, 30), 5)).toBe('בקצב שלכם: עוד ~80 סשנים לשלב 3')
   expect(paceLine(snapshot(null, null), 2)).toContain('אחרי שלושה סשנים')
   expect(paceLine(snapshot(null, null), 9)).toContain('תתעדכן')
 })

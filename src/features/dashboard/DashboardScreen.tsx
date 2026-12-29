@@ -1,16 +1,16 @@
 import { useActivePack } from '../../components/ActivePackContext'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import type { TrackId } from '../../engine/types'
 import { type NorthStarId, computeNorthStars, getProbeStatus } from '../../engine/probeSchedule'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
-import { LevelCard } from '../level/LevelCard'
-import { RequirementList } from '../level/RequirementList'
+import { StageCard } from '../progress/StageCard'
 import { usePreferences } from '../settings/PreferencesContext'
 import { AdvancedModeSwitch } from '../settings/toggles'
 import { CapabilityOdometer } from './CapabilityOdometer'
 import { PlainTrends } from './PlainTrends'
-import { GateTable, MemoryTable } from './RawTables'
+import { FoundationTable, MemoryTable, StageTable, TrackScoreTable } from './RawTables'
 import { TrendChart } from './TrendChart'
 import { metricViews } from './metrics'
 
@@ -27,15 +27,21 @@ const SECTIONS: { title: string; note?: string; ids: NorthStarId[] }[] = [
 interface DashboardScreenProps {
   onClose: () => void
   onMeasure: () => void
+  onOpenTrack: (trackId: TrackId) => void
   onOpenCustomPassages: () => void
 }
 
-export function DashboardScreen({ onClose, onMeasure, onOpenCustomPassages }: DashboardScreenProps) {
-  const { levelScale } = useActivePack()
+export function DashboardScreen({
+  onClose,
+  onMeasure,
+  onOpenTrack,
+  onOpenCustomPassages,
+}: DashboardScreenProps) {
+  const { stages, tracks } = useActivePack()
   const { probes, ai } = useLearner()
   const { snapshot } = useCoach()
   const { advancedMetricsMode } = usePreferences()
-  const { currentLevel, nextLevel, requirements } = snapshot
+  const { currentStage, nextStage, blockingTracks } = snapshot
   const { kind } = getProbeStatus(probes, new Date())
 
   return (
@@ -43,14 +49,18 @@ export function DashboardScreen({ onClose, onMeasure, onOpenCustomPassages }: Da
       <ScreenHeader title="ההתקדמות שלי" onClose={onClose} closeLabel="חזרה" />
       <main className="flex flex-1 flex-col gap-8 pb-6">
         <AdvancedModeSwitch />
-        <LevelCard snapshot={snapshot} />
+        <StageCard snapshot={snapshot} onOpenTrack={onOpenTrack} />
 
-        <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-bold">
-            {nextLevel === null ? 'מה הביא אתכם לכאן' : `מה יקדם אתכם לרמה ${nextLevel}`}
-          </h2>
-          <RequirementList requirements={requirements} />
-        </section>
+        {nextStage !== null && (
+          <section>
+            <h2 className="text-lg font-bold">מה יפתח את שלב {nextStage}</h2>
+            <p className="mt-1 text-muted">
+              {`${blockingTracks
+                .map((id) => tracks.find((track) => track.id === id)!.titleL1)
+                .join(', ')}. שלב נפתח כשכל המסלולים מגיעים ליעד, ומה שכבר הושג נשמר.`}
+            </p>
+          </section>
+        )}
 
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold">מאז הבדיקה הראשונה</h2>
@@ -59,19 +69,19 @@ export function DashboardScreen({ onClose, onMeasure, onOpenCustomPassages }: Da
 
         <details>
           <summary className="touch-target focus-ring flex cursor-pointer items-center text-sm text-accent">
-            כל הרמות, מ-0 עד 5
+            כל השלבים, מ-1 עד {stages.length}
           </summary>
           <ol className="divide-y divide-line">
-            {levelScale.map(({ level, titleL1, summaryL1 }) => (
+            {stages.map(({ stage, titleL1, summaryL1 }) => (
               <li
-                key={level}
-                aria-current={level === currentLevel ? 'step' : undefined}
+                key={stage}
+                aria-current={stage === currentStage ? 'step' : undefined}
                 className="flex gap-3 py-3"
               >
                 <span
-                  className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${level <= currentLevel ? 'bg-accent text-on-accent' : 'bg-tint'}`}
+                  className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${stage <= currentStage ? 'bg-accent text-on-accent' : 'bg-tint'}`}
                 >
-                  {level}
+                  {stage}
                 </span>
                 <span>
                   <span className="font-semibold">{titleL1}</span>
@@ -184,8 +194,16 @@ function RawMetrics() {
 
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold">ספי הרמות</h2>
-        <GateTable currentLevel={snapshot.currentLevel} />
+        <h2 className="text-lg font-bold">ספי השלבים</h2>
+        <StageTable nextStage={snapshot.nextStage} />
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-bold">ציוני המסלולים</h2>
+        <TrackScoreTable tracks={snapshot.tracks} />
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-bold">כרטיסי יסוד</h2>
+        <FoundationTable />
       </section>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-bold">

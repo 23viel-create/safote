@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { useActivePack } from '../../components/ActivePackContext'
-import { planPatterns } from '../../engine/conductor'
-import { levelPosition } from '../../engine/levels'
-import type { PlanStepKind, SessionMode } from '../../engine/types'
+import { foundationBlock, planPatterns } from '../../engine/conductor'
+import { stagePosition } from '../../engine/levels'
+import type { PlanStepKind, SessionMode, TrackId } from '../../engine/types'
+import { PrimaryButton } from '../../components/buttons'
+import { FoundationLesson } from '../foundations/FoundationLesson'
+import { RefresherProvider } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
 import { PatternBuilder } from '../patterns/PatternBuilder'
@@ -25,13 +28,16 @@ type PassageBlock = 'reading' | 'shadowing' | 'speaking'
 type Focus = DrillKind | PassageBlock | 'patterns'
 
 export type Launch =
-  | { mode: SessionMode; focus?: undefined }
+  | { mode: SessionMode; focus?: undefined; track?: undefined }
   /** One exercise on its own. */
-  | { mode: SessionMode; focus: Focus }
+  | { mode: SessionMode; focus: Focus; track?: undefined }
+  /** A short session for one track. */
+  | { mode: 'micro'; focus?: undefined; track: TrackId }
 
 type Block = PlanStepKind | 'focus' | 'done'
 
 const TITLES: Record<Block, string> = {
+  foundation: 'יסודות ומבנה',
   words: 'מילים וצלילים',
   patterns: 'בניית משפטים',
   reading: 'קריאה חוזרת',
@@ -44,17 +50,25 @@ const TITLES: Record<Block, string> = {
 const isDrill = (focus: Focus): focus is DrillKind =>
   focus === 'intro' || focus === 'orthographic' || focus === 'semantic' || focus === 'hvpt'
 
-export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () => void }) {
+interface SessionScreenProps {
+  launch: Launch
+  onExit: () => void
+  /** Shows a foundation card over the session. */
+  onOpenCard: (cardId: string) => void
+}
+
+export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps) {
   const pack = useActivePack()
   const { units, patterns, passages, seed, hvptAccuracy, logSession } = useLearner()
-  const { snapshot, plan } = useCoach()
+  const { snapshot, plan, planTrack } = useCoach()
   /** Fixed at the start: practice changes the plan, but must not reshuffle a running session. */
   const [start] = useState(() => ({
     at: new Date(),
     snapshot,
     units,
     patterns,
-    plan: plan.sessions[launch.mode],
+    // A track session is offered only when there is one.
+    plan: (launch.track && planTrack(launch.track)) || plan.sessions[launch.mode],
   }))
   const [blocks] = useState<Block[]>(() =>
     launch.focus === undefined
@@ -63,11 +77,16 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
   )
   const [blockIndex, setBlockIndex] = useState(0)
   /** The story read in this session, or chosen for a single exercise. */
-  const [passageId, setPassageId] = useState<string | null>(null)
+  const [passageId, setPassageId] = useState<string | null>(() =>
+    // Without reading, the plan names the story to speak about.
+    launch.focus || blocks.includes('reading') ? null : (start.plan.passage?.passageId ?? null),
+  )
   const completedRef = useRef<string[]>([])
   const block = blocks[blockIndex] ?? 'done'
   const passage = passages.find(({ id }) => id === passageId)
-  const { mode } = launch
+  const { mode } = start.plan
+  const [cardId, setCardId] = useState(start.plan.foundation?.cardId)
+  const card = seed.foundations.find(({ id }) => id === cardId)
 
   const [blockProgress, setBlockProgress] = useState(0)
   // Each block is an equal share of the line, however long it takes.
@@ -78,7 +97,7 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
   /** Saves whatever was completed, once; an abandoned session still counts for what it was. */
   const saveLog = useCallback(() => {
     if (completedRef.current.length > 0) {
-      logSession(mode, completedRef.current, start.at, levelPosition(start.snapshot))
+      logSession(mode, completedRef.current, start.at, stagePosition(start.snapshot))
     }
     completedRef.current = []
   }, [logSession, mode, start])
@@ -97,6 +116,7 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
 
   return (
     <SessionProgressContext value={setBlockProgress}>
+      <RefresherProvider onOpenCard={onOpenCard}>
       <ScreenHeader
         title={TITLES[block]}
         closeLabel="יציאה"
@@ -106,6 +126,18 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
       />
 
       <main className="flex flex-1 flex-col pb-5">
+        {block === 'foundation' && card && (
+          <FoundationLesson
+            key={card.id}
+            card={card}
+            onNext={(next) => (next ? setCardId(next) : advance())}
+            onExit={onExit}
+            onDrilled={(id) => {
+              completedRef.current = [...completedRef.current, foundationBlock(id)]
+            }}
+            renderActions={() => <PrimaryButton onClick={() => advance()}>להמשיך</PrimaryButton>}
+          />
+        )}
         {block === 'words' && (
           <DrillRunner
             createSteps={() => buildDrillSteps(start.plan, drillSource)}
@@ -124,17 +156,17 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
           <PatternBuilder
             planned={
               launch.focus
-                ? planPatterns({ pack, patterns, now: start.at, levelSnapshot: start.snapshot }, 1)
+                ? planPatterns({ pack, patterns, now: start.at, progression: start.snapshot }, 1)
                 : start.plan.patterns
             }
-            load={launch.focus ? FULL_LOAD : mode === 'micro' ? SHORT_LOAD : BRIDGE_LOAD}
+            load={launch.focus || launch.track ? FULL_LOAD : mode === 'micro' ? SHORT_LOAD : BRIDGE_LOAD}
             onFinish={() => advance('patterns')}
             onSkip={() => advance()}
           />
         )}
         {block === 'reading' && (
           <ReadingStudio
-            isCalm={launch.mode === 'receptive_only'}
+            isCalm={mode === 'receptive_only'}
             planned={start.plan.passage}
             onFinish={(id) => {
               setPassageId(id)
@@ -159,8 +191,13 @@ export function SessionScreen({ launch, onExit }: { launch: Launch; onExit: () =
             onSkip={() => advance()}
           />
         )}
-        {block === 'done' && <SessionSummary start={start} onClose={onExit} />}
+        {block === 'done' && <SessionSummary
+            start={start}
+            closeLabel={launch.track ? 'חזרה למסלול' : 'למסך הבית'}
+            onClose={onExit}
+          />}
       </main>
+      </RefresherProvider>
     </SessionProgressContext>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { ReasonPill } from '../../components/ReasonPill'
 import { PrimaryButton } from '../../components/buttons'
 import type { PlannedPattern } from '../../engine/conductor'
+import { ItemNote, useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
 import { useReportProgress } from '../session/SessionProgress'
 import { useScrollToTop } from '../shared/useScrollToTop'
@@ -22,6 +22,7 @@ interface PatternBuilderProps {
 /** From words to sentences: fixed frames with open slots, then whole sentences said aloud. */
 export function PatternBuilder({ planned, load, onFinish, onSkip }: PatternBuilderProps) {
   const { seed, patterns } = useLearner()
+  const { clear } = useRefresher()
   const [steps] = useState(() => buildPatternSteps(planned, seed.patterns, patterns, load))
   const [index, setIndex] = useState(0)
   const [isTyping, setIsTyping] = useState(false)
@@ -40,13 +41,17 @@ export function PatternBuilder({ planned, load, onFinish, onSkip }: PatternBuild
     )
   }
 
-  const next = () => (index + 1 < steps.length ? setIndex(index + 1) : onFinish())
+  const next = () => {
+    clear()
+    if (index + 1 < steps.length) setIndex(index + 1)
+    else onFinish()
+  }
   const drill = item.drills[step.itemIndex]
   const imitation = item.imitations[step.itemIndex]
 
   return (
     <div key={index} className="animate-enter flex flex-1 flex-col gap-3">
-      <ReasonPill>{step.reasonL1}</ReasonPill>
+      <ItemNote reasonL1={step.reasonL1} />
       {step.kind === 'intro' && <PatternIntro item={item} onDone={next} />}
       {step.kind === 'chunk_slot' && drill && (
         <ChunkSlotTask

@@ -53,7 +53,9 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Generated text reaches the UI only through `generateVerifiedPassage`; never render `generatePassageDraft` output directly.
 - Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key.
 - Screens above Home are history entries (`navigationService`); anything to save on leaving must be saved on unmount, because the system's Back action skips exit buttons.
-- Coach wording (headlines, rationales, `reasonL1`, level titles) lives in the pack (`coachCopy`, `levelScale`), never in the engine.
+- Coach wording (headlines, rationales, `reasonL1`, stage and track titles) lives in the pack (`coachCopy`, `stages`, `tracks`), never in the engine.
+- Track levels are whole numbers built only from evidence that never shrinks (firsts, bests, counts). A lapse, a weak drill or a break must not lower one.
+- Foundation cards are always optional and always open. `skipped_known` counts like `mastered` towards a level but stays distinguishable, and opening a card earns nothing.
 - Raw metrics (RT, CVRT, WPM, MLR, FSRS values, exact gates) appear only when `advancedMetricsMode` is on; otherwise use plain Hebrew.
 - Only device preferences are global. Anything about a language belongs to its workspace: rows by `pairId`, settings with a `<pairId>:` key, React state under `WorkspaceProvider`.
 - L1 strings that contain target-language words mark them with braces (`{affect}`) and render through `<MixedText>`.

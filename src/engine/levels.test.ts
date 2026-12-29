@@ -1,229 +1,336 @@
 import { describe, expect, it } from 'vitest'
-import { type LevelInput, computeLevelSnapshot, levelPosition } from './levels'
-import { START, daysAfterStart, makePattern, makeProbe, makeSession, makeUnit } from './testFixtures'
-import { TEST_PACK } from './testPack'
+import { applyActiveReview } from './fsrs'
+import { type ProgressionInput, computeProgressionSnapshot, stagePosition } from './levels'
+import { passageBlock } from './passageOrder'
+import {
+  START,
+  THRESHOLDS,
+  daysAfterStart,
+  makeFoundation,
+  makePassage,
+  makePattern,
+  makeProbe,
+  makeSession,
+  makeUnit,
+} from './testFixtures'
+import { TEST_CARDS, TEST_PACK } from './testPack'
+import type { TrackId } from './types'
 
 const automatedIso = START.toISOString()
-const units = (count: number, isAutomated = true) =>
-  Array.from({ length: count }, (_, i) =>
-    makeUnit({ id: `u${i}`, firstAutomatedIso: isAutomated ? automatedIso : null }),
-  )
+const units = (count: number) =>
+  Array.from({ length: count }, (_, i) => makeUnit({ id: `u${i}`, firstAutomatedIso: automatedIso }))
 const patterns = (count: number) =>
   Array.from({ length: count }, (_, i) =>
     makePattern({ id: `p${i}`, firstAutomatedIso: automatedIso }),
   )
-const probe = (speed: number, rtMs: number, cvrt: number, run: number | null = null) =>
-  makeProbe({
-    unseenReadingSpeed: speed,
-    semanticMeanRtMs: rtMs,
-    semanticCvrt: cvrt,
-    meanLengthOfRun: run,
-  })
 
-const snapshot = (overrides: Partial<LevelInput> = {}) =>
-  computeLevelSnapshot({
+const snapshot = (overrides: Partial<ProgressionInput> = {}) =>
+  computeProgressionSnapshot({
     pack: TEST_PACK,
+    foundationCards: TEST_CARDS,
+    foundations: [],
+    hvptStats: {},
     units: [],
     patterns: [],
-    probes: [],
+    passages: [],
     sessions: [],
+    probes: [],
     now: daysAfterStart(1),
     ...overrides,
   })
-const requirement = (id: string, overrides: Partial<LevelInput>) =>
-  snapshot(overrides).requirements.find((r) => r.id === id)!
+const track = (id: TrackId, overrides: Partial<ProgressionInput> = {}) =>
+  snapshot(overrides).tracks.find((entry) => entry.id === id)!
 
-describe('level 0 to 5', () => {
-  it('starts at 0 with nothing measured', () => {
-    const start = snapshot()
-    expect(start).toMatchObject({
-      currentLevel: 0,
-      nextLevel: 1,
-      progressInLevel: 0,
-      strongestArea: null,
-      estimatedSessionsToNext: null,
+/** Exactly what stage 2 takes. */
+const forStage2: Partial<ProgressionInput> = {
+  units: units(2),
+  patterns: patterns(1),
+  probes: [makeProbe({ unseenReadingSpeed: 85, meanLengthOfRun: 3.2 })],
+}
+/** Everything stage 3 takes, except letters. */
+const beyondLetters: Partial<ProgressionInput> = {
+  units: units(4),
+  patterns: patterns(2),
+  probes: [makeProbe({ unseenReadingSpeed: 100, meanLengthOfRun: 4 })],
+}
+
+describe('12 stages', () => {
+  it('starts at stage 1 with nothing', () => {
+    expect(snapshot()).toMatchObject({
+      currentStage: 1,
+      nextStage: 2,
+      officialStageDef: { titleL1: 'stage 1' },
+      nextStageDef: { titleL1: 'stage 2' },
+      progressToNext: 0,
+      strongestTrack: null,
     })
-    expect(start.requirements.map(({ id }) => id)).toEqual(['reading', 'retrieval'])
-    expect(start.requirements[0]!.currentDisplay).toBe('not measured')
   })
 
-  it.each([
-    [0, 0, probe(79, 1000, 0.3), 0],
-    [0, 0, probe(80, 1500, 0.9), 1],
-    [2, 1, probe(100, 1200, 0.4), 2],
-    [4, 2, probe(120, 1000, 0.35, 4), 3],
-    [6, 3, probe(140, 900, 0.3, 5), 4],
-    [8, 4, probe(160, 780, 0.25, 6), 5],
-  ])('%i units and %i patterns with matching measurements', (words, sentences, result, level) => {
-    const { currentLevel } = snapshot({
-      units: units(words),
-      patterns: patterns(sentences),
-      probes: [result],
-    })
-    expect(currentLevel).toBe(level)
+  it('advances only when every active track meets its threshold', () => {
+    expect(snapshot(forStage2).currentStage).toBe(2)
+    expect(snapshot({ ...forStage2, units: units(1) }).currentStage).toBe(1)
+    expect(snapshot({ ...forStage2, patterns: [] }).currentStage).toBe(1)
+    expect(snapshot({ ...forStage2, probes: [] }).currentStage).toBe(1)
   })
 
-  it('has no next level at the top', () => {
-    const top = snapshot({
+  it('names what is missing, however far the others are', () => {
+    const { currentStage, blockingTracks, strongestTrack } = snapshot({
+      ...forStage2,
       units: units(20),
-      patterns: patterns(9),
-      probes: [probe(300, 500, 0.1, 9)],
-      sessions: [0, 1, 2, 3].map((day) => makeSession(day, { levelBefore: 4 })),
+      probes: [makeProbe({ unseenReadingSpeed: 85 })],
     })
-    expect(top).toMatchObject({
-      currentLevel: 5,
-      nextLevel: null,
-      progressInLevel: 1,
-      estimatedSessionsToNext: null,
-      estimatedWeeksToNext: null,
-    })
-    expect(levelPosition(top)).toBe(5)
-    expect(top.requirements.every(({ met }) => met)).toBe(true)
+    expect(currentStage).toBe(1)
+    expect(blockingTracks).toEqual(['speaking'])
+    expect(strongestTrack).toBe('vocabulary')
   })
 
-  it('needs every gate: mastery cannot replace comprehension, or the reverse', () => {
-    const strong = probe(200, 600, 0.2, 9)
-    expect(snapshot({ units: units(20), patterns: patterns(9) }).currentLevel).toBe(0)
-    expect(snapshot({ probes: [strong] }).currentLevel).toBe(1)
-    expect(snapshot({ units: units(20), probes: [strong] }).currentLevel).toBe(1)
-    const guessed = { ...strong, comprehensionRatio: 0.5 }
+  it('does not wait for a track whose threshold is 0', () => {
+    // Letters stand at 0, and only stage 3 asks for them.
+    const atTwo = snapshot(forStage2)
+    expect(atTwo.currentStage).toBe(2)
+    expect(track('letters_sounds')).toMatchObject({ nextStageReq: 0, isBlockingNextStage: false })
+    expect(snapshot(beyondLetters)).toMatchObject({
+      currentStage: 2,
+      blockingTracks: ['letters_sounds'],
+    })
     expect(
-      snapshot({ units: units(20), patterns: patterns(9), probes: [guessed] }).currentLevel,
-    ).toBe(0)
+      snapshot({ ...beyondLetters, foundations: [makeFoundation('letters-1')] }).currentStage,
+    ).toBe(3)
   })
 
-  it('ignores a reading speed that does not count', () => {
-    const familiar = { ...probe(200, 600, 0.2), isPassageUnseen: false }
-    expect(requirement('reading', { probes: [familiar] })).toMatchObject({
-      isMeasured: false,
-      ratio01: 0,
-      met: false,
+  it('skips ahead when several stages are met at once, and ends at 12', () => {
+    const zero = TEST_PACK.stages.map((stage) => ({
+      ...stage,
+      requiredTrackLevels: { ...stage.requiredTrackLevels, letters_sounds: 0, patterns: 0, reading: 0, speaking: 0 },
+    }))
+    const top = snapshot({ pack: { ...TEST_PACK, stages: zero }, units: units(22) })
+    expect(top).toMatchObject({
+      currentStage: 12,
+      nextStage: null,
+      nextStageDef: null,
+      progressToNext: 1,
+      blockingTracks: [],
+      estimatedSessionsToNext: null,
     })
-  })
-
-  it('needs speed and stability in the same probe', () => {
-    const fast = probe(200, 600, 0.9)
-    const steady = { ...probe(200, 3000, 0.1), weekNumber: 1 }
-    const base = { units: units(2), patterns: patterns(1) }
-    expect(snapshot({ ...base, probes: [fast, steady] }).currentLevel).toBe(1)
-  })
-
-  it('names the ability that reaches furthest', () => {
-    expect(snapshot({ probes: [probe(150, 1400, 0.5)] }).strongestArea).toBe('reading')
-    expect(snapshot({ probes: [probe(85, 800, 0.26)] }).strongestArea).toBe('retrieval')
-  })
-
-  it('shows exact values only in the advanced detail', () => {
-    const { requirements } = snapshot({ probes: [probe(90, 1300, 0.45)] })
-    const byId = Object.fromEntries(requirements.map((r) => [r.id, r]))
-    expect(byId.reading!.advancedDetail).toBe('90 / ≥ 100 WPM · C ≥ 0.8')
-    expect(byId.retrieval!.advancedDetail).toBe('RT 1300 / ≤ 1200 ms · CVRT 0.45 / ≤ 0.4')
-    expect(byId.reading!.currentDisplay).toBe('on the way')
-    for (const { ratio01 } of requirements) {
-      expect(ratio01).toBeGreaterThanOrEqual(0)
-      expect(ratio01).toBeLessThan(1)
-    }
+    expect(top.tracks[1]).toMatchObject({ windowRatio01: 1, isBlockingNextStage: false })
   })
 })
 
-describe('progress never falls', () => {
-  const base = { units: units(3), patterns: patterns(1), probes: [probe(110, 1100, 0.38)] }
-
-  it('stays the same through a long break', () => {
-    const before = snapshot(base)
-    const after = snapshot({ ...base, now: daysAfterStart(400) })
-    expect(before.currentLevel).toBe(2)
-    expect(after).toEqual(before)
+describe('stage window', () => {
+  it('measures only between this stage and the next', () => {
+    // Stage 2 takes 2 word levels and stage 3 takes 4.
+    expect(track('vocabulary', { ...forStage2, units: units(3) })).toMatchObject({
+      currentLevel: 3,
+      prevStageReq: 2,
+      nextStageReq: 4,
+      windowRatio01: 0.5,
+      surplusLevels: 0,
+      isBlockingNextStage: true,
+    })
   })
 
-  it('stays the same after a lapse and after a weaker probe', () => {
-    const before = levelPosition(snapshot(base))
-    const demoted = base.units.map((unit) => ({ ...unit, stage: 'declarative' as const }))
-    const weaker = { ...probe(40, 2500, 0.9), weekNumber: 1 }
-    const after = snapshot({ ...base, units: demoted, probes: [...base.probes, weaker] })
-    expect(levelPosition(after)).toBe(before)
+  it('is empty at the lower end, full at the upper, and never beyond', () => {
+    expect(track('vocabulary', forStage2).windowRatio01).toBe(0)
+    expect(track('vocabulary', { units: units(2) }).windowRatio01).toBe(1)
+    expect(track('vocabulary', { units: units(3) })).toMatchObject({
+      windowRatio01: 1,
+      surplusLevels: 1,
+      isBlockingNextStage: false,
+    })
   })
 
-  it('moves a little with practice, but practice alone never passes a gate', () => {
-    const practiced = units(40, false).map((unit) => ({ ...unit, recentOutcomes: [true] }))
-    const drilled = units(40, false).map((unit) => ({
-      ...unit,
-      recentOutcomes: Array<boolean>(20).fill(true),
-    }))
-    const probes = [probe(90, 1300, 0.45)]
-    const [none, some, much] = [units(40, false), practiced, drilled].map(
-      (list) => requirement('words', { units: list, probes }).ratio01,
-    )
-    expect(none).toBe(0)
-    expect(some).toBeGreaterThan(0)
-    expect(much).toBeGreaterThan(some!)
-    expect(much).toBeLessThanOrEqual(0.5)
-    expect(requirement('words', { units: drilled, probes }).met).toBe(false)
+  it('shows the part of a level still being earned', () => {
+    const practiced = makeUnit({ fsrs: { ...makeUnit().fsrs, reps: 6 } })
+    expect(track('vocabulary', { units: [practiced] })).toMatchObject({
+      currentLevel: 0,
+      windowRatio01: 0.25,
+    })
+  })
+})
+
+describe('full track and lookahead cap', () => {
+  it('leaves a closed track open to its end', () => {
+    expect(
+      track('letters_sounds', { foundations: TEST_CARDS.map(({ id }) => makeFoundation(id)) }),
+    ).toMatchObject({
+      currentLevel: 4,
+      maxLevel: 10,
+      fullRatio01: 0.4,
+      unlockableCapLevel: 10,
+      isAtLookaheadCap: false,
+    })
+  })
+
+  it('holds the others at what the stage after next takes, and banks the rest', () => {
+    // At stage 1 that is stage 3, which takes 4 word levels.
+    expect(track('vocabulary', { units: units(4) })).toMatchObject({
+      currentLevel: 4,
+      unlockableCapLevel: 4,
+      isAtLookaheadCap: true,
+      bankedLevels: 0,
+    })
+    expect(track('vocabulary', { units: units(7) })).toMatchObject({
+      currentLevel: 4,
+      bankedLevels: 3,
+      surplusLevels: 2,
+    })
+  })
+
+  it('counts banked levels as soon as the stage rises', () => {
+    expect(track('vocabulary', { ...forStage2, units: units(7) })).toMatchObject({
+      currentLevel: 6,
+      unlockableCapLevel: 6,
+      bankedLevels: 1,
+    })
+  })
+
+  it('never looks past stage 12', () => {
+    const { tracks } = snapshot({
+      pack: {
+        ...TEST_PACK,
+        stages: TEST_PACK.stages.slice(0, 2),
+      },
+      units: units(9),
+    })
+    expect(tracks[1]!.unlockableCapLevel).toBe(2)
+  })
+})
+
+describe('sources', () => {
+  it('counts sound pairs once they are reliable, and different stories once', () => {
+    const hvptStats = {
+      solid: { attempts: 10, correct: 9 },
+      early: { attempts: 3, correct: 3 },
+      weaker: { attempts: 30, correct: 15, isPassed: true as const },
+    }
+    expect(track('letters_sounds', { hvptStats }).currentLevel).toBe(2)
+    const read = [1, 2].map((day) => makeSession(day, { completedBlocks: [passageBlock('a')] }))
+    expect(
+      track('reading', { passages: [makePassage('a'), makePassage('b')], sessions: read })
+        .currentLevel,
+    ).toBe(1)
+  })
+
+  it('limits what the number of sessions alone can bring', () => {
+    const sessions = (count: number) => Array.from({ length: count }, (_, i) => makeSession(i))
+    expect(track('speaking', { sessions: sessions(2) }).currentLevel).toBe(1)
+    expect(track('speaking', { sessions: sessions(40) }).currentLevel).toBe(2)
+  })
+
+  it('needs speed and stability of word access in the same probe', () => {
+    const access = (rtMs: number, cvrt: number) =>
+      makeProbe({ semanticMeanRtMs: rtMs, semanticCvrt: cvrt })
+    expect(track('vocabulary', { probes: [access(1100, 0.3)] }).currentLevel).toBe(2)
+    expect(
+      track('vocabulary', { probes: [access(1100, 0.6), access(1450, 0.3)] }).currentLevel,
+    ).toBe(1)
+  })
+
+  it('ignores a reading speed that does not count', () => {
+    const probes = [makeProbe({ unseenReadingSpeed: 150, comprehensionRatio: 0.5 })]
+    expect(track('reading', { probes }).currentLevel).toBe(0)
+  })
+})
+
+describe('a level once earned stays', () => {
+  it('through a long break', () => {
+    const later = snapshot({ ...forStage2, now: daysAfterStart(400) })
+    expect(later).toEqual(snapshot({ ...forStage2 }))
+  })
+
+  it('after lapses, wrong answers and a weaker probe', () => {
+    const [first, ...others] = units(2)
+    const lapsed = applyActiveReview(first!, 'again', {
+      now: daysAfterStart(1),
+      isCorrect: false,
+      thresholds: THRESHOLDS,
+    })
+    expect(lapsed.stage).toBe('declarative')
+    const weaker = snapshot({
+      ...forStage2,
+      units: [lapsed, ...others],
+      probes: [...forStage2.probes!, makeProbe({ weekNumber: 1, unseenReadingSpeed: 60, meanLengthOfRun: 2 })],
+    })
+    expect(weaker.currentStage).toBe(2)
+    expect(stagePosition(weaker)).toBe(stagePosition(snapshot(forStage2)))
+  })
+
+  it('also for practice that is still below a level', () => {
+    let unit = makeUnit()
+    const score = () => track('vocabulary', { units: [unit] }).windowRatio01
+    let previous = score()
+    for (const [day, isCorrect] of [true, true, false, true, false, false, true].entries()) {
+      unit = applyActiveReview(unit, isCorrect ? 'good' : 'again', {
+        now: daysAfterStart(day),
+        isCorrect,
+        thresholds: THRESHOLDS,
+      })
+      expect(score()).toBeGreaterThanOrEqual(previous)
+      previous = score()
+    }
+    expect(previous).toBeGreaterThan(0)
   })
 })
 
 describe('pace forecast', () => {
-  // Level 1 and one of the two words for level 2, which has four requirements in all.
-  const state = {
-    units: units(1),
-    probes: [{ ...probe(80, 1500, 0), semanticCvrt: null }],
+  /** Half of the way to stage 2 (0 of 1 in two of the four tracks). */
+  const halfway: Partial<ProgressionInput> = {
+    units: units(2),
+    patterns: patterns(1),
   }
-  const position = levelPosition(snapshot(state))
-  const history = (days: number[], levelBefore = 1) =>
-    days.map((day) => makeSession(day, { levelBefore }))
+  const at = (day: number, stageBefore?: number) =>
+    makeSession(day, { completedBlocks: ['words'], stageBefore })
 
   it('needs three sessions', () => {
-    const two = snapshot({ ...state, sessions: history([0, 3]), now: daysAfterStart(4) })
-    expect(two.estimatedSessionsToNext).toBeNull()
-    expect(two.estimatedWeeksToNext).toBeNull()
+    const { estimatedSessionsToNext } = snapshot({ ...halfway, sessions: [at(0, 1), at(1, 1.2)] })
+    expect(estimatedSessionsToNext).toBeNull()
   })
 
   it('projects the gain per session', () => {
-    expect(position).toBeCloseTo(1.125)
-    const result = snapshot({
-      ...state,
-      sessions: history([0, 2, 5, 7, 9, 11, 14]),
-      now: daysAfterStart(14),
+    const sessions = [at(0, 1), at(3, 1.1), at(7, 1.2), at(14, 1.4)]
+    expect(snapshot({ ...halfway, sessions, now: daysAfterStart(15) })).toMatchObject({
+      progressToNext: 0.5,
+      estimatedSessionsToNext: 4,
+      estimatedWeeksToNext: 2,
     })
-    // 0.125 in 7 sessions leaves 0.875 for 49 more, at 3.5 a week.
-    expect(result.estimatedSessionsToNext).toBe(49)
-    expect(result.estimatedWeeksToNext).toBe(14)
   })
 
   it('does not change during a break', () => {
-    const sessions = history([0, 3, 7, 10])
-    const [soon, late] = [11, 90].map((day) =>
-      snapshot({ ...state, sessions, now: daysAfterStart(day) }),
-    )
-    expect(soon!.estimatedSessionsToNext).not.toBeNull()
-    expect(late).toEqual(soon)
+    const sessions = [at(0, 1), at(3, 1.1), at(7, 1.2)]
+    const soon = snapshot({ ...halfway, sessions, now: daysAfterStart(8) })
+    const late = snapshot({ ...halfway, sessions, now: daysAfterStart(90) })
+    expect(late.estimatedSessionsToNext).toBe(soon.estimatedSessionsToNext)
+    expect(late.estimatedSessionsToNext).not.toBeNull()
   })
 
   it('uses only the last 28 days of practice', () => {
-    const old = history([0, 1, 2, 3], 0)
-    const recent = history([60, 62, 64])
-    const result = snapshot({ ...state, sessions: [...recent, ...old], now: daysAfterStart(65) })
-    expect(result.estimatedSessionsToNext).toBe(21)
+    const old = [at(0, 1), at(1, 1)]
+    const recent = [at(60, 1.25), at(62, 1.3), at(64, 1.4)]
+    const now = daysAfterStart(65)
+    expect(snapshot({ ...halfway, sessions: [...old, ...recent], now })).toEqual(
+      expect.objectContaining({ estimatedSessionsToNext: 6 }),
+    )
   })
 
-  it('offers nothing without a gain or without recorded positions', () => {
-    expect(
-      snapshot({ ...state, sessions: history([0, 1, 2], position) }).estimatedSessionsToNext,
-    ).toBeNull()
-    expect(
-      snapshot({ ...state, sessions: [0, 1, 2].map((day) => makeSession(day)) })
-        .estimatedSessionsToNext,
-    ).toBeNull()
+  it('never reads positions on the former scale', () => {
+    const sessions = [0, 1, 2].map((day) =>
+      makeSession(day, { completedBlocks: ['words'], levelBefore: 0.2 }),
+    )
+    expect(snapshot({ ...halfway, sessions }).estimatedSessionsToNext).toBeNull()
   })
 })
 
 it('ignores records of other language pairs', () => {
-  const foreign = { pairId: 'xx-zz' }
-  const result = snapshot({
-    units: units(20).map((unit) => ({ ...unit, ...foreign })),
-    patterns: patterns(9).map((pattern) => ({ ...pattern, ...foreign })),
-    probes: [{ ...probe(300, 500, 0.1, 9), ...foreign }],
-    sessions: [0, 0.1, 0.2].map((day) => makeSession(day, { ...foreign, levelBefore: 0 })),
-  })
-  expect(result).toEqual(snapshot())
+  const foreign = <T extends { pairId: string }>(items: T[] | undefined) =>
+    items?.map((item) => ({ ...item, pairId: 'xx-zz' })) ?? []
+  expect(
+    snapshot({
+      units: foreign(units(9)),
+      patterns: foreign(patterns(9)),
+      foundations: [makeFoundation('grammar-1', 'mastered', 'xx-zz')],
+      probes: foreign([makeProbe({ unseenReadingSpeed: 200, meanLengthOfRun: 9 })]),
+      sessions: foreign([makeSession(0)]),
+      passages: foreign([makePassage('a')]),
+    }),
+  ).toEqual(snapshot())
 })

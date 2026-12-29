@@ -1,7 +1,16 @@
 export interface ContrastAccuracy {
   attempts: number
   correct: number
+  /** Set once the pair was told apart reliably, and never removed. */
+  isPassed?: true
 }
+
+const PASS_ATTEMPTS = 8
+const PASS_ACCURACY = 0.8
+
+/** Whether a sound pair has ever been told apart reliably. Later errors do not undo it. */
+export const isContrastPassed = ({ attempts, correct, isPassed }: ContrastAccuracy): boolean =>
+  isPassed === true || (attempts >= PASS_ATTEMPTS && correct / attempts >= PASS_ACCURACY)
 
 /** Accuracy by contrast pair id, e.g. `live-leave`. */
 export type HvptAccuracy = Readonly<Record<string, ContrastAccuracy>>
@@ -11,11 +20,13 @@ export function recordHvptAnswer(
   contrastId: string,
   isCorrect: boolean,
 ): HvptAccuracy {
-  const { attempts, correct } = accuracy[contrastId] ?? { attempts: 0, correct: 0 }
-  return {
-    ...accuracy,
-    [contrastId]: { attempts: attempts + 1, correct: correct + (isCorrect ? 1 : 0) },
+  const previous = accuracy[contrastId] ?? { attempts: 0, correct: 0 }
+  const next: ContrastAccuracy = {
+    attempts: previous.attempts + 1,
+    correct: previous.correct + (isCorrect ? 1 : 0),
   }
+  const isPassed = isContrastPassed(previous) || isContrastPassed(next)
+  return { ...accuracy, [contrastId]: isPassed ? { ...next, isPassed } : next }
 }
 
 /** Keeps even a mastered pair in rotation. */

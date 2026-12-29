@@ -1,4 +1,9 @@
-import type { LexicalUnit, ProbePassage, ReadingPassage } from '../engine/types'
+import type {
+  FoundationCardRef,
+  LexicalUnit,
+  ProbePassage,
+  ReadingPassage,
+} from '../engine/types'
 
 /** Static teaching content for one unit; learner state stays in `LexicalUnit`. */
 export interface UnitLearningMetadata {
@@ -57,6 +62,51 @@ export interface SentencePatternItem {
   imitations: readonly ImitationSentence[]
 }
 
+export interface FoundationExample {
+  /** Word or sentence, with the part that shows the rule in square brackets: `[ph]one`. */
+  target: string
+  glossL1: string
+  audioUrl?: string
+}
+
+/** One rule with a few examples. L2 parts of the L1 text are in braces. */
+export interface FoundationBlock {
+  ruleL1: string
+  examples: readonly FoundationExample[]
+}
+
+/** Hearing a word and matching it with a spelling or with another word's sound. */
+export interface SoundPickItem {
+  type: 'sound_pick'
+  id: string
+  promptL1: string
+  /** The word that is heard. It is shown only after the answer. */
+  word: string
+  audioUrl: string
+  /** Two or three; they differ only in what the card is about. */
+  options: readonly string[]
+  answer: number
+}
+
+/** Building a sentence or word from chunks. `transform` starts from one that is given. */
+export interface FoundationBuildItem extends ChunkSlotDrill {
+  type: 'slot_build' | 'transform'
+  /** What to change. Only for `transform`. */
+  source?: string
+}
+
+export type FoundationDrillItem = SoundPickItem | FoundationBuildItem
+
+/** Static content of one foundation card; learner state is in `FoundationLessonProgress`. */
+export interface FoundationCard extends FoundationCardRef {
+  /** One line on what the card settles. */
+  summaryL1: string
+  explanationBlocks: readonly FoundationBlock[]
+  /** Where the L1 gets in the way, in one or two short sentences. */
+  hebrewContrastL1: string
+  drills: readonly FoundationDrillItem[]
+}
+
 export interface HvptPair {
   id: string
   words: readonly [string, string]
@@ -86,6 +136,8 @@ export interface SeedPack {
   catalog: Readonly<Record<string, UnitLearningMetadata>>
   /** Sentence patterns in teaching order. */
   patterns: readonly SentencePatternItem[]
+  /** Foundation cards in teaching order. */
+  foundations: readonly FoundationCard[]
   passages: readonly ReadingPassage[]
   hvpt: HvptPack
   /** Reserved for probes; practice must never show them. */

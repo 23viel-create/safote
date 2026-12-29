@@ -1,9 +1,10 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { createFoundationProgress, markFoundationSkippedKnown, recordFoundationDrillResult } from '../engine/foundations'
 import { recordHvptAnswer } from '../engine/hvpt'
 import { buildDailyPlan } from '../engine/conductor'
-import { computeLevelSnapshot } from '../engine/levels'
+import { computeProgressionSnapshot } from '../engine/levels'
 import { applyPatternReview, createPatternProgress, markPatternIntroduced } from '../engine/patterns'
 import type {
   DailySessionLog,
@@ -12,7 +13,7 @@ import type {
   WeeklyTransferProbe,
 } from '../engine/types'
 import type { LanguagePack } from '../engine/types'
-import { getLanguagePack } from '../languages'
+import { getLanguagePack, getSeedPack } from '../languages'
 import type { StorageService } from './types'
 import { createWebStorage } from './webDb'
 
@@ -213,16 +214,70 @@ describe('sentence patterns', () => {
   })
 })
 
+describe('foundation cards', () => {
+  const now = new Date('2026-01-04T08:00:00.000Z')
+
+  it('survive reopening, and are kept apart by pair even with the same id', async () => {
+    const mastered = recordFoundationDrillResult(
+      createFoundationProgress('silent-e', 'he-en', now),
+      0.9,
+      now,
+    )
+    const known = markFoundationSkippedKnown(createFoundationProgress('silent-e', 'he-xx', now), now)
+    await storage.foundations.putMany([mastered, known])
+
+    const reopened = createWebStorage(`test-db-${dbCount - 1}`)
+    await reopened.init()
+    expect(await reopened.foundations.list('he-en')).toEqual([mastered])
+    expect(await reopened.foundations.get('he-xx', 'silent-e')).toEqual(known)
+    await reopened.foundations.delete('he-en', 'silent-e')
+    expect(await reopened.foundations.list('he-xx')).toEqual([known])
+  })
+
+  it('get their table in a database from version 2, whose data stays', async () => {
+    const old = new Dexie('upgrade-test-2')
+    old.version(1).stores({
+      lexicalUnits: '[pairId+id], pairId',
+      passages: '[pairId+id], pairId',
+      probes: '[pairId+weekNumber], pairId',
+      sessionLogs: '[pairId+id], pairId',
+      settings: 'key',
+    })
+    old.version(2).stores({ patterns: '[pairId+id], pairId' })
+    const pattern = markPatternIntroduced(createPatternProgress('p1', 'he-en'), now)
+    await old.table('patterns').put(pattern)
+    await old.table('sessionLogs').put({ ...log('he-en'), levelBefore: 2.4 })
+    await old.table('lexicalUnits').put(unit('he-en', 'u1', 'house'))
+    old.close()
+
+    const upgraded = createWebStorage('upgrade-test-2')
+    await upgraded.init()
+    expect(await upgraded.patterns.list('he-en')).toEqual([pattern])
+    expect(await upgraded.sessionLogs.list('he-en')).toEqual([{ ...log('he-en'), levelBefore: 2.4 }])
+    expect(await upgraded.lexicalUnits.list('he-en')).toHaveLength(1)
+    expect(await upgraded.foundations.list('he-en')).toEqual([])
+    await upgraded.foundations.put(createFoundationProgress('silent-e', 'he-en', now))
+    expect(await upgraded.foundations.list('he-en')).toHaveLength(1)
+  })
+})
+
 describe('switching the active pair', () => {
   const now = new Date('2026-01-06T08:00:00.000Z')
   const heEn = getLanguagePack('he-en')
-  /** A second language with easier gates, to show that each pack uses its own scale. */
+  const { foundations: foundationCards } = getSeedPack('he-en')
+  /** A second language without letters at first, to show that each pack uses its own scale. */
   const mockPack: LanguagePack = {
     ...heEn,
     pairId: 'he-xx',
-    levelScale: heEn.levelScale.map((level) => ({
-      ...level,
-      minReadingSpeed: level.minReadingSpeed && level.minReadingSpeed / 2,
+    stages: heEn.stages.map((stage) => ({
+      ...stage,
+      requiredTrackLevels: {
+        ...stage.requiredTrackLevels,
+        letters_sounds: 0,
+        vocabulary: 0,
+        reading: 0,
+        speaking: 0,
+      },
     })),
   }
 
@@ -232,24 +287,26 @@ describe('switching the active pair', () => {
     const data = {
       pack,
       now,
+      foundationCards,
+      foundations: await storage.foundations.list(pairId),
       units: await storage.lexicalUnits.list(pairId),
       patterns: await storage.patterns.list(pairId),
       probes: await storage.probes.list(pairId),
       sessions: await storage.sessionLogs.list(pairId),
-    }
-    const levelSnapshot = computeLevelSnapshot(data)
-    const plan = buildDailyPlan({
-      ...data,
-      levelSnapshot,
       hvptStats: await storage.hvptAccuracy.get(pairId),
       passages: await storage.passages.list(pairId),
-    })
-    return { levelSnapshot, plan }
+    }
+    const progression = computeProgressionSnapshot(data)
+    return { progression, plan: buildDailyPlan({ ...data, progression }) }
   }
+  const master = (pairId: string, id: string) =>
+    recordFoundationDrillResult(createFoundationProgress(id, pairId, now), 1, now)
+  const cardsOf = (trackId: string, count: number) =>
+    foundationCards.filter((card) => card.trackId === trackId).slice(0, count)
 
-  it('gives completely independent levels and plans', async () => {
+  it('gives completely independent stages and plans', async () => {
     const emptyMock = await open(mockPack)
-    expect(emptyMock.levelSnapshot).toMatchObject({ currentLevel: 0, progressInLevel: 0 })
+    expect(emptyMock.progression).toMatchObject({ currentStage: 1, progressToNext: 0 })
 
     // Progress in one language only.
     const iso = now.toISOString()
@@ -259,26 +316,25 @@ describe('switching the active pair', () => {
         firstAutomatedIso: iso,
       })),
     )
-    await storage.patterns.putMany([
-      ...['p1', 'p2'].map((id) => ({
-        ...createPatternProgress(id, 'he-en'),
-        introducedAtIso: iso,
-        firstAutomatedIso: iso,
-      })),
-    ])
+    await storage.foundations.putMany(
+      [...cardsOf('letters_sounds', 3), ...cardsOf('patterns', 2)].map(({ id }) =>
+        master('he-en', id),
+      ),
+    )
     await storage.probes.put(probe('he-en', 0))
-    await storage.passages.put({ ...passage('he-en'), verifiedCoverage: 1 })
-    await storage.sessionLogs.put({ ...log('he-en'), levelBefore: 0 })
+    await storage.sessionLogs.put({ ...log('he-en'), stageBefore: 1 })
     await storage.hvptAccuracy.put('he-en', { 'live-leave': { attempts: 10, correct: 1 } })
 
     const english = await open(heEn)
-    expect(english.levelSnapshot).toMatchObject({ pairId: 'he-en', currentLevel: 2, nextLevel: 3 })
+    expect(english.progression).toMatchObject({ pairId: 'he-en', currentStage: 2, nextStage: 3 })
     expect(await open(mockPack)).toEqual(emptyMock)
 
     // And then in the other: the first one does not move.
-    await storage.probes.put({ ...probe('he-xx', 0), unseenReadingSpeed: 36 })
+    await storage.foundations.putMany(
+      cardsOf('patterns', 5).map(({ id }) => master('he-xx', id)),
+    )
     const mock = await open(mockPack)
-    expect(mock.levelSnapshot).toMatchObject({ pairId: 'he-xx', currentLevel: 1, nextLevel: 2 })
+    expect(mock.progression).toMatchObject({ pairId: 'he-xx', currentStage: 3, nextStage: 4 })
     expect(await open(heEn)).toEqual(english)
   })
 })

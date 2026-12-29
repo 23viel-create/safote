@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import type { HvptAccuracy } from '../engine/hvpt'
 import type {
   DailySessionLog,
+  FoundationLessonProgress,
   LexicalUnit,
   ReadingPassage,
   SentencePatternProgress,
@@ -14,6 +15,7 @@ type PairKey<K> = [pairId: string, key: K]
 class SafoteDb extends Dexie {
   declare lexicalUnits: Table<LexicalUnit, PairKey<string>>
   declare patterns: Table<SentencePatternProgress, PairKey<string>>
+  declare foundations: Table<FoundationLessonProgress, PairKey<string>>
   declare passages: Table<ReadingPassage, PairKey<string>>
   declare probes: Table<WeeklyTransferProbe, PairKey<number>>
   declare sessionLogs: Table<DailySessionLog, PairKey<string>>
@@ -30,6 +32,7 @@ class SafoteDb extends Dexie {
     })
     // Lists only what is new: Dexie carries every other table over with its data.
     this.version(2).stores({ patterns: '[pairId+id], pairId' })
+    this.version(3).stores({ foundations: '[pairId+id], pairId' })
   }
 }
 
@@ -61,6 +64,7 @@ export function createWebStorage(dbName = 'safote-db'): StorageService {
     },
     lexicalUnits: pairScoped(db.lexicalUnits),
     patterns: pairScoped(db.patterns),
+    foundations: pairScoped(db.foundations),
     passages: pairScoped(db.passages),
     probes: pairScoped(db.probes),
     sessionLogs: pairScoped(db.sessionLogs),

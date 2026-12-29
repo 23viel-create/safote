@@ -1,49 +1,98 @@
 import { useActivePack } from '../../components/ActivePackContext'
+import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
 import { getRetrievability } from '../../engine/fsrs'
+import type { TrackSnapshot } from '../../engine/levels'
 import type { FsrsState, MasteryStage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
+import { RawValue } from '../progress/RawValue'
+import { rawTrackLine } from '../progress/TrackRow'
 
 const CELL = 'p-2 whitespace-nowrap'
 const HEAD = `${CELL} font-normal`
 
-/** The exact gates of every level. For Advanced Mode, like everything in this file. */
-export function GateTable({ currentLevel }: { currentLevel: number }) {
-  const { levelScale, readingSpeedUnit, l1Code } = useActivePack()
+/** Track levels that every stage takes. For Advanced Mode, like everything in this file. */
+export function StageTable({ nextStage }: { nextStage: number | null }) {
+  const { stages, tracks } = useActivePack()
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="ספי הרמות">
-      <table dir="ltr" lang="en" className="w-full text-center text-sm tabular-nums">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="ספי השלבים">
+      <table className="w-full text-center text-sm tabular-nums">
         <thead>
           <tr className="border-b border-line text-muted">
-            {['רמה', 'מילים', 'תבניות'].map((label) => (
-              <th key={label} scope="col" lang={l1Code} className={HEAD}>
-                {label}
-              </th>
-            ))}
-            {[readingSpeedUnit.toUpperCase(), 'RT ms', 'CVRT', 'MLR'].map((label) => (
-              <th key={label} scope="col" className={HEAD}>
-                {label}
+            <th scope="col" className={HEAD}>
+              שלב
+            </th>
+            {tracks.map(({ id, titleL1 }) => (
+              <th key={id} scope="col" className={HEAD}>
+                {titleL1}
               </th>
             ))}
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {levelScale.slice(1).map((gate) => (
-            <tr key={gate.level} className={gate.level === currentLevel + 1 ? 'bg-tint' : ''}>
+          {stages.map(({ stage, requiredTrackLevels }) => (
+            <tr key={stage} className={stage === nextStage ? 'bg-tint' : ''}>
               <th scope="row" className={CELL}>
-                {gate.level}
+                {stage}
               </th>
-              <td className={CELL}>≥ {gate.automatedUnitsTarget}</td>
-              <td className={CELL}>≥ {gate.masteredPatternsTarget}</td>
-              <td className={CELL}>{gate.minReadingSpeed ? `≥ ${gate.minReadingSpeed}` : '–'}</td>
-              <td className={CELL}>{gate.maxMeanRtMs ? `≤ ${gate.maxMeanRtMs}` : '–'}</td>
-              <td className={CELL}>{gate.maxCvrt ? `≤ ${gate.maxCvrt}` : '–'}</td>
-              <td className={CELL}>{gate.minMlr ? `≥ ${gate.minMlr}` : '–'}</td>
+              {tracks.map(({ id }) => (
+                <td key={id} className={CELL}>
+                  {requiredTrackLevels[id]}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** What each track's level is made of. */
+export function TrackScoreTable({ tracks }: { tracks: readonly TrackSnapshot[] }) {
+  const pack = useActivePack()
+  return (
+    <dl className="divide-y divide-line">
+      {tracks.map((track) => (
+        <div key={track.id} className="py-2">
+          <dt className="font-semibold">
+            {pack.tracks.find(({ id }) => id === track.id)!.titleL1}
+          </dt>
+          <dd>
+            <RawValue>{rawTrackLine(track)}</RawValue>
+            {track.advancedMetrics.map(({ kind, levels, detail }) => (
+              <RawValue key={kind}>{`${kind}: ${levels.toFixed(2)} (${detail})`}</RawValue>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Cards that were mastered and cards that were only marked as known, told apart. */
+export function FoundationTable() {
+  const { foundations, seed } = useLearner()
+  const rows = seed.foundations.flatMap((card) => {
+    const progress = foundations.find(({ id }) => id === card.id)
+    return progress ? { card, progress } : []
+  })
+  if (rows.length === 0) return <p className="text-muted">יופיע אחרי הכרטיס הראשון.</p>
+  return (
+    <dl className="divide-y divide-line">
+      {rows.map(({ card, progress: { status, attempts, bestAccuracy } }) => (
+        <div key={card.id} className="py-2">
+          <dt>
+            <MixedText>{card.titleL1}</MixedText>
+          </dt>
+          <dd>
+            <RawValue>
+              {`${status} · drills ${attempts} · best ${bestAccuracy === null ? '–' : `${Math.round(bestAccuracy * 100)}%`}`}
+            </RawValue>
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

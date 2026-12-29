@@ -6,7 +6,7 @@ import type { WeeklyTransferProbe } from '../../engine/types'
 import { PlainTrends } from '../dashboard/PlainTrends'
 import { metricViews } from '../dashboard/metrics'
 import { useCoach } from '../learner/useCoach'
-import { LevelCard } from '../level/LevelCard'
+import { StageCard } from '../progress/StageCard'
 import { usePreferences } from '../settings/PreferencesContext'
 
 interface ProbeNumbersProps {
@@ -24,7 +24,7 @@ export function ProbeResult({ onClose, ...numbers }: ProbeNumbersProps & { onClo
         <h2 className="text-xl font-bold">הבדיקה נשמרה</h2>
         <p className="mt-1 text-muted">מדידה אחת יכולה לנוע לכאן או לכאן. מה שחשוב הוא הכיוון.</p>
       </div>
-      <LevelCard snapshot={snapshot} />
+      <StageCard snapshot={snapshot} />
       <PlainTrends />
       {advancedMetricsMode && <ProbeNumbers {...numbers} />}
       <PrimaryButton className="mt-auto" onClick={onClose}>

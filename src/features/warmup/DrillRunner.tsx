@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ReasonPill } from '../../components/ReasonPill'
 import { PrimaryButton } from '../../components/buttons'
+import { ItemNote, useRefresher } from '../foundations/RefresherContext'
 import { IntroCard } from '../intro/IntroCard'
 import { useLearner } from '../learner/LearnerContext'
 import { useReportProgress } from '../session/SessionProgress'
@@ -17,6 +17,7 @@ interface DrillRunnerProps {
 
 export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
   const { units } = useLearner()
+  const { clear } = useRefresher()
   const [steps] = useState(createSteps)
   const [index, setIndex] = useState(0)
   const step = steps[index]
@@ -32,12 +33,16 @@ export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
     )
   }
 
-  const next = () => (index + 1 < steps.length ? setIndex(index + 1) : onFinish())
+  const next = () => {
+    clear()
+    if (index + 1 < steps.length) setIndex(index + 1)
+    else onFinish()
+  }
   const unit = step.kind === 'hvpt' ? undefined : units.find(({ id }) => id === step.unitId)
 
   return (
     <div key={index} className="animate-enter flex flex-1 flex-col gap-3">
-      <ReasonPill>{step.reasonL1}</ReasonPill>
+      <ItemNote reasonL1={step.reasonL1} />
       {step.kind === 'hvpt' && <HvptDrill trial={step.trial} onDone={next} />}
       {step.kind === 'intro' && unit && <IntroCard unit={unit} onDone={next} />}
       {step.kind === 'orthographic' && unit && <OrthographicDrill unit={unit} onDone={next} />}

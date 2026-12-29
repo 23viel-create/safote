@@ -45,36 +45,101 @@ export interface MilestoneTargets {
   readonly midClausePauseReduction: number
 }
 
-export type Level = 0 | 1 | 2 | 3 | 4 | 5
+/** The five abilities that every language is measured by. */
+export type TrackId = 'letters_sounds' | 'vocabulary' | 'patterns' | 'reading' | 'speaking'
 
 /**
- * One step of a pack's 0-5 scale. The gates say what it takes to REACH the level, and never
- * get easier from one level to the next. `null` (or 0 for a count) means not required yet.
+ * How far ahead a track may run. `unbounded` suits a closed body of knowledge, such as an
+ * alphabet. `plus_two_stages` holds a track at what the stage after next asks for, so that no
+ * ability leaves the others far behind; whatever is earned beyond that is kept for later.
  */
-export interface LevelDefinition {
-  readonly level: Level
+export type LookaheadPolicy = 'unbounded' | 'plus_two_stages'
+
+/**
+ * Evidence that a track's level is built from, and how many levels it is worth. The levels of
+ * all sources add up. Every source only ever grows, so a level once earned stays.
+ */
+export type LevelSource =
+  /** Foundation cards of the track that were mastered or marked as known. */
+  | { readonly kind: 'foundations'; readonly levelsPerItem: number }
+  /** Sound pairs that were told apart reliably. */
+  | { readonly kind: 'sounds'; readonly levelsPerItem: number }
+  /** Units and patterns that became automatic; practice earns up to half before that. */
+  | { readonly kind: 'units' | 'patterns'; readonly levelsPerItem: number }
+  /** Different practice passages that were read. */
+  | { readonly kind: 'passages'; readonly levelsPerItem: number }
+  /** Sessions with one of these blocks, up to a limit, so that volume alone cannot carry a track. */
+  | {
+      readonly kind: 'sessions'
+      readonly blocks: readonly string[]
+      readonly levelsPerItem: number
+      readonly maxLevels: number
+    }
+  /** Best probe result; each step reached is one level. Reading speed rises along the steps. */
+  | { readonly kind: 'reading_speed' | 'run_length'; readonly steps: readonly number[] }
+  /** The same for word access, where speed and stability must be met in one probe. */
+  | {
+      readonly kind: 'word_access'
+      readonly steps: readonly { readonly maxMeanRtMs: number; readonly maxCvrt: number | null }[]
+    }
+
+export interface TrackDefinition {
+  readonly id: TrackId
   readonly titleL1: string
-  /** What a person at this level can do, in plain L1. */
-  readonly summaryL1: string
-  /** Units and patterns that became automatic at least once. */
-  readonly automatedUnitsTarget: number
-  readonly masteredPatternsTarget: number
-  /** On an unseen text, in `readingSpeedUnit`; counts only with the comprehension below. */
-  readonly minReadingSpeed: number | null
-  readonly minComprehensionRatio: number | null
-  /** Speed and stability of word access, met together in one probe. */
-  readonly maxMeanRtMs: number | null
-  readonly maxCvrt: number | null
-  /** Mean length of run, in syllables. */
-  readonly minMlr: number | null
+  /** What the track covers and what moves it, in plain L1. */
+  readonly descriptionL1: string
+  /** Levels are whole numbers from 0 to this. */
+  readonly maxLevel: number
+  readonly lookaheadPolicy: LookaheadPolicy
+  readonly levelSources: readonly LevelSource[]
 }
 
-export type RequirementId = 'words' | 'patterns' | 'reading' | 'retrieval' | 'speaking'
+/** One of the 12 official titles. Stage 1 is where everyone starts. */
+export interface StageDefinition {
+  readonly stage: number
+  readonly titleL1: string
+  /** What a person at this stage can do, in plain L1. */
+  readonly summaryL1: string
+  /**
+   * Track levels it takes to REACH the stage; never lower than the stage before. 0 means the
+   * track is not part of the picture yet.
+   */
+  readonly requiredTrackLevels: Readonly<Record<TrackId, number>>
+}
+
+/** `skipped_known` counts like `mastered` towards a level, but was never shown in a drill. */
+export type FoundationStatus = 'unseen' | 'studied' | 'mastered' | 'skipped_known'
+
+/** Learner state of one foundation card; its content is static and lives in the seed pack. */
+export interface FoundationLessonProgress {
+  id: string
+  pairId: string
+  status: FoundationStatus
+  /** Completed micro-drills. */
+  attempts: number
+  /** 0–1; `null` before the first drill. */
+  bestAccuracy: number | null
+  updatedAtIso: string
+}
+
+/** What the engine has to know about a foundation card. */
+export interface FoundationCardRef {
+  readonly id: string
+  readonly trackId: TrackId
+  /** Track level that the card helps to reach. */
+  readonly targetTrackLevel: number
+  /** Position in the whole course. */
+  readonly order: number
+  readonly titleL1: string
+  /** What the card explains, as `kind:id` (see `foundations.ts`). */
+  readonly relatedTags: readonly string[]
+}
 
 /** What today's plan concentrates on (see `conductor.ts`). */
 export type FocusId =
   | 'reviews'
   | 'probe'
+  | 'foundations'
   | 'patterns'
   | 'words'
   | 'retrieval'
@@ -82,23 +147,29 @@ export type FocusId =
   | 'reading'
   | 'speaking'
 
-export type PlanStepKind = 'words' | 'patterns' | 'reading' | 'shadowing' | 'speaking'
+export type PlanStepKind =
+  | 'foundation'
+  | 'words'
+  | 'patterns'
+  | 'reading'
+  | 'shadowing'
+  | 'speaking'
 
 export interface FocusContext {
-  /** Level that the focus leads towards; `null` if no further level asks for it. */
-  nextLevel: Level | null
+  /** Stage that the focus leads towards; `null` if no further stage asks for it. */
+  nextStage: number | null
   /** Reviews that are due. */
   dueCount: number
+  /** The track in focus, if it holds the next stage back. */
+  blocking: { titleL1: string; level: number; requiredLevel: number } | null
+  /** Another track that is already past the current stage. */
+  ahead: { titleL1: string; stage: number } | null
+  /** Title of the foundation card in focus. */
+  cardTitleL1: string | null
 }
 
-/** Everything the level scale and the conductor say, in L1. The engine holds no wording. */
+/** Everything the conductor says, in L1. The engine holds no wording. */
 export interface CoachCopy {
-  readonly requirementLabels: Readonly<Record<RequirementId, string>>
-  /** What the measured abilities should look like, without numbers. */
-  readonly requirementTargets: Readonly<Record<'reading' | 'retrieval' | 'speaking', string>>
-  countOf(current: number, target: number): string
-  /** How far a measured ability is from its gate, in words; `null` if never measured. */
-  closeness(ratio01: number | null): string
   readonly focus: Readonly<
     Record<FocusId, (context: FocusContext) => { headlineL1: string; rationaleL1: string }>
   >
@@ -110,7 +181,8 @@ export interface CoachCopy {
     readonly unitNew: string
     readonly unitUntested: string
     readonly patternDue: string
-    patternBridge(nextLevel: Level | null): string
+    patternBridge(nextStage: number | null): string
+    foundation(nextStage: number | null): string
     readonly soundWeak: string
     readonly soundRotation: string
     readonly passageNew: string
@@ -150,8 +222,10 @@ export interface LanguagePack {
   readonly pacerSpeed: PacerSpeedRange
   readonly thresholds: CognitiveThresholds
   readonly milestoneTargets: MilestoneTargets
-  /** Levels 0 to 5, in order. */
-  readonly levelScale: readonly LevelDefinition[]
+  /** All five tracks, in the order they are shown. */
+  readonly tracks: readonly TrackDefinition[]
+  /** Stages 1 to 12, in order. */
+  readonly stages: readonly StageDefinition[]
   readonly coachCopy: CoachCopy
   /** Splits L2 text into tokens in reading order, preserving case. */
   tokenize(text: string): string[]
@@ -327,6 +401,8 @@ export interface DailySessionLog {
   mode: SessionMode
   completedBlocks: string[]
   durationSec: number
-  /** Position on the 0-5 scale when the session began. Absent in logs from before the scale. */
+  /** Position on the 12-stage scale when the session began. Absent in older logs. */
+  stageBefore?: number
+  /** Position on the former 0-5 scale, which cannot be compared. Kept in old logs, never read. */
   levelBefore?: number
 }

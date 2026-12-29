@@ -1,5 +1,11 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import {
+  createFoundationProgress,
+  findRelatedFoundationId,
+  recordFoundationDrillResult,
+} from '../../../engine/foundations'
+import { computeProgressionSnapshot } from '../../../engine/levels'
 import { SLOT, countFrameSlots, evaluateChunkSlot, fillFrame } from '../../../engine/patterns'
 import { splitSentences } from '../../../engine/prosody'
 import { scoreComprehension } from '../../../engine/reading'
@@ -248,32 +254,192 @@ describe('seed patterns', () => {
   })
 })
 
-describe('level scale', () => {
-  it('runs from 0 to 5 and never gets easier', () => {
-    expect(pack.levelScale.map(({ level }) => level)).toEqual([0, 1, 2, 3, 4, 5])
-    for (const [i, to] of pack.levelScale.entries()) {
-      const from = pack.levelScale[i - 1]
-      if (!from) continue
-      expect(to.automatedUnitsTarget).toBeGreaterThanOrEqual(from.automatedUnitsTarget)
-      expect(to.masteredPatternsTarget).toBeGreaterThanOrEqual(from.masteredPatternsTarget)
-      expect(to.minReadingSpeed!).toBeGreaterThan(from.minReadingSpeed ?? 0)
-      expect(to.maxMeanRtMs!).toBeLessThan(from.maxMeanRtMs ?? Infinity)
-      expect(to.maxCvrt ?? Infinity).toBeLessThanOrEqual(from.maxCvrt ?? Infinity)
-      expect(to.minMlr ?? 0).toBeGreaterThanOrEqual(from.minMlr ?? 0)
+const plain = (textL1: string) => textL1.replace(/\{[^}]*\}/g, '')
+
+describe('stages and tracks', () => {
+  const { stages, tracks } = pack
+  const cardsOf = (trackId: string) => seed.foundations.filter((card) => card.trackId === trackId)
+
+  it('has five tracks with their own ceilings and lookahead', () => {
+    expect(tracks.map(({ id, maxLevel, lookaheadPolicy }) => [id, maxLevel, lookaheadPolicy])).toEqual([
+      ['letters_sounds', 10, 'unbounded'],
+      ['vocabulary', 30, 'plus_two_stages'],
+      ['patterns', 30, 'plus_two_stages'],
+      ['reading', 30, 'plus_two_stages'],
+      ['speaking', 30, 'plus_two_stages'],
+    ])
+  })
+
+  it('has 12 titled stages that start at 0, never fall, and end at every ceiling', () => {
+    expect(stages.map(({ stage }) => stage)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1))
+    expect(new Set(stages.map(({ titleL1 }) => titleL1)).size).toBe(12)
+    for (const { id, maxLevel } of tracks) {
+      const levels = stages.map(({ requiredTrackLevels }) => requiredTrackLevels[id])
+      expect(levels[0]).toBe(0)
+      expect(levels.at(-1)).toBe(maxLevel)
+      expect(levels).toEqual([...levels].sort((a, b) => a - b))
+      expect(levels.every(Number.isInteger)).toBe(true)
+      // No stage asks for a leap.
+      for (const [i, level] of levels.slice(1).entries()) expect(level - levels[i]!).toBeLessThanOrEqual(4)
     }
   })
 
-  it('can be climbed to level 4 with the content of the pack', () => {
-    const reachable = pack.levelScale[4]!
-    expect(reachable.automatedUnitsTarget).toBeLessThanOrEqual(units.length)
-    expect(reachable.masteredPatternsTarget).toBeLessThanOrEqual(seed.patterns.length)
+  /** Someone who used what the pack holds, with ordinary results in the weekly check. */
+  const progressWith = (cards: number, words: number, practiced: number, speed: number) => {
+    const now = new Date('2026-03-01T08:00:00.000Z')
+    const iso = now.toISOString()
+    return computeProgressionSnapshot({
+      pack,
+      foundationCards: seed.foundations,
+      foundations: ['letters_sounds', 'patterns'].flatMap((id) =>
+        cardsOf(id)
+          .slice(0, cards)
+          .map((card) => recordFoundationDrillResult(createFoundationProgress(card.id, 'he-en', now), 1, now)),
+      ),
+      hvptStats: {},
+      units: units.map((unit, i) => ({ ...unit, firstAutomatedIso: i < words ? iso : null })),
+      patterns: [],
+      passages: seed.passages,
+      probes: [
+        {
+          pairId: 'he-en',
+          weekNumber: 1,
+          dateIso: iso,
+          passageId: 'x',
+          isPassageUnseen: true,
+          unseenReadingSpeed: speed,
+          readingSpeedUnit: 'wpm',
+          comprehensionRatio: 1,
+          semanticMeanRtMs: 1300,
+          semanticCvrt: 0.4,
+          prunedSpeechRateSpm: null,
+          meanLengthOfRun: null,
+          midClausePausesPerMin: null,
+        },
+      ],
+      sessions: Array.from({ length: practiced }, (_, i) => ({
+        id: `s${i}`,
+        pairId: 'he-en',
+        dateIso: iso,
+        mode: 'full' as const,
+        completedBlocks: ['reading', 'speaking', `passage:${seed.passages[i % 3]!.id}`],
+        durationSec: 800,
+      })),
+      now,
+    })
+  }
+
+  it('lets stages 2 and 3 be earned with the content of the pack', () => {
+    expect(progressWith(3, 4, 3, 85).currentStage).toBe(2)
+    expect(progressWith(5, 11, 6, 100).currentStage).toBe(3)
+    // Speaking takes real practice: cards and words alone do not open stage 2.
+    expect(progressWith(7, 29, 0, 150)).toMatchObject({
+      currentStage: 1,
+      blockingTracks: ['speaking'],
+    })
+  })
+
+  it('keeps L1 wording free of unmarked English', () => {
+    for (const { titleL1, summaryL1 } of stages) expect(titleL1 + summaryL1).not.toMatch(/[a-z{}]/i)
+    for (const { titleL1, descriptionL1 } of tracks) {
+      expect(titleL1 + descriptionL1).not.toMatch(/[a-z{}]/i)
+    }
+  })
+
+  it('says which track holds the next stage back, next to one that is ahead', () => {
+    const { rationaleL1 } = pack.coachCopy.focus.speaking({
+      nextStage: 2,
+      dueCount: 0,
+      blocking: { titleL1: 'דיבור', level: 0, requiredLevel: 1 },
+      ahead: { titleL1: 'קריאה', stage: 4 },
+      cardTitleL1: null,
+    })
+    expect(rationaleL1).toContain('בקריאה אתם כבר בשלב 4, אבל דיבור עדיין ברמה 0')
   })
 
   it('gives reasons of three to six words', () => {
-    const { patternBridge, ...fixed } = pack.coachCopy.reasons
-    for (const reason of [...Object.values(fixed), patternBridge(3), patternBridge(null)]) {
+    const { patternBridge, foundation, ...fixed } = pack.coachCopy.reasons
+    const built = [3, null].flatMap((stage) => [patternBridge(stage), foundation(stage)])
+    for (const reason of [...Object.values(fixed), ...built]) {
       expect(reason.split(' ').length, reason).toBeGreaterThanOrEqual(3)
       expect(reason.split(' ').length, reason).toBeLessThanOrEqual(6)
     }
+  })
+})
+
+describe('foundation cards', () => {
+  const cards = seed.foundations
+
+  it('has 12 in order: five on letters, seven on structure', () => {
+    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1))
+    expect(cards.map(({ trackId }) => trackId)).toEqual([
+      ...Array(5).fill('letters_sounds'),
+      ...Array(7).fill('patterns'),
+    ])
+    const ids = cards.flatMap(({ id, drills }) => [id, ...drills.map((drill) => drill.id)])
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('is linked from every sound pair, pattern and spelling trap', () => {
+    const missing = [
+      ...seed.hvpt.pairs.map(({ id }) => ({ kind: 'sound' as const, contrastId: id })),
+      ...seed.patterns.map(({ id }) => ({ kind: 'pattern' as const, patternId: id })),
+      ...units
+        .filter(({ transferTrapTag: tag }) => tag === 'silent_e' || tag === 'vowel_choice')
+        .map((unit) => ({ kind: 'unit' as const, unit })),
+    ].filter((subject) => findRelatedFoundationId(subject, cards) === null)
+    // `make a` is about choosing a verb, which no card explains.
+    expect(missing).toEqual([{ kind: 'pattern', patternId: 'make-a' }])
+  })
+
+  it.each(cards.map((card) => [card.id, card] as const))('%s is complete', (_, card) => {
+    const { titleL1, summaryL1, hebrewContrastL1, explanationBlocks, drills, trackId } = card
+    expect(card.targetTrackLevel).toBeLessThanOrEqual(trackId === 'letters_sounds' ? 10 : 12)
+    const texts = [titleL1, summaryL1, hebrewContrastL1, ...explanationBlocks.map((b) => b.ruleL1)]
+    for (const textL1 of texts) expect(plain(textL1), textL1).not.toMatch(/[a-z{}]/i)
+    // A minute or so of reading.
+    expect(texts.join(' ').split(/\s+/).length).toBeLessThanOrEqual(120)
+
+    const examples = explanationBlocks.flatMap((block) => block.examples)
+    expect(explanationBlocks.every((block) => block.examples.length > 0)).toBe(true)
+    for (const { target, glossL1, audioUrl } of examples) {
+      expect(target.split('[')).toHaveLength(target.split(']').length)
+      expect(glossL1).toMatch(/^[^a-z]*[א-ת][^a-z]*$/i)
+      expect(audioUrl).toContain('/audio/he-en/foundations/')
+      expect(assetExists(audioUrl!), audioUrl).toBe(true)
+    }
+
+    expect(drills.length).toBeGreaterThanOrEqual(5)
+    expect(drills.length).toBeLessThanOrEqual(6)
+    for (const drill of drills) {
+      if (drill.type === 'sound_pick') {
+        expect(drill.options.length).toBeGreaterThanOrEqual(2)
+        expect(drill.options.length).toBeLessThanOrEqual(3)
+        expect(new Set(drill.options).size).toBe(drill.options.length)
+        expect(drill.options[drill.answer]).toBeDefined()
+        expect(assetExists(drill.audioUrl), drill.audioUrl).toBe(true)
+        continue
+      }
+      const { cueL1, frame, tiles, acceptedVariants, type, source } = drill
+      const slots = countFrameSlots(frame)
+      const [model] = acceptedVariants
+      expect(cueL1).toMatch(/^[^a-z]*[א-ת][^a-z]*$/i)
+      expect(slots).toBeGreaterThanOrEqual(1)
+      expect(acceptedVariants.every((variant) => variant.length === slots)).toBe(true)
+      expect(model!.every((chunk) => tiles.includes(chunk)), frame).toBe(true)
+      expect(new Set(tiles).size).toBe(tiles.length)
+      expect(tiles.length).toBeGreaterThan(slots)
+      expect(tiles.slice(0, slots), frame).not.toEqual(model)
+      expect(type === 'transform').toBe(source !== undefined)
+    }
+  })
+
+  it('puts right answers to listening in both positions', () => {
+    const answers = cards.flatMap(({ drills }) =>
+      drills.flatMap((drill) => (drill.type === 'sound_pick' ? drill.answer : [])),
+    )
+    const first = answers.filter((answer) => answer === 0).length
+    expect(first / answers.length).toBeGreaterThan(0.3)
+    expect(first / answers.length).toBeLessThan(0.7)
   })
 })

@@ -1,4 +1,4 @@
-import type { LevelSnapshot } from '../../engine/levels'
+import type { ProgressionSnapshot } from '../../engine/levels'
 
 /** Rounded down, so that 100% always means reached. */
 export const wholePercent = (ratio01: number) => `${Math.floor(ratio01 * 100)}%`
@@ -13,15 +13,15 @@ export function percentPair(before01: number, after01: number): [string, string]
 
 /** The pace as an estimate, never as a deadline. */
 export function paceLine(
-  { nextLevel, estimatedSessionsToNext: sessions, estimatedWeeksToNext: weeks }: LevelSnapshot,
+  { nextStage, estimatedSessionsToNext: sessions, estimatedWeeksToNext: weeks }: ProgressionSnapshot,
   sessionCount: number,
 ): string {
-  if (nextLevel === null) return 'זו הרמה הגבוהה בסולם. מכאן שומרים ונהנים.'
+  if (nextStage === null) return 'זה השלב האחרון. מכאן שומרים ונהנים.'
   if (sessions !== null && weeks !== null) {
     const amount = sessions === 1 ? 'עוד סשן אחד בערך' : `עוד ~${sessions} סשנים`
     // Beyond a season the number of weeks says little.
     const time = weeks === 1 ? ', כשבוע' : weeks <= 16 ? `, כ-${weeks} שבועות` : ''
-    return `בקצב שלכם: ${amount} לרמה ${nextLevel}${time}`
+    return `בקצב שלכם: ${amount} לשלב ${nextStage}${time}`
   }
   return sessionCount < 3
     ? 'הערכת קצב תופיע אחרי שלושה סשנים'

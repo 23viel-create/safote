@@ -1,8 +1,9 @@
 import { useActivePack } from '../../components/ActivePackContext'
+import { MixedText } from '../../components/MixedText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { WeeklyTransferProbe } from '../../engine/types'
 import { useCoach } from '../learner/useCoach'
-import { LevelCard } from '../level/LevelCard'
+import { StageCard } from '../progress/StageCard'
 import { ProbeNumbers } from '../probe/ProbeResult'
 import { usePreferences } from '../settings/PreferencesContext'
 
@@ -15,10 +16,10 @@ interface StartingProfileProps {
 
 /** What the diagnostic found: where the learner starts, what is strong, and what comes first. */
 export function StartingProfile({ probe, onStart, onClose }: StartingProfileProps) {
-  const { coachCopy } = useActivePack()
+  const { tracks } = useActivePack()
   const { snapshot, plan } = useCoach()
   const { advancedMetricsMode } = usePreferences()
-  const { strongestArea } = snapshot
+  const strongest = tracks.find(({ id }) => id === snapshot.strongestTrack)
 
   return (
     <section className="flex flex-1 flex-col gap-4">
@@ -26,18 +27,20 @@ export function StartingProfile({ probe, onStart, onClose }: StartingProfileProp
         <h2 className="text-xl font-bold">הפרופיל שלכם מוכן</h2>
         <p className="mt-1 text-muted">מכאן משווים רק אתכם לעצמכם.</p>
       </div>
-      <LevelCard snapshot={snapshot} />
+      <StageCard snapshot={snapshot} />
       <dl className="divide-y divide-line rounded-2xl border border-line bg-surface px-4">
         <div className="py-3">
           <dt className="text-sm text-muted">הצד החזק שלכם</dt>
           <dd className="font-semibold">
-            {strongestArea ? coachCopy.requirementLabels[strongestArea] : 'נגלה אותו בתרגול'}
+            {strongest?.titleL1 ?? 'נגלה אותו בתרגול'}
           </dd>
         </div>
         <div className="py-3">
           <dt className="text-sm text-muted">מה יפתח את הדרך</dt>
           <dd>
-            <span className="font-semibold">{plan.headlineL1}</span>
+            <span className="font-semibold">
+              <MixedText>{plan.headlineL1}</MixedText>
+            </span>
             <span className="mt-0.5 block text-muted">{plan.rationaleL1}</span>
           </dd>
         </div>

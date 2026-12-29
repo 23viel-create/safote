@@ -4,6 +4,7 @@
     pip install -r scripts/requirements.txt
     npm run generate:audio                    # neural voices, or placeholders if unreachable
     npm run generate:audio -- --placeholder   # force placeholders
+    npm run generate:audio -- --only foundations   # one group; every other clip stays as it is
 
 Writes public/audio/he-en/ and the manifest that carries the phrase timestamps
 (src/languages/he-en/seed/audioManifest.json). Commit both.
@@ -43,7 +44,9 @@ PASSAGE_VOICES = {
     "wrong-bus": VOICES["us-m1"],
     "one-word": VOICES["us-m1"],
 }
-# Taken in turn, so that a learner hears patterns from more than one speaker.
+# Groups of single clips that `--only` can generate on their own.
+CLIP_GROUPS = ["words", "hvpt", "patterns", "foundations"]
+# Taken in turn, so that a learner hears patterns and foundations from more than one speaker.
 PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
@@ -104,7 +107,8 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings]:
     clips += [(j["path"], j["text"], VOICES[j["speakerId"]]) for j in jobs["hvpt"]]
     clips += [
         (j["path"], j["text"], PATTERN_VOICES[i % len(PATTERN_VOICES)])
-        for i, j in enumerate(jobs["patterns"])
+        for group in ("patterns", "foundations")
+        for i, j in enumerate(jobs[group])
     ]
     spoken_clips = await asyncio.gather(*(speak(t, v) for _, t, v in clips))
     files = {path: audio for (path, _, _), (audio, _) in zip(clips, spoken_clips)}
@@ -153,7 +157,7 @@ def generate_placeholders(jobs: dict) -> tuple[Files, Timings]:
         second = base * (1.5 if job["wordIndex"] else 0.75)
         files[job["path"]] = render_wav(700, [(100, 200, base), (320, 250, second)])
 
-    for job in jobs["patterns"]:
+    for job in [*jobs["patterns"], *jobs["foundations"]]:
         words = len(job["text"].split())
         files[job["path"]] = render_wav(300 * words + 300, [(300 * i + 100, 150, 330) for i in range(words)])
 
@@ -169,15 +173,19 @@ def generate_placeholders(jobs: dict) -> tuple[Files, Timings]:
     return files, timings
 
 
-def write_output(source: str, extension: str, files: Files, timings: Timings) -> None:
+def write_output(
+    source: str, extension: str, files: Files, timings: Timings, only: str | None = None
+) -> None:
     expected = {AUDIO_DIR / f"{path}.{extension}": data for path, data in files.items()}
     for file, data in expected.items():
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
-    for stale in {*AUDIO_DIR.rglob("*.mp3"), *AUDIO_DIR.rglob("*.wav")} - expected.keys():
+    folder = AUDIO_DIR / only if only else AUDIO_DIR
+    for stale in {*folder.rglob("*.mp3"), *folder.rglob("*.wav")} - expected.keys():
         stale.unlink()
-    manifest = {"source": source, "extension": extension, "passageTimings": timings}
-    MANIFEST.write_text(json.dumps(manifest) + "\n")
+    if only is None:
+        manifest = {"source": source, "extension": extension, "passageTimings": timings}
+        MANIFEST.write_text(json.dumps(manifest) + "\n")
     size_kb = sum(map(len, files.values())) // 1024
     print(f"Wrote {len(files)} {source} files ({size_kb} KB) to {AUDIO_DIR.relative_to(ROOT)}")
 
@@ -185,12 +193,19 @@ def write_output(source: str, extension: str, files: Files, timings: Timings) ->
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--placeholder", action="store_true", help="skip edge-tts")
+    parser.add_argument("--only", choices=CLIP_GROUPS, help="generate one group of clips")
     args = parser.parse_args()
 
     exported = subprocess.run(
         ["node", "scripts/export-audio-jobs.mjs"], cwd=ROOT, check=True, capture_output=True
     )
     jobs = json.loads(exported.stdout)
+    # All clips share the manifest's file type, so one group cannot switch between sources.
+    source = json.loads(MANIFEST.read_text())["source"] if MANIFEST.exists() else None
+    if args.only:
+        if source != ("placeholder" if args.placeholder else "edge-tts"):
+            sys.exit(f"--only needs the same source as the existing audio ({source}).")
+        jobs = {group: clips if group == args.only else [] for group, clips in jobs.items()}
 
     if not args.placeholder:
         try:
@@ -199,13 +214,13 @@ def main() -> None:
             raise  # content does not match the audio: a real defect, not an outage
         except Exception as error:  # noqa: BLE001 - missing package, network or service failure
             print(f"edge-tts is unavailable: {error!r}", file=sys.stderr)
-            if MANIFEST.exists() and json.loads(MANIFEST.read_text())["source"] == "edge-tts":
+            if source == "edge-tts":
                 sys.exit("Keeping the existing neural audio.")
         else:
-            write_output("edge-tts", "mp3", files, timings)
+            write_output("edge-tts", "mp3", files, timings, args.only)
             return
 
-    write_output("placeholder", "wav", *generate_placeholders(jobs))
+    write_output("placeholder", "wav", *generate_placeholders(jobs), args.only)
 
 
 if __name__ == "__main__":

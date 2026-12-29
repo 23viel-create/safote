@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MixedText } from '../../components/MixedText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { DailyPlan } from '../../engine/conductor'
 import type { SessionMode } from '../../engine/types'
@@ -42,7 +43,7 @@ export function FocusCard({
     <section aria-labelledby="focus-heading" className="rounded-2xl bg-tint p-4">
       <p className="text-sm text-muted">המיקוד של היום</p>
       <h2 id="focus-heading" className="text-xl font-bold">
-        {plan.headlineL1}
+        <MixedText>{plan.headlineL1}</MixedText>
       </h2>
       <p className="mt-1">{plan.rationaleL1}</p>
       {isProbeDay && (

@@ -1,6 +1,7 @@
 import { isUnitDue } from './fsrs'
-import type { HvptAccuracy } from './hvpt'
-import type { LevelSnapshot } from './levels'
+import { type HvptAccuracy, isContrastPassed } from './hvpt'
+import { isFoundationDone, selectNextFoundation } from './foundations'
+import type { ProgressionSnapshot, TrackSnapshot } from './levels'
 import { orderPassages, passageBlock } from './passageOrder'
 import { selectPatterns } from './patterns'
 import { selectMicroSessionUnits } from './planner'
@@ -8,14 +9,15 @@ import { getProbeStatus } from './probeSchedule'
 import type {
   DailySessionLog,
   FocusId,
+  FoundationCardRef,
+  FoundationLessonProgress,
   LanguagePack,
-  Level,
   LexicalUnit,
   PlanStepKind,
   ReadingPassage,
-  RequirementId,
   SentencePatternProgress,
   SessionMode,
+  TrackId,
   WeeklyTransferProbe,
 } from './types'
 
@@ -51,11 +53,15 @@ export interface SessionPlan {
   /** Sound pair that the listening trials keep returning to; the rest are drawn by weakness. */
   leadContrastId: string | null
   patterns: PlannedPattern[]
+  /** The story to read, or to speak about in a session without reading. */
   passage: { passageId: string; reasonL1: string } | null
+  foundation: { cardId: string; reasonL1: string } | null
 }
 
 export interface DailyPlan {
   focus: FocusId
+  /** The track that the focus belongs to; `null` for reviews and probes. */
+  focusTrack: TrackId | null
   headlineL1: string
   rationaleL1: string
   sessions: Record<SessionMode, SessionPlan>
@@ -63,7 +69,9 @@ export interface DailyPlan {
 
 export interface DailyPlanInput {
   pack: LanguagePack
-  levelSnapshot: LevelSnapshot
+  progression: ProgressionSnapshot
+  foundationCards: readonly FoundationCardRef[]
+  foundations: readonly FoundationLessonProgress[]
   units: readonly LexicalUnit[]
   patterns: readonly SentencePatternProgress[]
   hvptStats: HvptAccuracy
@@ -83,20 +91,16 @@ const WEAK_SOUND_ACCURACY = 0.7
 
 /** What was practiced last time steps back, so that the focus rotates. */
 const ROTATION_PENALTY = 0.35
-/** A pattern that was never introduced blocks everything built on it. */
-const BLOCKING_BONUS = 0.1
-/** Weight of an ability that was never measured, or that the next level does not ask for. */
-const UNKNOWN_GAP = 0.5
-const NOT_REQUIRED_GAP = 0.4
+/** How a session log records which foundation card was practiced. */
+export const foundationBlock = (cardId: string) => `foundation:${cardId}`
 
-/** Names of completed blocks per focus, including those of older logs. */
-const FOCUS_BLOCKS: Partial<Record<FocusId, readonly string[]>> = {
-  words: ['words', 'micro', 'warmup'],
-  retrieval: ['words', 'micro', 'warmup'],
-  sounds: ['words', 'micro', 'warmup', 'focus:hvpt'],
+/** Names of completed blocks per track, including those of older logs. */
+const TRACK_BLOCKS: Record<TrackId, readonly string[]> = {
+  letters_sounds: ['focus:hvpt'],
+  vocabulary: ['words', 'micro', 'warmup'],
   patterns: ['patterns'],
   reading: ['reading'],
-  speaking: ['speaking'],
+  speaking: ['speaking', 'shadowing'],
 }
 
 /** The weakest sound pair with enough answers to judge it. */
@@ -115,65 +119,99 @@ export const isDueForReview = (
 ): boolean =>
   item.introducedAtIso !== null && item.fsrs.lastReviewIso !== null && isUnitDue(item, now)
 
-function chooseFocus(input: DailyPlanInput, dueCount: number): FocusId {
-  const { levelSnapshot, patterns, hvptStats, passages, probes, sessions, now } = input
-  if (dueCount >= REVIEW_BACKLOG) return 'reviews'
+const nextCard = (
+  { foundationCards, foundations }: Pick<DailyPlanInput, 'foundationCards' | 'foundations'>,
+  trackId: TrackId,
+) => selectNextFoundation(foundationCards, foundations, trackId)
+
+/**
+ * The exercise that moves a track forward now; `null` if the pack has nothing for it.
+ *
+ * In the patterns track, cards explain a rule and patterns put one to use, so the two take
+ * turns. Other cards come before the exercises that build on them.
+ */
+function activityFor(trackId: TrackId, input: DailyPlanInput): FocusId | null {
+  const { foundationCards, foundations, hvptStats, passages, patterns, units, now } = input
+  switch (trackId) {
+    case 'letters_sounds':
+      return !findWeakSound(hvptStats) && nextCard(input, trackId) ? 'foundations' : 'sounds'
+    case 'vocabulary': {
+      const isAllTested = units.every((unit) => unit.fsrs.lastReviewIso !== null)
+      return units.length > 0 && isAllTested ? 'retrieval' : 'words'
+    }
+    case 'patterns': {
+      const doneCards = foundationCards.filter(
+        (card) =>
+          card.trackId === trackId &&
+          isFoundationDone(foundations.find(({ id }) => id === card.id)),
+      ).length
+      const introduced = patterns.filter(({ introducedAtIso }) => introducedAtIso !== null).length
+      const hasPatterns = selectPatterns(patterns, now, 1).length > 0
+      const hasCard = nextCard(input, trackId) !== null
+      if (hasCard && (!hasPatterns || doneCards <= introduced)) return 'foundations'
+      return hasPatterns ? 'patterns' : null
+    }
+    case 'reading':
+    case 'speaking':
+      return passages.length > 0 ? trackId : null
+  }
+}
+
+interface Choice {
+  focus: FocusId
+  focusTrack: TrackId | null
+}
+
+function chooseFocus(input: DailyPlanInput, dueCount: number): Choice {
+  const { progression, hvptStats, probes, sessions, foundationCards, now } = input
+  if (dueCount >= REVIEW_BACKLOG) return { focus: 'reviews', focusTrack: null }
   const probe = getProbeStatus(probes, now)
   if (probe.isDue && (probe.kind === 'weekly' || sessions.length >= SESSIONS_BEFORE_BASELINE)) {
-    return 'probe'
-  }
-
-  const gapOf = (id: RequirementId): number => {
-    if (levelSnapshot.nextLevel === null) return 0
-    const requirement = levelSnapshot.requirements.find((r) => r.id === id)
-    if (!requirement) return NOT_REQUIRED_GAP
-    if (id !== 'words' && id !== 'patterns' && !requirement.isMeasured) return UNKNOWN_GAP
-    return requirement.met ? 0 : 1 - requirement.ratio01
-  }
-
-  const candidates: { focus: FocusId; score: number }[] = []
-  const nextPatterns = selectPatterns(patterns, now, 1)
-  if (nextPatterns.length > 0) {
-    const isBlocked = patterns.some((pattern) => pattern.introducedAtIso === null)
-    candidates.push({
-      focus: 'patterns',
-      score: gapOf('patterns') + (isBlocked ? BLOCKING_BONUS : 0),
-    })
-  }
-  candidates.push({ focus: 'words', score: gapOf('words') })
-  candidates.push({ focus: 'retrieval', score: gapOf('retrieval') })
-  const weakSound = findWeakSound(hvptStats)
-  if (weakSound) candidates.push({ focus: 'sounds', score: 1 - weakSound.accuracy / 2 })
-  if (passages.length > 0) {
-    // Reading volume is what is left when nothing else stands out.
-    candidates.push({ focus: 'reading', score: Math.max(0.05, gapOf('reading')) })
-    candidates.push({ focus: 'speaking', score: gapOf('speaking') })
+    return { focus: 'probe', focusTrack: null }
   }
 
   const latest = sessions.reduce<DailySessionLog | null>(
     (a, b) => (a === null || b.dateIso > a.dateIso ? b : a),
     null,
   )
-  const scoreOf = ({ focus, score }: (typeof candidates)[number]) => {
-    const wasLatest = latest?.completedBlocks.some((block) => FOCUS_BLOCKS[focus]?.includes(block))
-    return wasLatest ? score - ROTATION_PENALTY : score
+  const wasLatest = (id: TrackId) =>
+    latest?.completedBlocks.some(
+      (block) =>
+        TRACK_BLOCKS[id].includes(block) ||
+        foundationCards.some((card) => card.trackId === id && block === foundationBlock(card.id)),
+    ) ?? false
+
+  const weakSound = findWeakSound(hvptStats)
+  const scoreOf = ({ id, isBlockingNextStage, windowRatio01 }: TrackSnapshot) => {
+    // Only what holds the next stage back counts; reading volume is what is left otherwise.
+    const gap = isBlockingNextStage ? 1 - windowRatio01 : id === 'reading' ? 0.05 : 0
+    const confusion = id === 'letters_sounds' && weakSound ? 1 - weakSound.accuracy / 2 : 0
+    return Math.max(gap, confusion) - (wasLatest(id) ? ROTATION_PENALTY : 0)
   }
-  return candidates.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a)).focus
+  const candidates = progression.tracks.flatMap((track) => {
+    const focus = activityFor(track.id, input)
+    return focus ? { focus, focusTrack: track.id, score: scoreOf(track) } : []
+  })
+  const best = candidates.reduce<(typeof candidates)[number] | null>(
+    (a, b) => (a === null || b.score > a.score ? b : a),
+    null,
+  )
+  return best
+    ? { focus: best.focus, focusTrack: best.focusTrack }
+    : { focus: 'words', focusTrack: 'vocabulary' }
 }
 
-/** The next level that asks for words or patterns at all, which may not be the very next one. */
-function targetLevel(
-  { levelScale }: LanguagePack,
-  { nextLevel }: Pick<LevelSnapshot, 'nextLevel'>,
-  id: 'words' | 'patterns',
-): Level | null {
-  if (nextLevel === null) return null
-  const gate = levelScale.find(
-    (level) =>
-      level.level >= nextLevel &&
-      (id === 'words' ? level.automatedUnitsTarget : level.masteredPatternsTarget) > 0,
+/** The next stage that asks for this track at all, which may not be the very next one. */
+function targetStage(
+  { stages }: LanguagePack,
+  { nextStage }: Pick<ProgressionSnapshot, 'nextStage'>,
+  trackId: TrackId,
+): number | null {
+  if (nextStage === null) return null
+  const target = stages.find(
+    ({ stage, requiredTrackLevels }) => stage >= nextStage && requiredTrackLevels[trackId] > 0,
   )
-  return gate?.level ?? null
+  return target?.stage ?? null
 }
 
 interface SessionSize {
@@ -195,24 +233,24 @@ const SIZES: Record<'micro' | 'full', Record<'withPatterns' | 'wordsOnly', Sessi
   },
 }
 
+/** Trials that take the place of words when the ear is the focus. */
+const SOUND_FOCUS_TRIALS = 3
+
 /** Patterns for a session, each with its reason. */
 export function planPatterns(
   input: Pick<DailyPlanInput, 'pack' | 'patterns' | 'now'> & {
-    levelSnapshot: Pick<LevelSnapshot, 'nextLevel'>
+    progression: Pick<ProgressionSnapshot, 'nextStage'>
   },
   maxPatterns: number,
 ): PlannedPattern[] {
-  const { pack, levelSnapshot } = input
+  const { pack, progression } = input
   const { reasons } = pack.coachCopy
-  const bridgeReason = reasons.patternBridge(targetLevel(pack, levelSnapshot, 'patterns'))
+  const bridgeReason = reasons.patternBridge(targetStage(pack, progression, 'patterns'))
   return selectPatterns(input.patterns, input.now, maxPatterns).map(
     ({ pattern, needsIntro, isDue }) => ({
       patternId: pattern.id,
       needsIntro,
-      reasonL1:
-        isDue && pattern.fsrs.reps > 0
-          ? reasons.patternDue
-          : bridgeReason,
+      reasonL1: isDue && pattern.fsrs.reps > 0 ? reasons.patternDue : bridgeReason,
     }),
   )
 }
@@ -237,85 +275,202 @@ export function planUnits(
   }))
 }
 
-/** Expects data of the pack's own pair, like `computeLevelSnapshot`, and ignores any other. */
-export function buildDailyPlan(raw: DailyPlanInput): DailyPlan {
-  const { pack, now, levelSnapshot } = raw
-  const { coachCopy: copy } = pack
-  const isOwn = (record: { pairId: string }) => record.pairId === pack.pairId
-  const input: DailyPlanInput = {
+/** Drops records of other pairs. */
+function ownData(raw: DailyPlanInput): DailyPlanInput {
+  const isOwn = (record: { pairId: string }) => record.pairId === raw.pack.pairId
+  return {
     ...raw,
+    foundations: raw.foundations.filter(isOwn),
     units: raw.units.filter(isOwn),
     patterns: raw.patterns.filter(isOwn),
     passages: raw.passages.filter(isOwn),
     probes: raw.probes.filter(isOwn),
     sessions: raw.sessions.filter(isOwn),
   }
+}
+
+/** The least-read story for reading; the best-known one for speaking without reading first. */
+function planPassage(
+  { pack, passages, sessions }: DailyPlanInput,
+  use: 'reading' | 'speaking' = 'reading',
+): SessionPlan['passage'] {
+  const { reasons } = pack.coachCopy
+  const ordered = orderPassages(passages, sessions, pack.thresholds.fluencyCoverageMin)
+  const passage = use === 'reading' ? ordered[0] : ordered.at(-1)
+  if (!passage) return null
+  const wasRead = sessions.some((log) => log.completedBlocks.includes(passageBlock(passage.id)))
+  return { passageId: passage.id, reasonL1: wasRead ? reasons.passageAgain : reasons.passageNew }
+}
+
+function planFoundation(input: DailyPlanInput, trackId: TrackId | null): SessionPlan['foundation'] {
+  const card = trackId && nextCard(input, trackId)
+  if (!card) return null
+  const { pack, progression } = input
+  return {
+    cardId: card.id,
+    reasonL1: pack.coachCopy.reasons.foundation(targetStage(pack, progression, trackId)),
+  }
+}
+
+/** The pair that listening should return to: the weakest, or else the closest to being passed. */
+function chooseLeadContrast(stats: HvptAccuracy): string | null {
+  const open = Object.entries(stats)
+    .filter(([, accuracy]) => !isContrastPassed(accuracy))
+    .sort(([idA, a], [idB, b]) => b.correct - a.correct || (idA < idB ? -1 : 1))
+  return findWeakSound(stats)?.contrastId ?? open[0]?.[0] ?? null
+}
+
+/** Expects data of the pack's own pair, like `computeProgressionSnapshot`, and ignores any other. */
+export function buildDailyPlan(raw: DailyPlanInput): DailyPlan {
+  const input = ownData(raw)
+  const { pack, now, progression } = input
+  const { coachCopy: copy } = pack
 
   const dueCount = [...input.units, ...input.patterns].filter((item) =>
     isDueForReview(item, now),
   ).length
-  const focus = chooseFocus(input, dueCount)
-
-  const [passage] = orderPassages(
-    input.passages,
-    input.sessions,
-    pack.thresholds.fluencyCoverageMin,
-  )
-  const wasRead =
-    passage && input.sessions.some((log) => log.completedBlocks.includes(passageBlock(passage.id)))
-  const plannedPassage = passage
-    ? {
-        passageId: passage.id,
-        reasonL1: wasRead ? copy.reasons.passageAgain : copy.reasons.passageNew,
-      }
-    : null
+  const { focus, focusTrack } = chooseFocus(input, dueCount)
+  const plannedPassage = planPassage(input)
+  const foundation = focus === 'foundations' ? planFoundation(input, focusTrack) : null
 
   const plan = (mode: SessionMode): SessionPlan => {
+    const step = (kind: PlanStepKind) => ({ kind, labelL1: copy.stepLabels[kind] })
+    if (mode === 'receptive_only' || (mode === 'micro' && foundation)) {
+      // A card with its drill takes the whole of a short session.
+      const isReading = mode === 'receptive_only'
+      return {
+        ...emptyPlan(mode),
+        steps: [step(isReading ? 'reading' : 'foundation')],
+        passage: isReading ? plannedPassage : null,
+        foundation: isReading ? null : foundation,
+      }
+    }
+    if (mode === 'micro' && focus === 'speaking') {
+      // The free rounds take longer than a short session, but repeating aloud fits in.
+      return {
+        ...emptyPlan(mode),
+        steps: [step('shadowing')],
+        passage: planPassage(input, 'speaking'),
+      }
+    }
     const patterns =
-      mode === 'full' || (mode === 'micro' && focus === 'patterns')
-        ? planPatterns(input, SIZES[mode].withPatterns.maxPatterns)
+      mode === 'full' || focus === 'patterns'
+        ? planPatterns(input, foundation ? 1 : SIZES[mode].withPatterns.maxPatterns)
         : []
-    const size =
-      mode === 'receptive_only'
-        ? null
-        : SIZES[mode][patterns.length > 0 ? 'withPatterns' : 'wordsOnly']
-    const kinds: PlanStepKind[] =
-      mode === 'receptive_only'
-        ? ['reading']
-        : [
-            'words',
-            ...(mode === 'full' ? (['reading', 'shadowing'] as const) : []),
-            ...(patterns.length > 0 ? (['patterns'] as const) : []),
-            ...(mode === 'full' ? (['speaking'] as const) : []),
-          ]
-    const hvptTrials = size === null ? 0 : focus === 'sounds' ? size.hvptTrials + 2 : size.hvptTrials
+    const size = SIZES[mode][patterns.length > 0 || foundation ? 'withPatterns' : 'wordsOnly']
+    const kinds: PlanStepKind[] = [
+      ...(foundation ? (['foundation'] as const) : []),
+      'words',
+      ...(mode === 'full' ? (['reading', 'shadowing'] as const) : []),
+      ...(patterns.length > 0 ? (['patterns'] as const) : []),
+      ...(mode === 'full' ? (['speaking'] as const) : []),
+    ]
+    const isSoundFocus = focus === 'sounds'
     return {
       mode,
-      steps: kinds.map((kind) => ({ kind, labelL1: copy.stepLabels[kind] })),
-      units: size ? planUnits(input, size.maxUnits, size.maxIntros) : [],
+      steps: kinds.map(step),
+      units: planUnits(
+        input,
+        isSoundFocus ? size.maxUnits - SOUND_FOCUS_TRIALS : size.maxUnits,
+        size.maxIntros,
+      ),
       isSpeedFocus: focus === 'retrieval',
-      hvptTrials,
-      leadContrastId:
-        focus === 'sounds' ? (findWeakSound(input.hvptStats)?.contrastId ?? null) : null,
+      hvptTrials: size.hvptTrials + (isSoundFocus ? SOUND_FOCUS_TRIALS : 0),
+      leadContrastId: isSoundFocus ? chooseLeadContrast(input.hvptStats) : null,
       patterns,
       passage: mode === 'micro' ? null : plannedPassage,
+      foundation,
     }
   }
 
+  const { tracks, currentStage } = progression
+  const titleOf = (id: TrackId) => pack.tracks.find((track) => track.id === id)!.titleL1
+  const focused = tracks.find(({ id }) => id === focusTrack)
+  const ahead = tracks
+    .filter(({ id, reachedStage }) => id !== focusTrack && reachedStage > currentStage)
+    .reduce<TrackSnapshot | null>(
+      (a, b) => (a === null || b.reachedStage > a.reachedStage ? b : a),
+      null,
+    )
   return {
     focus,
+    focusTrack,
     ...copy.focus[focus]({
-      nextLevel:
-        focus === 'words' || focus === 'patterns'
-          ? targetLevel(pack, levelSnapshot, focus)
-          : levelSnapshot.nextLevel,
+      nextStage: focusTrack
+        ? targetStage(pack, progression, focusTrack)
+        : progression.nextStage,
       dueCount,
+      blocking: focused?.isBlockingNextStage
+        ? {
+            titleL1: titleOf(focused.id),
+            level: focused.currentLevel,
+            requiredLevel: focused.nextStageReq,
+          }
+        : null,
+      ahead: ahead && { titleL1: titleOf(ahead.id), stage: ahead.reachedStage },
+      cardTitleL1:
+        input.foundationCards.find(({ id }) => id === foundation?.cardId)?.titleL1 ?? null,
     }),
     sessions: {
       micro: plan('micro'),
       receptive_only: plan('receptive_only'),
       full: plan('full'),
     },
+  }
+}
+
+const emptyPlan = (mode: SessionMode): SessionPlan => ({
+  mode,
+  steps: [],
+  units: [],
+  isSpeedFocus: false,
+  hvptTrials: 0,
+  leadContrastId: null,
+  patterns: [],
+  passage: null,
+  foundation: null,
+})
+
+/** Listening trials in a session that is about nothing else. */
+const TRACK_HVPT_TRIALS = 10
+
+/**
+ * A short session for one track of the learner's choice. `null` if the track has reached its
+ * lookahead cap, or the pack has nothing to practice in it.
+ */
+export function buildTrackSession(raw: DailyPlanInput, trackId: TrackId): SessionPlan | null {
+  const input = ownData(raw)
+  const { pack, progression } = input
+  if (progression.tracks.find(({ id }) => id === trackId)?.isAtLookaheadCap) return null
+  const activity = activityFor(trackId, input)
+  const session = (kinds: PlanStepKind[], content: Partial<SessionPlan>): SessionPlan => ({
+    ...emptyPlan(trackId === 'reading' ? 'receptive_only' : 'micro'),
+    steps: kinds.map((kind) => ({ kind, labelL1: pack.coachCopy.stepLabels[kind] })),
+    ...content,
+  })
+  switch (activity) {
+    case 'foundations':
+      return session(['foundation'], { foundation: planFoundation(input, trackId) })
+    case 'sounds':
+      return session(['words'], {
+        hvptTrials: TRACK_HVPT_TRIALS,
+        leadContrastId: chooseLeadContrast(input.hvptStats),
+      })
+    case 'words':
+    case 'retrieval': {
+      const { maxUnits, maxIntros } = SIZES.micro.wordsOnly
+      const units = planUnits(input, maxUnits, maxIntros)
+      if (units.length === 0) return null
+      return session(['words'], { units, isSpeedFocus: activity === 'retrieval' })
+    }
+    case 'patterns':
+      return session(['patterns'], { patterns: planPatterns(input, 1) })
+    case 'reading':
+      return session(['reading'], { passage: planPassage(input) })
+    case 'speaking':
+      return session(['shadowing', 'speaking'], { passage: planPassage(input, 'speaking') })
+    default:
+      return null
   }
 }
 
