@@ -90,13 +90,19 @@ GROUPS = [*CLIP_GROUPS, "passages"]
 PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
-CONCURRENCY = 6
-# The service can take ten seconds for a clip, and drops or forgets some requests.
-ATTEMPTS = 25
+CONCURRENCY = 4
+# The service drops some requests, and a voice can be out of order for minutes. A run gives up
+# soon and says what is missing; the next one goes on from there.
+RETRY_PAUSES_S = [2, 5, 10]
+ATTEMPT_TIMEOUT_S = 20
+# Longer readings are recorded in parts, so that a dropped request costs little.
+MAX_PART_CHARS = 90
+PAUSE_BETWEEN_PARTS_MS = 480
 UNFINISHED_DIR = Path(tempfile.gettempdir()) / "safote-audio"
 TICKS_PER_MS = 10_000
 # edge-tts always returns MP3 at a constant 48 kbit/s, so clips can be joined end to end.
 BYTES_PER_MS = 6
+FRAME_MS = 24
 
 Files = dict[str, bytes]
 Timings = dict[str, list[tuple[int, int]]]
@@ -164,6 +170,7 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings, dict[str, int]]:
         network.SSL_CTX.load_verify_locations(ca_file)
 
     slots = asyncio.Semaphore(CONCURRENCY)
+    failures: list[str] = []
 
     async def speak_once(text: str, voice: str) -> tuple[bytes, list[dict]]:
         name, _, setting = voice.partition("@")
@@ -187,31 +194,45 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings, dict[str, int]]:
             saved = json.loads(part.read_text())
             return base64.b64decode(saved["audio"]), saved["boundaries"]
         async with slots:
-            for attempt in range(1, ATTEMPTS + 1):
+            for pause in [*RETRY_PAUSES_S, None]:
                 try:
-                    seconds = 22 + len(text) / 20
-                    audio, boundaries = await asyncio.wait_for(speak_once(text, voice), seconds)
+                    audio, boundaries = await asyncio.wait_for(
+                        speak_once(text, voice), ATTEMPT_TIMEOUT_S
+                    )
                     break
-                except Exception:  # noqa: BLE001 - the last failure is raised
-                    if attempt == ATTEMPTS:
-                        raise
-                    await asyncio.sleep(min(attempt, 4) / 4)
+                except Exception as error:  # noqa: BLE001 - reported below
+                    if pause is None:
+                        failures.append(f"{voice} | {text} | {type(error).__name__}: {error}")
+                        return b"", []
+                    await asyncio.sleep(pause)
         UNFINISHED_DIR.mkdir(parents=True, exist_ok=True)
         saved = {"audio": base64.b64encode(audio).decode(), "boundaries": boundaries}
         part.write_text(json.dumps(saved))
         return audio, boundaries
 
+    def stop_on_failures() -> None:
+        if failures:
+            listed = "\n".join(failures)
+            raise RuntimeError(f"{len(failures)} recordings failed; run again for them:\n{listed}")
+
     await speak("ready", WORD_VOICE)  # fail fast when the service is unreachable
+    stop_on_failures()
 
     clips = [
         (j["path"], j["text"], j["voice"]) for group in CLIP_GROUPS for j in jobs.get(group, [])
     ]
-    spoken_clips = await asyncio.gather(*(speak(t, v) for _, t, v in clips))
+    dialogues = [p for p in jobs["passages"] if "speakerIds" in p]
+    # Everything is tried before a failure stops the run, so that the next one has less to do.
+    parts = [part for dialogue in dialogues for part in parts_of(dialogue)]
+    spoken_clips, *_ = await asyncio.gather(
+        asyncio.gather(*(speak(t, v) for _, t, v in clips)),
+        *(speak(" ".join(phrases), voice) for voice, phrases in parts),
+    )
+    stop_on_failures()
     files = {path: audio for (path, _, _), (audio, _) in zip(clips, spoken_clips)}
     ends = {path: speech_end_ms(b) for (path, _, _), (_, b) in zip(clips, spoken_clips)}
 
     timings: Timings = {}
-    dialogues = [p for p in jobs["passages"] if "speakerIds" in p]
     for dialogue in dialogues:
         files[dialogue["path"]], timings[dialogue["id"]] = await speak_turns(dialogue, speak)
         ends[dialogue["path"]] = timings[dialogue["id"]][-1][1]
@@ -220,6 +241,7 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings, dict[str, int]]:
     spoken_passages = await asyncio.gather(
         *(speak(job_text(p), p["voice"]) for p in passages)
     )
+    stop_on_failures()
     for passage, (audio, boundaries) in zip(passages, spoken_passages):
         files[passage["path"]] = audio
         timings[passage["id"]] = align_phrases(passage["phrases"], boundaries)
@@ -227,21 +249,33 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings, dict[str, int]]:
     return files, timings, ends
 
 
-async def speak_turns(job: dict, speak) -> tuple[bytes, list[tuple[int, int]]]:
-    """Reads each run of phrases by one speaker as a whole, and joins the runs."""
-    runs: list[tuple[str, list[str]]] = []
+def parts_of(job: dict) -> list[tuple[str, list[str]]]:
+    """Runs of phrases by one voice. A long run is divided after a sentence."""
+    parts: list[tuple[str, list[str]]] = []
     for speaker, phrase in zip(job["speakerIds"], job["phrases"]):
-        if runs and runs[-1][0] == speaker:
-            runs[-1][1].append(phrase)
-        else:
-            runs.append((speaker, [phrase]))
-    recordings = await asyncio.gather(
-        *(speak(" ".join(phrases), job["voices"][speaker]) for speaker, phrases in runs)
-    )
+        voice = job["voices"][speaker]
+        if parts and parts[-1][0] == voice:
+            phrases = parts[-1][1]
+            is_sentence_over = phrases[-1].rstrip("»\"")[-1] in ".?!"
+            if not is_sentence_over or len(" ".join([*phrases, phrase])) <= MAX_PART_CHARS:
+                phrases.append(phrase)
+                continue
+        parts.append((voice, [phrase]))
+    return parts
+
+
+async def speak_turns(job: dict, speak) -> tuple[bytes, list[tuple[int, int]]]:
+    """Reads the parts of a passage one by one and joins them."""
+    parts = parts_of(job)
+    recordings = await asyncio.gather(*(speak(" ".join(p), voice) for voice, p in parts))
     audio, timings = b"", []
-    for (_, phrases), (part, boundaries) in zip(runs, recordings):
+    for i, ((voice, phrases), (part, boundaries)) in enumerate(zip(parts, recordings)):
         start = len(audio) // BYTES_PER_MS
         timings += [(start + a, start + b) for a, b in align_phrases(phrases, boundaries)]
+        if i + 1 < len(parts) and parts[i + 1][0] == voice:
+            # Between sentences of one speaker, without the long silence at the end of a recording.
+            frames = (speech_end_ms(boundaries) + PAUSE_BETWEEN_PARTS_MS) // FRAME_MS
+            part = part[: frames * FRAME_MS * BYTES_PER_MS]
         audio += part
     return audio, timings
 
