@@ -73,11 +73,11 @@ export function TrackRow({ track, isHighlighted, onOpen }: TrackRowProps) {
 
 /** Exact score, the stage window it is in, and the cap. */
 export function rawTrackLine({
-  advancedMetrics,
+  score,
+  assessedFloorLevel,
   prevStageReq,
   nextStageReq,
   unlockableCapLevel,
 }: TrackSnapshot): string {
-  const score = advancedMetrics.reduce((sum, { levels }) => sum + levels, 0)
-  return `${score.toFixed(2)} · ${prevStageReq} → ${nextStageReq} · cap ${unlockableCapLevel}`
+  return `${score.toFixed(2)} · ${prevStageReq} → ${nextStageReq} · cap ${unlockableCapLevel}${assessedFloorLevel === null ? '' : ` · floor ${assessedFloorLevel}`}`
 }

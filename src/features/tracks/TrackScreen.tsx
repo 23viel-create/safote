@@ -1,6 +1,7 @@
 import { useActivePack } from '../../components/ActivePackContext'
 import { ScreenHeader } from '../../components/ScreenHeader'
-import { PrimaryButton } from '../../components/buttons'
+import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { isLetterDone } from '../../engine/letters'
 import { LOOKAHEAD_STAGES, type TrackSnapshot } from '../../engine/levels'
 import type { TrackId } from '../../engine/types'
 import { FoundationList } from '../foundations/FoundationList'
@@ -15,21 +16,24 @@ interface TrackScreenProps {
   trackId: TrackId
   onPractice: () => void
   onOpenCard: (cardId: string) => void
+  onOpenLetters: () => void
   onClose: () => void
 }
 
 /** One track as a whole: how much of it is done, and how far it can go right now. */
-export function TrackScreen({ trackId, onPractice, onOpenCard, onClose }: TrackScreenProps) {
+export function TrackScreen({ trackId, onPractice, onOpenCard, onOpenLetters, onClose }: TrackScreenProps) {
   const pack = useActivePack()
-  const { seed } = useLearner()
+  const { seed, letters } = useLearner()
   const { snapshot, planTrack } = useCoach()
   const { advancedMetricsMode } = usePreferences()
   const track = snapshot.tracks.find(({ id }) => id === trackId)!
-  const { titleL1, descriptionL1, lookaheadPolicy } = pack.tracks.find(({ id }) => id === trackId)!
+  const { titleL1, descriptionL1, lookaheadPolicy, levelSources } = pack.tracks.find(({ id }) => id === trackId)!
   const { currentLevel, maxLevel, isAtLookaheadCap, bankedLevels } = track
   const isOpenToEnd = lookaheadPolicy === 'unbounded'
   const cards = seed.foundations.filter((card) => card.trackId === trackId)
   const session = planTrack(trackId)
+  const { symbols } = pack.scriptSystem
+  const hasLetters = levelSources.some(({ kind }) => kind === 'letters') && symbols.length > 0
 
   /** What opens the next cap: the tracks that hold the next stage back. */
   const openers = snapshot.blockingTracks
@@ -80,6 +84,21 @@ export function TrackScreen({ trackId, onPractice, onOpenCard, onClose }: TrackS
                 }`
               : 'אין כרגע מה לתרגל כאן. התרגול יחזור כשיגיע הזמן לרענן.'}
           </p>
+        )}
+
+        {hasLetters && (
+          <section aria-labelledby="letters-heading">
+            <h2 id="letters-heading" className="text-lg font-bold">
+              אותיות
+            </h2>
+            <p className="mt-1 mb-3 text-muted">
+              {letters.filter(isLetterDone).length} מתוך {symbols.length} כבר אצלכם. כאן רואים מה כל
+              אות עושה, ומתרגלים אותה לבד.
+            </p>
+            <SecondaryButton className="w-full" onClick={onOpenLetters}>
+              לכל האותיות
+            </SecondaryButton>
+          </section>
         )}
 
         {cards.length > 0 && (

@@ -210,6 +210,63 @@ export const patternSources: readonly PatternSource[] = [
     ],
   },
   {
+    id: 'did-you',
+    frame: 'Did you [V]? / I didn\'t [V]',
+    contrastTipL1:
+      'אחרי {did} ו-{didn\'t} הפועל חוזר לצורת הבסיס: {Did you see}, לא {Did you saw}. העבר כבר נמצא ב-{did}.',
+    intro: {
+      chunks: ['Did you', 'see the news?', 'No, I didn\'t', 'have time.'],
+      slotIndices: [1, 3],
+      meaningL1: 'ראיתם את החדשות? לא, לא היה לי זמן.',
+    },
+    drills: [
+      {
+        cueL1: 'קנית חלב?',
+        frame: '___ you ___ milk?',
+        tiles: ['bought', 'Did', 'buy', 'Do'],
+        acceptedVariants: [['Did', 'buy']],
+      },
+      {
+        cueL1: 'לא ראיתי אותה.',
+        frame: 'I ___ ___ her.',
+        tiles: ['saw', 'didn\'t', 'see', 'don\'t'],
+        acceptedVariants: [['didn\'t', 'see'], ['did not', 'see']],
+      },
+      {
+        cueL1: 'הם התקשרו אתמול?',
+        frame: '___ they ___ yesterday?',
+        tiles: ['called', 'Did', 'call', 'Were'],
+        acceptedVariants: [['Did', 'call']],
+      },
+      {
+        cueL1: 'היא לא ענתה לי.',
+        frame: 'She ___ ___ me.',
+        tiles: ['wasn\'t', 'answered', 'didn\'t', 'answer'],
+        acceptedVariants: [['didn\'t', 'answer'], ['did not', 'answer']],
+      },
+      {
+        cueL1: 'לאן הלכתם?',
+        frame: 'Where ___ you ___?',
+        tiles: ['went', 'go', 'did', 'were'],
+        acceptedVariants: [['did', 'go']],
+      },
+    ],
+    imitations: [
+      {
+        sentence: 'Did you remember to close the window?',
+        questionL1: 'על מה שואלים?',
+        options: ['אם החלון נסגר', 'אם הדלת נסגרה'],
+        answer: 0,
+      },
+      {
+        sentence: 'I didn\'t know that you were at home.',
+        questionL1: 'מה הוא לא ידע?',
+        options: ['מתי לצאת', 'שמישהו בבית'],
+        answer: 1,
+      },
+    ],
+  },
+  {
     id: 'make-a',
     frame: 'make a [decision / mistake / plan]',
     contrastTipL1: 'בעברית ״עושים״ טעות ו״מקבלים״ החלטה. באנגלית אומרים {make} בשני המקרים, לא {do}.',
@@ -265,6 +322,120 @@ export const patternSources: readonly PatternSource[] = [
         sentence: 'She made a plan before the meeting.',
         questionL1: 'היא הגיעה מוכנה?',
         options: ['לא', 'כן'],
+        answer: 1,
+      },
+    ],
+  },
+  {
+    id: 'going-to-will',
+    frame: 'I\'m going to [V] / I\'ll [V]',
+    contrastTipL1:
+      'תוכנית שכבר קיימת: {I\'m going to}. החלטה של הרגע: {I\'ll}. בעברית שתיהן פשוט עתיד.',
+    intro: {
+      chunks: ['I\'m going to', 'cook tonight.', 'Then I\'ll', 'bring the bread.'],
+      slotIndices: [1, 3],
+      meaningL1: 'אני מתכוון לבשל הערב. אז אני אביא את הלחם.',
+    },
+    drills: [
+      {
+        cueL1: 'אנחנו מתכננים לעבור דירה בקיץ.',
+        frame: 'We\'re ___ ___ in the summer.',
+        tiles: ['will', 'going to', 'move', 'moving to'],
+        acceptedVariants: [['going to', 'move']],
+      },
+      {
+        cueL1: 'הטלפון! אני אענה. (מחליטים עכשיו)',
+        frame: 'The phone! ___ ___ it.',
+        tiles: ['I\'m going to', 'get', 'I\'ll', 'getting'],
+        acceptedVariants: [['I\'ll', 'get'], ['I\'ll', 'answer'], ['I will', 'get'], ['I will', 'answer']],
+      },
+      {
+        cueL1: 'היא מתכוונת לחפש עבודה.',
+        frame: 'She\'s ___ ___ for a job.',
+        tiles: ['look', 'going to', 'will', 'looking'],
+        acceptedVariants: [['going to', 'look']],
+      },
+      {
+        cueL1: 'קר לך? אני אסגור את החלון.',
+        frame: 'Are you cold? ___ ___ the window.',
+        tiles: ['close', 'I\'ll', 'to close', 'I'],
+        acceptedVariants: [['I\'ll', 'close'], ['I will', 'close'], ['I\'ll', 'shut']],
+      },
+      {
+        cueL1: 'מה אתם מתכננים לעשות מחר?',
+        frame: 'What are you ___ ___ tomorrow?',
+        tiles: ['do', 'going to', 'will', 'to do'],
+        acceptedVariants: [['going to', 'do']],
+      },
+    ],
+    imitations: [
+      {
+        sentence: 'We\'re going to visit my parents this weekend.',
+        questionL1: 'מתי הביקור?',
+        options: ['בסוף השבוע', 'בחופשה הבאה'],
+        answer: 0,
+      },
+      {
+        sentence: 'Don\'t worry, I\'ll carry the heavy bags.',
+        questionL1: 'מי יסחב את התיקים?',
+        options: ['מי ששומע', 'מי שמדבר'],
+        answer: 1,
+      },
+    ],
+  },
+  {
+    id: 'should-could-might',
+    frame: 'should / could / might [V]',
+    contrastTipL1:
+      'אחרי {should}, {could} ו-{might} הפועל בא מיד, בלי {to}: {You should rest}, לא {should to rest}.',
+    intro: {
+      chunks: ['You should', 'rest today.', 'It might', 'rain later.'],
+      slotIndices: [1, 3],
+      meaningL1: 'כדאי לכם לנוח היום. אולי ירד גשם אחר כך.',
+    },
+    drills: [
+      {
+        cueL1: 'כדאי לך לדבר איתה.',
+        frame: 'You ___ ___ to her.',
+        tiles: ['to talk', 'should', 'talk', 'should to'],
+        acceptedVariants: [['should', 'talk'], ['should', 'speak']],
+      },
+      {
+        cueL1: 'אולי נאחר.',
+        frame: 'We ___ ___ late.',
+        tiles: ['be', 'might', 'to be', 'might to'],
+        acceptedVariants: [['might', 'be'], ['may', 'be'], ['could', 'be']],
+      },
+      {
+        cueL1: 'אפשר ללכת ברגל. (הצעה)',
+        frame: 'We ___ ___ there.',
+        tiles: ['walk', 'could', 'to walk', 'could to'],
+        acceptedVariants: [['could', 'walk'], ['can', 'walk']],
+      },
+      {
+        cueL1: 'לא כדאי לו לעבוד כל כך הרבה.',
+        frame: 'He ___ ___ so much.',
+        tiles: ['doesn\'t should', 'to work', 'shouldn\'t', 'work'],
+        acceptedVariants: [['shouldn\'t', 'work'], ['should not', 'work']],
+      },
+      {
+        cueL1: 'אולי היא יודעת.',
+        frame: 'She ___ ___.',
+        tiles: ['knows', 'might', 'know', 'might to'],
+        acceptedVariants: [['might', 'know'], ['may', 'know'], ['could', 'know']],
+      },
+    ],
+    imitations: [
+      {
+        sentence: 'You should drink more water in the summer.',
+        questionL1: 'מה ההמלצה?',
+        options: ['לשתות יותר', 'לאכול פחות'],
+        answer: 0,
+      },
+      {
+        sentence: 'They might come back later this evening.',
+        questionL1: 'הם חוזרים בוודאות?',
+        options: ['כן, בוודאות', 'לא בטוח'],
         answer: 1,
       },
     ],
@@ -334,6 +505,177 @@ export const patternSources: readonly PatternSource[] = [
         questionL1: 'איפה הם גרים היום?',
         options: ['באותו מקום', 'במקום אחר'],
         answer: 0,
+      },
+    ],
+  },
+  {
+    id: 'since-for',
+    frame: 'since [point] / for [duration]',
+    contrastTipL1:
+      '{since} באה עם נקודת התחלה, ו-{for} עם משך זמן. בעברית ״מ״ ו״כבר״ מתחלפות בקלות, ואין כאן {from}.',
+    intro: {
+      chunks: ['I\'ve known her', 'since school.', 'I haven\'t seen her', 'for a month.'],
+      slotIndices: [1, 3],
+      meaningL1: 'אני מכיר אותה מבית הספר. לא ראיתי אותה כבר חודש.',
+    },
+    drills: [
+      {
+        cueL1: 'הוא כאן מיום ראשון.',
+        frame: 'He\'s been here ___ ___.',
+        tiles: ['Sunday', 'since', 'for', 'from'],
+        acceptedVariants: [['since', 'Sunday']],
+      },
+      {
+        cueL1: 'אנחנו מחכים כבר שעה.',
+        frame: 'We\'ve been waiting ___ ___.',
+        tiles: ['an hour', 'for', 'since', 'already'],
+        acceptedVariants: [['for', 'an hour'], ['for', 'one hour']],
+      },
+      {
+        cueL1: 'לא אכלתי מהבוקר.',
+        frame: 'I haven\'t eaten ___ ___.',
+        tiles: ['this morning', 'since', 'for', 'from'],
+        acceptedVariants: [['since', 'this morning'], ['since', 'the morning']],
+      },
+      {
+        cueL1: 'היא מורה כבר עשר שנים.',
+        frame: 'She\'s been a teacher ___ ___.',
+        tiles: ['ten years', 'since', 'for', 'from'],
+        acceptedVariants: [['for', 'ten years'], ['for', '10 years']],
+      },
+      {
+        cueL1: 'הם חברים מאז הצבא.',
+        frame: 'They\'ve been friends ___ ___.',
+        tiles: ['the army', 'for', 'since', 'from'],
+        acceptedVariants: [['since', 'the army']],
+      },
+    ],
+    imitations: [
+      {
+        sentence: 'I\'ve been awake since four in the morning.',
+        questionL1: 'ממתי הוא ער?',
+        options: ['מארבע בבוקר', 'מארבע אחר הצהריים'],
+        answer: 0,
+      },
+      {
+        sentence: 'We haven\'t talked for almost two years.',
+        questionL1: 'כמה זמן הם לא דיברו?',
+        options: ['כמעט שבועיים', 'כמעט שנתיים'],
+        answer: 1,
+      },
+    ],
+  },
+  {
+    id: 'comparatives',
+    frame: '[adj]-er than / more [adj] than',
+    contrastTipL1:
+      'מילה קצרה מקבלת {er} בסוף, ומילה ארוכה באה עם {more}. אף פעם לא שתיהן יחד, ותמיד {than}, לא {from}.',
+    intro: {
+      chunks: ['The train is', 'faster than the bus,', 'but it is', 'more expensive.'],
+      slotIndices: [1, 3],
+      meaningL1: 'הרכבת מהירה יותר מהאוטובוס, אבל היא יקרה יותר.',
+    },
+    drills: [
+      {
+        cueL1: 'היא גבוהה ממני.',
+        frame: 'She\'s ___ ___ me.',
+        tiles: ['more tall', 'taller', 'from', 'than'],
+        acceptedVariants: [['taller', 'than']],
+      },
+      {
+        cueL1: 'הספר מעניין יותר מהסרט.',
+        frame: 'The book is ___ ___ than the film.',
+        tiles: ['interestinger', 'more', 'interesting', 'most'],
+        acceptedVariants: [['more', 'interesting']],
+      },
+      {
+        cueL1: 'היום קר יותר מאתמול.',
+        frame: 'Today is ___ ___ yesterday.',
+        tiles: ['than', 'colder', 'more cold', 'from'],
+        acceptedVariants: [['colder', 'than']],
+      },
+      {
+        cueL1: 'זה היה קל יותר ממה שחשבתי.',
+        frame: 'It was ___ ___ I thought.',
+        tiles: ['more easy', 'than', 'easier', 'from'],
+        acceptedVariants: [['easier', 'than']],
+      },
+      {
+        cueL1: 'הקפה כאן טוב יותר מאשר בבית.',
+        frame: 'The coffee is ___ here ___ at home.',
+        tiles: ['gooder', 'than', 'better', 'from'],
+        acceptedVariants: [['better', 'than']],
+      },
+    ],
+    imitations: [
+      {
+        sentence: 'The second question was harder than the first.',
+        questionL1: 'איזו שאלה הייתה קשה יותר?',
+        options: ['השנייה', 'הראשונה'],
+        answer: 0,
+      },
+      {
+        sentence: 'My new job is more interesting than the old one.',
+        questionL1: 'איזו עבודה מעניינת יותר?',
+        options: ['הישנה', 'החדשה'],
+        answer: 1,
+      },
+    ],
+  },
+  {
+    id: 'tell-say',
+    frame: 'tell [person] / say [something]',
+    contrastTipL1:
+      '{tell} דורשת לומר למי: {tell me}. {say} הולכת עם מה שנאמר, ואם מוסיפים למי, אז עם {to}: {say to me}.',
+    intro: {
+      chunks: ['She told', 'me a story.', 'She said', 'it was true.'],
+      slotIndices: [1, 3],
+      meaningL1: 'היא סיפרה לי סיפור. היא אמרה שהוא אמיתי.',
+    },
+    drills: [
+      {
+        cueL1: 'הוא אמר לי לחכות.',
+        frame: 'He ___ ___ to wait.',
+        tiles: ['me', 'said', 'told', 'to me'],
+        acceptedVariants: [['told', 'me']],
+      },
+      {
+        cueL1: 'היא אמרה שהיא עייפה.',
+        frame: 'She ___ ___ was tired.',
+        tiles: ['she', 'told', 'said', 'me'],
+        acceptedVariants: [['said', 'she']],
+      },
+      {
+        cueL1: 'ספרו לנו על הטיול.',
+        frame: '___ ___ about the trip.',
+        tiles: ['us', 'Say', 'Tell', 'to us'],
+        acceptedVariants: [['Tell', 'us']],
+      },
+      {
+        cueL1: 'מה אמרת לה?',
+        frame: 'What did you ___ ___?',
+        tiles: ['tell', 'to her', 'say', 'said'],
+        acceptedVariants: [['say', 'to her'], ['tell', 'her']],
+      },
+      {
+        cueL1: 'אל תספרו לאף אחד.',
+        frame: 'Don\'t ___ ___.',
+        tiles: ['anyone', 'say', 'tell', 'to anyone'],
+        acceptedVariants: [['tell', 'anyone'], ['tell', 'anybody']],
+      },
+    ],
+    imitations: [
+      {
+        sentence: 'She told me that the shop was closed.',
+        questionL1: 'מי שמע שהחנות סגורה?',
+        options: ['מי שמדבר', 'מי שעובד בחנות'],
+        answer: 0,
+      },
+      {
+        sentence: 'He said he was sorry about the noise.',
+        questionL1: 'על מה הוא התנצל?',
+        options: ['על האיחור', 'על הרעש'],
+        answer: 1,
       },
     ],
   },

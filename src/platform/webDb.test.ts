@@ -4,9 +4,16 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createFoundationProgress, markFoundationSkippedKnown, recordFoundationDrillResult } from '../engine/foundations'
 import { recordHvptAnswer } from '../engine/hvpt'
 import { buildDailyPlan } from '../engine/conductor'
+import {
+  createLetterProgress,
+  markLetterIntroduced,
+  markLettersTestedOut,
+  recordLetterAttempt,
+} from '../engine/letters'
 import { computeProgressionSnapshot } from '../engine/levels'
 import { applyPatternReview, createPatternProgress, markPatternIntroduced } from '../engine/patterns'
 import type {
+  AssessmentRecord,
   DailySessionLog,
   LexicalUnit,
   ReadingPassage,
@@ -261,6 +268,70 @@ describe('foundation cards', () => {
   })
 })
 
+describe('letters and levels from checks', () => {
+  const now = new Date('2026-01-04T08:00:00.000Z')
+  const symbol = (pairId: string, id = 'c') =>
+    recordLetterAttempt(markLetterIntroduced(createLetterProgress(id, pairId, now), now), true, now)
+  const record = (pairId: string, level: number): AssessmentRecord => ({
+    pairId,
+    floors: { vocabulary: { level, earnedScore: 2.5, assessedAtIso: now.toISOString() } },
+    failedJump: { nextStage: 3, atIso: now.toISOString(), remainingTracks: ['speaking'] },
+  })
+
+  it('survive reopening, and are kept apart by pair even with the same id', async () => {
+    expect(await storage.trackFloors.get('he-en')).toBeNull()
+    const tested = markLettersTestedOut(['c', 'd'], [], 'he-xx', now)
+    await storage.letters.putMany([symbol('he-en'), ...tested])
+    await storage.trackFloors.put(record('he-en', 6))
+    await storage.trackFloors.put(record('he-xx', 9))
+    await storage.trackFloors.put(record('he-en', 7))
+
+    const reopened = createWebStorage(`test-db-${dbCount - 1}`)
+    await reopened.init()
+    expect(await reopened.letters.list('he-en')).toEqual([symbol('he-en')])
+    expect(await reopened.letters.list('he-xx')).toEqual(tested)
+    expect(await reopened.trackFloors.get('he-en')).toEqual(record('he-en', 7))
+    expect(await reopened.trackFloors.get('he-xx')).toEqual(record('he-xx', 9))
+  })
+
+  it('get their tables in a database from version 3, whose data stays', async () => {
+    const old = new Dexie('upgrade-test-3')
+    old.version(1).stores({
+      lexicalUnits: '[pairId+id], pairId',
+      passages: '[pairId+id], pairId',
+      probes: '[pairId+weekNumber], pairId',
+      sessionLogs: '[pairId+id], pairId',
+      settings: 'key',
+    })
+    old.version(2).stores({ patterns: '[pairId+id], pairId' })
+    old.version(3).stores({ foundations: '[pairId+id], pairId' })
+    const pattern = markPatternIntroduced(createPatternProgress('p1', 'he-en'), now)
+    const card = markFoundationSkippedKnown(createFoundationProgress('silent-e', 'he-en', now), now)
+    await old.table('patterns').put(pattern)
+    await old.table('foundations').put(card)
+    await old.table('sessionLogs').put(log('he-en'))
+    await old.table('probes').put(probe('he-en', 0))
+    await old.table('lexicalUnits').put(unit('he-en', 'u1', 'house'))
+    await old.table('settings').put({ key: 'he-en:pacerSpeed', value: 180 })
+    old.close()
+
+    const upgraded = createWebStorage('upgrade-test-3')
+    await upgraded.init()
+    expect(await upgraded.patterns.list('he-en')).toEqual([pattern])
+    expect(await upgraded.foundations.list('he-en')).toEqual([card])
+    expect(await upgraded.sessionLogs.list('he-en')).toEqual([log('he-en')])
+    expect(await upgraded.probes.list('he-en')).toEqual([probe('he-en', 0)])
+    expect(await upgraded.lexicalUnits.list('he-en')).toEqual([unit('he-en', 'u1', 'house')])
+    expect(await upgraded.settings.get('he-en:pacerSpeed')).toBe(180)
+    expect(await upgraded.letters.list('he-en')).toEqual([])
+    expect(await upgraded.trackFloors.get('he-en')).toBeNull()
+    await upgraded.letters.put(symbol('he-en'))
+    await upgraded.trackFloors.put(record('he-en', 6))
+    expect(await upgraded.letters.get('he-en', 'c')).toEqual(symbol('he-en'))
+    expect(await upgraded.trackFloors.get('he-en')).toEqual(record('he-en', 6))
+  })
+})
+
 describe('switching the active pair', () => {
   const now = new Date('2026-01-06T08:00:00.000Z')
   const heEn = getLanguagePack('he-en')
@@ -289,6 +360,8 @@ describe('switching the active pair', () => {
       now,
       foundationCards,
       foundations: await storage.foundations.list(pairId),
+      letters: await storage.letters.list(pairId),
+      assessment: await storage.trackFloors.get(pairId),
       units: await storage.lexicalUnits.list(pairId),
       patterns: await storage.patterns.list(pairId),
       probes: await storage.probes.list(pairId),
@@ -335,6 +408,17 @@ describe('switching the active pair', () => {
     )
     const mock = await open(mockPack)
     expect(mock.progression).toMatchObject({ pairId: 'he-xx', currentStage: 3, nextStage: 4 })
+    expect(await open(heEn)).toEqual(english)
+
+    // Letters and a level from a check in one of them stay there as well.
+    await storage.letters.putMany(markLettersTestedOut(['a', 'b'], [], 'he-xx', now))
+    await storage.trackFloors.put({
+      pairId: 'he-xx',
+      floors: { speaking: { level: 9, earnedScore: 0, assessedAtIso: iso } },
+      failedJump: { nextStage: 4, atIso: iso, remainingTracks: ['patterns'] },
+    })
+    const { tracks } = (await open(mockPack)).progression
+    expect(tracks.find(({ id }) => id === 'speaking')).toMatchObject({ score: 9 })
     expect(await open(heEn)).toEqual(english)
   })
 })

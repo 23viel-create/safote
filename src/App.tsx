@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { useActivePack } from './components/ActivePackContext'
 import { CustomPassages } from './features/customPassage/CustomPassages'
 import { DashboardScreen } from './features/dashboard/DashboardScreen'
 import { FoundationScreen } from './features/foundations/FoundationScreen'
@@ -7,7 +8,11 @@ import { FoundationsScreen } from './features/foundations/FoundationsScreen'
 import { HomeScreen } from './features/home/HomeScreen'
 import { useLearner } from './features/learner/LearnerContext'
 import { WorkspaceProvider } from './features/learner/WorkspaceProvider'
+import { StageJumpScreen } from './features/assessments/StageJumpScreen'
 import { Diagnostic } from './features/onboarding/Diagnostic'
+import { LetterPractice, type LetterPracticeTarget } from './features/letters/LetterPractice'
+import { LettersScreen } from './features/letters/LettersScreen'
+import { SymbolSheet } from './features/letters/SymbolSheet'
 import { WeeklyProbe } from './features/probe/WeeklyProbe'
 import { type Launch, SessionScreen } from './features/session/SessionScreen'
 import { PreferencesProvider } from './features/settings/PreferencesContext'
@@ -23,7 +28,19 @@ type Route =
   | { screen: 'session'; launch: Launch; sheetCardId?: string }
   | { screen: 'track'; trackId: TrackId }
   | { screen: 'foundation'; cardId: string }
-  | { screen: 'foundations' | 'settings' | 'diagnostic' | 'probe' | 'dashboard' | 'customPassages' }
+  /** `symbolId`: its sheet over the grid. */
+  | { screen: 'letters'; symbolId?: string }
+  | { screen: 'letterPractice'; target: LetterPracticeTarget }
+  | {
+      screen:
+        | 'foundations'
+        | 'settings'
+        | 'diagnostic'
+        | 'probe'
+        | 'stageJump'
+        | 'dashboard'
+        | 'customPassages'
+    }
 
 const currentRoute = () => navigationService.current() as Route | null
 
@@ -60,6 +77,7 @@ export default function App() {
 
 function Screens() {
   const { isOnboarded, completeOnboarding, probes, seed } = useLearner()
+  const { symbols } = useActivePack().scriptSystem
   const [route, setRoute] = useState<Route | null>(null)
   /** Going back is asynchronous, so a double tap must not go back twice. */
   const isLeavingRef = useRef(false)
@@ -94,6 +112,7 @@ function Screens() {
   const startFirstSession = () => replace({ screen: 'session', launch: { mode: 'micro' } })
   const openCard = (cardId: string) => open({ screen: 'foundation', cardId })
   const openTrack = (trackId: TrackId) => open({ screen: 'track', trackId })
+  const openLetters = () => open({ screen: 'letters' })
   const openCustomPassages = () => open({ screen: 'customPassages' })
 
   switch (route?.screen) {
@@ -119,10 +138,45 @@ function Screens() {
             open({ screen: 'session', launch: { mode: 'micro', track: trackId } })
           }
           onOpenCard={openCard}
+          onOpenLetters={openLetters}
           onClose={goBack}
         />
       )
     }
+    case 'letters': {
+      const symbol = symbols.find(({ id }) => id === route.symbolId)
+      return (
+        <>
+          <LettersScreen
+            onOpenSymbol={(symbolId) => open({ screen: 'letters', symbolId })}
+            onPractice={(groupId) => open({ screen: 'letterPractice', target: { groupId } })}
+            onClose={goBack}
+          />
+          {symbol && (
+            <SymbolSheet
+              symbol={symbol}
+              // Takes the place of the sheet, so that Back leads to the grid.
+              onPractice={() =>
+                replace({ screen: 'letterPractice', target: { symbolId: symbol.id } })
+              }
+              onClose={goBack}
+            />
+          )}
+        </>
+      )
+    }
+    case 'letterPractice':
+      return <LetterPractice target={route.target} onClose={goBack} />
+    case 'stageJump':
+      return (
+        <StageJumpScreen
+          // Takes the place of the test, so that Back leads home.
+          onPractice={(track) =>
+            replace({ screen: 'session', launch: { mode: 'micro', track } })
+          }
+          onClose={goBack}
+        />
+      )
     case 'foundations':
       return <FoundationsScreen onOpenCard={openCard} onClose={goBack} />
     case 'foundation':
@@ -144,6 +198,7 @@ function Screens() {
         <DashboardScreen
           onClose={goBack}
           onMeasure={measure}
+          onRediagnose={() => open({ screen: 'diagnostic' })}
           onOpenTrack={openTrack}
           onOpenCustomPassages={openCustomPassages}
         />
@@ -171,12 +226,19 @@ function Screens() {
         onLaunch={(launch) => open({ screen: 'session', launch })}
         onMeasure={measure}
         onOpenTrack={openTrack}
+        onOpenLetters={openLetters}
+        onOpenStageJump={() => open({ screen: 'stageJump' })}
         onOpenFoundations={() => open({ screen: 'foundations' })}
         onOpenDashboard={() => open({ screen: 'dashboard' })}
         onOpenCustomPassages={openCustomPassages}
         onOpenSettings={() => open({ screen: 'settings' })}
       />
-      {route?.screen === 'settings' && <SettingsDrawer onClose={goBack} />}
+      {route?.screen === 'settings' && (
+        <SettingsDrawer
+          onRediagnose={() => replace({ screen: 'diagnostic' })}
+          onClose={goBack}
+        />
+      )}
     </>
   )
 }

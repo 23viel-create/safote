@@ -27,10 +27,13 @@ interface ChunkSlotExerciseProps {
   source?: string
   /** Typing instead of tiles. */
   isTyping?: boolean
+  /** A check: the answer is handed in with the button, without feedback. */
+  isCheck?: boolean
   /** Offers to switch between the two. */
   onToggleTyping?: () => void
   onAnswer: (answer: ChunkSlotAnswer) => void
-  onDone: () => void
+  /** Called after the feedback, so never in a check. */
+  onDone?: () => void
 }
 
 /** Completing a fixed frame with ready-made chunks. What an answer counts for is up to the caller. */
@@ -38,6 +41,7 @@ export function ChunkSlotExercise({
   drill,
   source,
   isTyping = false,
+  isCheck = false,
   onToggleTyping,
   onAnswer,
   onDone,
@@ -58,9 +62,11 @@ export function ChunkSlotExercise({
     const rtMs = performance.now() - startedAtRef.current
     const evaluation = evaluateChunkSlot(answer, acceptedVariants)
     const { isCorrect } = evaluation
+    const outcome = { isCorrect, rtMs, letterCount: answer.join('').length }
+    if (isCheck) return onAnswer(outcome)
     if (isCorrect) feedbackService.success()
     else feedbackService.miss()
-    onAnswer({ isCorrect, rtMs, letterCount: answer.join('').length })
+    onAnswer(outcome)
     setResult(evaluation)
   }
 
@@ -71,13 +77,13 @@ export function ChunkSlotExercise({
     if (result || activeSlot < 0) return
     const next = fills.map((fill, i) => (i === activeSlot ? tile : fill))
     setFills(next)
-    if (next.includes('')) feedbackService.tap()
+    if (isCheck || next.includes('')) feedbackService.tap()
     else check(next)
   }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (result) onDone()
+    if (result) onDone?.()
     else if (isComplete) check(fills)
   }
 
@@ -88,7 +94,7 @@ export function ChunkSlotExercise({
   const isCorrect = result?.isCorrect
   useEffect(() => {
     if (!isCorrect) return
-    const timer = setTimeout(() => onDoneRef.current(), AUTO_ADVANCE_MS)
+    const timer = setTimeout(() => onDoneRef.current?.(), AUTO_ADVANCE_MS)
     return () => clearTimeout(timer)
   }, [isCorrect])
 
@@ -195,7 +201,7 @@ export function ChunkSlotExercise({
       )}
 
       <div className={`flex flex-col gap-2 ${isTyping ? '' : 'mt-auto'}`}>
-        <PrimaryButton type="submit" disabled={!result && !(isTyping && isComplete)}>
+        <PrimaryButton type="submit" disabled={!result && !((isTyping || isCheck) && isComplete)}>
           {isTyping && !result ? 'לבדוק' : 'להמשיך'}
         </PrimaryButton>
         {onToggleTyping && (

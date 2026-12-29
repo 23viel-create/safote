@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 4.9 complete. **Next:** test the web MVP on real phones, then a second pack (`he-ar`) and Milestone 5.
+**Current:** Milestone 4.10 complete. **Next:** test the web MVP on real phones, then a second pack (`he-ar`) and Milestone 5.
 
 ## Milestones
 
@@ -14,6 +14,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **UX/UI Craft & Tactile Feel Pass** — light and dark themes, synthesized feedback, letter tiles, swipe, A/B replay, live level, fluency timeline, dashboard cards
 - [x] **Milestone 4.8** — Conductor with explained daily focus, 0-5 level scale and pace per language, Sentence Pattern Builder, Advanced Mode, isolated language workspaces, interruption guard in probe reading
 - [x] **Milestone 4.9** — 12 stages over five whole-level tracks, track screens, 12 foundation cards (letters to tenses) with audio and micro-drills, card links from drills
+- [x] **Milestone 4.10** — Letters and script lab for any script, diagnostic that can be repeated and only promotes, stage jump test on blocking tracks only, `he-en` content for stages 8-9
 - [ ] **Real-phone test of the web MVP**
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
 - [ ] **Milestone 5** — Capacitor wrap & native plugins
@@ -67,18 +68,27 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - A 1-2 minute session on a speaking day is now Micro-Shadowing instead of words. Before, it had no speaking in it.
 - A new learner's first session opens with the first letters card. "כבר מכיר" passes a card in one tap.
 
+## Milestone 4.10 notes
+
+- Database schema is at version 4 (`letters`, `trackFloors`). Existing data is kept.
+- Content: 34 letters and combinations, 75 units (41 known, 34 awaiting Errorless Intro), 12 patterns, 6 practice passages, 6 probe passages. All earlier ids are unchanged.
+- 206 new clips (139 letters, 46 words, 18 patterns, 3 passages), all real `edge-tts` speech; 429 in total. The 223 earlier clips were not touched.
+- A focused session for one track now also logs `track:<id>`, which is how the stage jump knows that a remaining track was practiced.
+- A pattern now adds more to its track than before, so stages can be reached with 12 patterns.
+- Stage jump levels are floors, so the test can take a learner beyond stage 9.
+- Checked in headless Chromium at 390 px light and 320 px dark, including a temporary mock second pack.
+
 ## Open items
 
-
-- **Stage 6 is the highest that can be reached now:** with everything in the seed, patterns end at level 13 and vocabulary at 19. Stages 7-12 need more content.
-- The track requirements and level sources are reasoned estimates. Review them once there is data from real learners.
+- **Stage 9 is the highest that practice alone can reach now.** Only patterns hold back stage 10. The stage jump test can go further.
+- The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **More probe passages needed.** With three passages, the fourth weekly probe reuses a text first seen 21 days earlier. It counts as unseen by our rule, but fresh texts would be better evidence.
+- **More probe passages needed.** There are six, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
-- **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation clips.
+- **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.
 - **Needs a real key:** the Gemini request follows the published docs but was tested only against a simulated server.
-- **Content review:** Hebrew glosses, tips and coach wording, foundation cards, and English passages and patterns, should be proofread by a bilingual editor.
-- `milestoneTargets.automatedUnits` (25) matches the seed lexicon. Raising it lowers progress already shown, so grow it only together with the lexicon.
+- **Content review:** Hebrew glosses, tips and coach wording, foundation cards, letter roles, and English passages and patterns, should be proofread by a bilingual editor.
+- `milestoneTargets.automatedUnits` (25) was set for the first lexicon. Raising it lowers progress already shown, so decide on it together with the next content expansion.
 - Hyphenated words (`well-known`) count as one lemma, so vocabulary lists must include them whole.
 - **Tooling:** `npm audit` reports 4 moderate advisories in `vite-plugin-pwa`'s build-time dependencies. Accepted: they do not ship to users.

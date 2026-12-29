@@ -36,11 +36,14 @@ export function scoreDiagnostic(input: {
   trials: readonly SemanticTrial[]
   checks: readonly UnitCheck[]
   now: Date
+  /** Above 0 for a repeated diagnostic, which can add to what is known but takes nothing back. */
+  weekNumber?: number
 }): DiagnosticResult {
-  const { pack, units, reading, trials, checks, now } = input
+  const { pack, units, reading, trials, checks, now, weekNumber = 0 } = input
+  const counted = weekNumber === 0 ? checks : checks.filter((c) => c.isCorrect && !c.isSlow)
   return {
-    baseline: buildProbe({ pack, weekNumber: 0, now, reading, trials, fluency: null }),
-    updatedUnits: checks.flatMap((check) => {
+    baseline: buildProbe({ pack, weekNumber, now, reading, trials, fluency: null }),
+    updatedUnits: counted.flatMap((check) => {
       const unit = units.find(({ id }) => id === check.unitId)
       if (!unit) return []
       const placed = placeUnit(unit, check, now)

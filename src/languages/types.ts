@@ -145,6 +145,10 @@ export interface SeedPack {
   semanticProbeItems: readonly SemanticProbeItem[]
   /** Units checked by the onboarding diagnostic. */
   diagnosticUnitIds: readonly string[]
+  /** Units to spell in a stage jump; a few of them are drawn each time. */
+  spellingCheckUnitIds: readonly string[]
+  /** Speaking tasks of a stage jump, in L1. */
+  speakingChecksL1: readonly string[]
   /** Lemmas a starting learner is presumed to know. */
   baselineLemmas: ReadonlySet<string>
   /** `placeholder` means the audio is only timing cues, not speech. */

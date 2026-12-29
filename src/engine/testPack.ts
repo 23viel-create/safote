@@ -5,6 +5,9 @@ import type {
   FocusId,
   FoundationCardRef,
   LanguagePack,
+  ScriptSymbol,
+  ScriptSystem,
+  SymbolRole,
   StageDefinition,
   TrackDefinition,
 } from './types'
@@ -85,6 +88,14 @@ const TEST_STAGES: StageDefinition[] = Array.from({ length: 12 }, (_, i) => ({
     reading: i,
     speaking: i,
   },
+  // Stricter with every stage; stage 2 asks for 1300 ms, 0.45, 90, 3 and 28.
+  assessmentGate: {
+    maxMeanRtMs: 1400 - 100 * i,
+    maxCvrt: 0.45,
+    minReadingSpeed: 80 + 10 * i,
+    minRunLength: 2 + i,
+    maxPausesPerMin: 30 - 2 * i,
+  },
 }))
 
 const card = (
@@ -146,6 +157,66 @@ const TEST_COPY: CoachCopy = {
     passageNew: 'passage new',
     passageAgain: 'passage again',
   },
+  assessment: {
+    testedTracks: {
+      letters_sounds: 'letters',
+      vocabulary: 'vocabulary',
+      patterns: 'patterns',
+      reading: 'reading',
+      speaking: 'speaking',
+    },
+    remaining: (trackId, miss) => `${trackId} ${miss}`,
+  },
+}
+
+const role = (word: string, ...more: string[]): SymbolRole => ({
+  soundLabelL1: `sound of ${word}`,
+  whenL1: '',
+  exampleWord: word,
+  exampleGlossL1: '',
+  audioUrl: `/${word}`,
+  moreWords: more.map((text) => ({ word: text, audioUrl: `/${text}` })),
+})
+
+const symbol = (
+  id: string,
+  groupId: string,
+  order: number,
+  roles: SymbolRole[],
+  extra: Partial<ScriptSymbol> = {},
+): ScriptSymbol => ({
+  id,
+  groupId,
+  order,
+  glyph: id.toUpperCase(),
+  secondaryGlyph: id,
+  nameL1: id,
+  roles,
+  hebrewContrastL1: '',
+  ...extra,
+})
+
+/** `c` has two sounds, `q` has positional forms, and `sh` has a single form in its own group. */
+export const TEST_SCRIPT: ScriptSystem = {
+  groups: [
+    { id: 'basic', titleL1: '', descriptionL1: '', order: 1, formPromptL1: 'match', isBasic: true },
+    { id: 'pairs', titleL1: '', descriptionL1: '', order: 2 },
+  ],
+  symbols: [
+    symbol('b', 'basic', 1, [role('[b]ag', '[b]us')], { confusableWith: ['d', 'p'] }),
+    symbol('d', 'basic', 2, [role('[d]og')]),
+    symbol('c', 'basic', 3, [role('[c]at', '[c]up'), role('[c]ity', 'ri[c]e')]),
+    symbol('p', 'basic', 4, [role('[p]en')]),
+    symbol('m', 'basic', 5, [{ ...role('[m]an'), alsoFitIds: ['p'] }], { confusableWith: ['p'] }),
+    symbol('q', 'basic', 6, [role('[q]uick')], {
+      forms: [
+        { labelL1: 'middle', glyph: 'q-m' },
+        { labelL1: 'end', glyph: 'q-e' },
+      ],
+    }),
+    symbol('sh', 'pairs', 7, [role('[sh]ip')], { glyph: 'sh', secondaryGlyph: undefined }),
+  ],
+  basicCardIds: ['letters-1'],
 }
 
 /** Minimal language for engine unit tests: words are their own lemmas. */
@@ -170,6 +241,7 @@ export const TEST_PACK: LanguagePack = {
   },
   tracks: TEST_TRACKS,
   stages: TEST_STAGES,
+  scriptSystem: TEST_SCRIPT,
   coachCopy: TEST_COPY,
   tokenize: (text) => text.match(/\p{L}+/gu) ?? [],
   lemmatize: (token) => token.toLowerCase(),

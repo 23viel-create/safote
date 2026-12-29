@@ -5,14 +5,22 @@ import { useLearner } from '../learner/LearnerContext'
 import { usePreferences } from './PreferencesContext'
 import { AdvancedModeSwitch } from './toggles'
 
+const REASSURANCE = 'רמות שכבר השגתם לעולם לא יורדות.'
+
 const THEMES: { id: ThemePreference; label: string }[] = [
   { id: 'system', label: 'לפי המכשיר' },
   { id: 'light', label: 'בהיר' },
   { id: 'dark', label: 'כהה' },
 ]
 
-export function SettingsDrawer({ onClose }: { onClose: () => void }) {
-  const { ai, setAiKey } = useLearner()
+interface SettingsDrawerProps {
+  /** Opens the diagnostic in place of the drawer. */
+  onRediagnose: () => void
+  onClose: () => void
+}
+
+export function SettingsDrawer({ onRediagnose, onClose }: SettingsDrawerProps) {
+  const { ai, probes, setAiKey } = useLearner()
   const { theme, isSoundOn, setTheme, setSoundOn } = usePreferences()
   const [draft, setDraft] = useState('')
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -34,7 +42,7 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
       aria-labelledby="settings-heading"
       // Escape and the system's own close gestures arrive here.
       onClose={onClose}
-      className="mx-auto mt-auto mb-0 w-full max-w-md rounded-t-2xl bg-elevated p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-black/50"
+      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-elevated p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-black/50"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="settings-heading" className="text-xl font-bold">
@@ -78,6 +86,14 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
       </label>
       <div className="mt-3">
         <AdvancedModeSwitch />
+      </div>
+      <div className="mt-4 border-t border-line pt-4">
+        <SecondaryButton className="w-full" onClick={onRediagnose}>
+          {probes.length > 0 ? 'אבחון מחדש (מקדם בלבד)' : 'אבחון פתיחה'}
+        </SecondaryButton>
+        <p className="mt-1.5 text-center text-sm text-muted">
+          {REASSURANCE}
+        </p>
       </div>
       <h3 className="mt-5 border-t border-line pt-5 font-semibold">תוספות AI (לא חובה)</h3>
       <p className="mt-1 text-sm text-muted">

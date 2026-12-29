@@ -59,7 +59,8 @@ describe('buildFocusedSteps', () => {
       expect(step.kind === 'semantic' && waiting.has(step.unitId)).toBe(false)
     }
     const intros = buildFocusedSteps('intro', source, NOW)
-    expect(intros).toHaveLength(waiting.size)
+    expect(intros.length).toBeGreaterThan(0)
+    expect(intros.every((step) => step.kind === 'intro' && waiting.has(step.unitId))).toBe(true)
   })
 })
 

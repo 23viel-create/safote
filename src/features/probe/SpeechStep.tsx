@@ -15,8 +15,17 @@ import { SpeakingRound, type RoundTake } from '../speaking/SpeakingRound'
 const SECONDS = 60
 const EXTRA_SECONDS = 30
 
-/** A spoken summary. Calls back with `null` when speech was skipped or not recorded. */
-export function SpeechStep({ onDone }: { onDone: (fluency: FluencyEstimate | null) => void }) {
+/** Free speech for a minute at most. Calls back with `null` when speech was skipped or not recorded. */
+export function SpeechStep({
+  title = 'סיכום בקול',
+  prompt = 'ספרו מה קרה בסיפור שקראתם, ומה חשבתם עליו.',
+  onDone,
+}: {
+  title?: string
+  /** The task, in L1. */
+  prompt?: string
+  onDone: (fluency: FluencyEstimate | null) => void
+}) {
   const recorder = useRecorder()
   const [analysis, setAnalysis] = useState<SpeechAnalysis | null>(null)
   const [takeCount, setTakeCount] = useState(0)
@@ -56,10 +65,10 @@ export function SpeechStep({ onDone }: { onDone: (fluency: FluencyEstimate | nul
   return (
     <SpeakingRound
       key={takeCount}
-      title={takeCount === 0 ? 'סיכום בקול' : 'ממשיכים'}
+      title={takeCount === 0 ? title : 'ממשיכים'}
       seconds={takeCount === 0 ? SECONDS : EXTRA_SECONDS}
       hint="דברו באנגלית, במילים שלכם. לא חייבים למלא את כל הזמן."
-      prompt="ספרו מה קרה בסיפור שקראתם, ומה חשבתם עליו."
+      prompt={prompt}
       recorder={recorder}
       onFinish={addTake}
       skipLabel="לסיים בלי מדידת דיבור"

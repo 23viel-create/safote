@@ -1,8 +1,10 @@
 import type { HvptAccuracy } from '../engine/hvpt'
 import type { PassageRequest } from '../engine/passagePipeline'
 import type {
+  AssessmentRecord,
   DailySessionLog,
   FoundationLessonProgress,
+  LetterProgress,
   LexicalUnit,
   ReadingPassage,
   SentencePatternProgress,
@@ -36,6 +38,13 @@ export interface StorageService {
   readonly patterns: PairScopedRepository<SentencePatternProgress, string>
   /** Only cards that were opened, practiced or marked as known. */
   readonly foundations: PairScopedRepository<FoundationLessonProgress, string>
+  /** Only symbols that were introduced or tested out of. */
+  readonly letters: PairScopedRepository<LetterProgress, string>
+  /** What checks have established; `null` until the first result worth keeping. */
+  readonly trackFloors: {
+    get(pairId: string): Promise<AssessmentRecord | null>
+    put(record: AssessmentRecord): Promise<void>
+  }
   readonly passages: PairScopedRepository<ReadingPassage, string>
   /** Keyed by `weekNumber`. */
   readonly probes: PairScopedRepository<WeeklyTransferProbe, number>

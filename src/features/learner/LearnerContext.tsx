@@ -11,12 +11,15 @@ import {
 import { useActivePack } from '../../components/ActivePackContext'
 import { createFoundationProgress } from '../../engine/foundations'
 import { type HvptAccuracy, recordHvptAnswer } from '../../engine/hvpt'
+import { createLetterProgress } from '../../engine/letters'
 import type { PassageExposures } from '../../engine/probeSchedule'
 import type {
+  AssessmentRecord,
   CustomPassage,
   DailySessionLog,
   FoundationLessonProgress,
   LanguagePack,
+  LetterProgress,
   LexicalUnit,
   ReadingPassage,
   SentencePatternProgress,
@@ -33,6 +36,10 @@ interface LearnerData {
   patterns: readonly SentencePatternProgress[]
   /** Foundation cards that were opened, practiced or marked as known. */
   foundations: readonly FoundationLessonProgress[]
+  /** Symbols of the script that were introduced or tested out of. */
+  letters: readonly LetterProgress[]
+  /** Levels and attempts from checks; `null` before the first result worth keeping. */
+  assessment: AssessmentRecord | null
   passages: readonly ReadingPassage[]
   probes: readonly WeeklyTransferProbe[]
   sessionLogs: readonly DailySessionLog[]
@@ -71,6 +78,9 @@ export interface Learner extends LearnerData {
     id: string,
     update: (progress: FoundationLessonProgress) => FoundationLessonProgress,
   ): void
+  /** The same for a symbol of the script, which gets a record on its first change. */
+  updateLetter(id: string, update: (progress: LetterProgress) => LetterProgress): void
+  saveAssessment(record: AssessmentRecord): void
   recordHvpt(contrastId: string, isCorrect: boolean): void
   setPacerSpeed(speed: number): void
   saveProbe(probe: WeeklyTransferProbe): void
@@ -107,6 +117,8 @@ async function loadLearner(
     units,
     storedPatterns,
     foundations,
+    letters,
+    assessment,
     passages,
     probes,
     sessionLogs,
@@ -120,6 +132,8 @@ async function loadLearner(
     storageService.lexicalUnits.list(pairId),
     storageService.patterns.list(pairId),
     storageService.foundations.list(pairId),
+    storageService.letters.list(pairId),
+    storageService.trackFloors.get(pairId),
     storageService.passages.list(pairId),
     storageService.probes.list(pairId),
     storageService.sessionLogs.list(pairId),
@@ -135,6 +149,8 @@ async function loadLearner(
     // Storage sorts by id. A pattern that is no longer in the seed has no content to show.
     patterns: seed.patterns.flatMap(({ id }) => storedPatterns.find((p) => p.id === id) ?? []),
     foundations,
+    letters,
+    assessment,
     passages,
     probes,
     sessionLogs,
@@ -166,6 +182,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
   const unitsRef = useRef(new Map<string, LexicalUnit>())
   const patternsRef = useRef<readonly SentencePatternProgress[]>([])
   const foundationsRef = useRef<readonly FoundationLessonProgress[]>([])
+  const lettersRef = useRef<readonly LetterProgress[]>([])
   const hvptRef = useRef<HvptAccuracy>({})
 
   useEffect(() => {
@@ -176,6 +193,7 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
         unitsRef.current = new Map(loaded.units.map((unit) => [unit.id, unit]))
         patternsRef.current = loaded.patterns
         foundationsRef.current = loaded.foundations
+        lettersRef.current = loaded.letters
         hvptRef.current = loaded.hvptAccuracy
         setData(loaded)
       },
@@ -235,6 +253,28 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
       persist(storageService.foundations.put(next))
     },
     [pairId, persist],
+  )
+
+  const updateLetter = useCallback<Learner['updateLetter']>(
+    (id, update) => {
+      const stored = lettersRef.current.find((entry) => entry.id === id)
+      const current = stored ?? createLetterProgress(id, pairId, new Date())
+      const next = update(current)
+      if (next === current) return
+      const letters = [...lettersRef.current.filter((entry) => entry !== stored), next]
+      lettersRef.current = letters
+      setData((previous) => previous && { ...previous, letters })
+      persist(storageService.letters.put(next))
+    },
+    [pairId, persist],
+  )
+
+  const saveAssessment = useCallback<Learner['saveAssessment']>(
+    (assessment) => {
+      setData((previous) => previous && { ...previous, assessment })
+      persist(storageService.trackFloors.put(assessment))
+    },
+    [persist],
   )
 
   const recordHvpt = useCallback<Learner['recordHvpt']>(
@@ -324,6 +364,8 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
         updateUnit,
         updatePattern,
         updateFoundation,
+        updateLetter,
+        saveAssessment,
         recordHvpt,
         setPacerSpeed,
         saveProbe,
@@ -340,6 +382,8 @@ export function LearnerProvider({ children, loading, failure }: LearnerProviderP
       updateUnit,
       updatePattern,
       updateFoundation,
+      updateLetter,
+      saveAssessment,
       recordHvpt,
       setPacerSpeed,
       saveProbe,

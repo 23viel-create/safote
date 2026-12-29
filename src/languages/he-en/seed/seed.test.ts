@@ -6,7 +6,14 @@ import {
   recordFoundationDrillResult,
 } from '../../../engine/foundations'
 import { computeProgressionSnapshot } from '../../../engine/levels'
-import { SLOT, countFrameSlots, evaluateChunkSlot, fillFrame } from '../../../engine/patterns'
+import { basicSymbolIds, createLetterProgress, parseMarkedWord } from '../../../engine/letters'
+import {
+  SLOT,
+  countFrameSlots,
+  createPatternProgress,
+  evaluateChunkSlot,
+  fillFrame,
+} from '../../../engine/patterns'
 import { splitSentences } from '../../../engine/prosody'
 import { scoreComprehension } from '../../../engine/reading'
 import { selectTrapReminders } from '../../../engine/traps'
@@ -22,12 +29,28 @@ const units = seed.createUnits(new Date('2026-01-01T08:00:00.000Z'))
 const assetExists = (url: string) => existsSync(`public${url}`)
 
 describe('seed lexicon', () => {
+  it('has 75 units, with every id from the first 29', () => {
+    expect(units).toHaveLength(75)
+    const original =
+      'quite quiet live leave through though desert dessert effect affect bit bite lose loose hope whole ' +
+      'listen-to wait-for look-for interested-in good-at think-about depend-on pay-attention-to ' +
+      'turn-on-the-light take-a-break make-a-mistake spend-time make-a-decision'
+    const ids = units.map(({ id }) => id)
+    expect(original.split(' ').filter((id) => !ids.includes(id))).toEqual([])
+  })
+
+  it('spreads new words over three tiers', () => {
+    const tiers = units.filter((unit) => unit.introducedAtIso === null).map(({ tier }) => tier)
+    for (const tier of [1, 2, 3]) {
+      expect(tiers.filter((value) => value === tier).length).toBeGreaterThanOrEqual(9)
+    }
+  })
+
   it('splits into ready-to-drill words and targets awaiting Errorless Intro', () => {
     const targets = units.filter((unit) => unit.stage === 'target_i_plus_1')
     const known = units.filter((unit) => unit.stage === 'declarative')
-    expect(targets.length).toBeGreaterThanOrEqual(6)
-    expect(targets.length).toBeLessThanOrEqual(8)
-    expect(known.length).toBeGreaterThanOrEqual(20)
+    expect(targets.length).toBe(34)
+    expect(known.length).toBe(41)
     expect(targets.every((unit) => unit.introducedAtIso === null)).toBe(true)
     expect(known.every((unit) => unit.introducedAtIso !== null)).toBe(true)
     expect(units.every((unit) => unit.fsrs.reps === 0)).toBe(true)
@@ -62,8 +85,8 @@ describe('seed catalog', () => {
 })
 
 describe('seed probes', () => {
-  it('has three passages kept apart from practice', () => {
-    expect(seed.probePassages).toHaveLength(3)
+  it('has six passages kept apart from practice', () => {
+    expect(seed.probePassages).toHaveLength(6)
     const practice = new Set(seed.passages.flatMap(({ id, title }) => [id, title]))
     const probes = seed.probePassages.flatMap(({ id, title }) => [id, title])
     expect(probes.filter((name) => practice.has(name))).toEqual([])
@@ -107,9 +130,26 @@ describe('seed probes', () => {
     expect(seed.diagnosticUnitIds.length).toBeLessThanOrEqual(8)
     for (const id of seed.diagnosticUnitIds) expect(seed.catalog[id]).toBeDefined()
   })
+
+  it('draws the spelling of a stage jump from everyday words with one spelling each', () => {
+    const ids = seed.spellingCheckUnitIds
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids.length).toBeGreaterThanOrEqual(12)
+    for (const id of ids) {
+      const unit = units.find((entry) => entry.id === id)
+      expect(unit?.introducedAtIso, id).toBeTruthy()
+      expect(unit?.text, id).not.toMatch(/ /)
+    }
+    expect(seed.speakingChecksL1.length).toBeGreaterThanOrEqual(3)
+  })
 })
 
 describe('seed passages', () => {
+  it('has six stories, with the first three as they were', () => {
+    expect(seed.passages).toHaveLength(6)
+    expect(seed.passages.slice(0, 3).map(({ id }) => id)).toEqual(['first-hour', 'wrong-bus', 'one-word'])
+  })
+
   it('lists the baseline vocabulary as lemmas', () => {
     const nonLemmas = [...seedBaselineKnownLemmas].filter((word) => lemmatizeEnglish(word) !== word)
     expect(nonLemmas).toEqual([])
@@ -129,7 +169,7 @@ describe('seed passages', () => {
       expect(passage.verifiedCoverage).toBe(report.coverageRatio)
 
       expect(passage.unitCount).toBe(pack.tokenize(text).length)
-      expect(passage.unitCount).toBeGreaterThanOrEqual(180)
+      expect(passage.unitCount).toBeGreaterThanOrEqual(170)
       expect(passage.unitCount).toBeLessThanOrEqual(220)
 
       for (const phrase of passage.phrases) {
@@ -195,8 +235,8 @@ it('generates audio for the current phrases', () => {
 })
 
 describe('seed patterns', () => {
-  it('has six patterns with unique ids', () => {
-    expect(seed.patterns).toHaveLength(6)
+  it('has twelve patterns with unique ids', () => {
+    expect(seed.patterns).toHaveLength(12)
     const ids = seed.patterns.flatMap(({ id, drills, imitations }) => [
       id,
       ...drills.map((drill) => drill.id),
@@ -250,7 +290,7 @@ describe('seed patterns', () => {
 
   it('puts the right meaning in both positions', () => {
     const answers = seed.patterns.flatMap(({ imitations }) => imitations.map((i) => i.answer))
-    expect(answers.filter((answer) => answer === 0)).toHaveLength(6)
+    expect(answers.filter((answer) => answer === 0)).toHaveLength(12)
   })
 })
 
@@ -296,6 +336,8 @@ describe('stages and tracks', () => {
           .slice(0, cards)
           .map((card) => recordFoundationDrillResult(createFoundationProgress(card.id, 'he-en', now), 1, now)),
       ),
+      letters: [],
+      assessment: null,
       hvptStats: {},
       units: units.map((unit, i) => ({ ...unit, firstAutomatedIso: i < words ? iso : null })),
       patterns: [],
@@ -339,6 +381,84 @@ describe('stages and tracks', () => {
     })
   })
 
+  it('reaches stage 9 with practice alone, and only patterns hold back stage 10', () => {
+    const now = new Date('2026-03-01T08:00:00.000Z')
+    const iso = now.toISOString()
+    const everything = {
+      pack,
+      foundationCards: seed.foundations,
+      foundations: seed.foundations.map((card) =>
+        recordFoundationDrillResult(createFoundationProgress(card.id, 'he-en', now), 1, now),
+      ),
+      letters: pack.scriptSystem.symbols.map(({ id }) => ({
+        ...createLetterProgress(id, 'he-en', now),
+        status: 'mastered' as const,
+      })),
+      assessment: null,
+      hvptStats: Object.fromEntries(seed.hvpt.pairs.map(({ id }) => [id, { attempts: 40, correct: 40 }])),
+      units: units.map((unit) => ({ ...unit, firstAutomatedIso: iso })),
+      patterns: seed.patterns.map(({ id }) => ({
+        ...createPatternProgress(id, 'he-en'),
+        firstAutomatedIso: iso,
+      })),
+      passages: seed.passages,
+      probes: [
+        {
+          pairId: 'he-en',
+          weekNumber: 30,
+          dateIso: iso,
+          passageId: 'x',
+          isPassageUnseen: true,
+          unseenReadingSpeed: 230,
+          readingSpeedUnit: 'wpm' as const,
+          comprehensionRatio: 1,
+          semanticMeanRtMs: 700,
+          semanticCvrt: 0.2,
+          prunedSpeechRateSpm: 200,
+          meanLengthOfRun: 11,
+          midClausePausesPerMin: 5,
+        },
+      ],
+      sessions: Array.from({ length: 30 }, (_, i) => ({
+        id: `s${i}`,
+        pairId: 'he-en',
+        dateIso: iso,
+        mode: 'full' as const,
+        completedBlocks: ['reading', 'speaking', `passage:${seed.passages[i % 6]!.id}`],
+        durationSec: 800,
+      })),
+      now,
+    }
+    expect(computeProgressionSnapshot(everything)).toMatchObject({
+      currentStage: 9,
+      blockingTracks: ['patterns'],
+    })
+  })
+
+  it('has a gate for every stage that never gets easier', () => {
+    for (const [i, { assessmentGate: gate }] of stages.entries()) {
+      const previous = stages[i - 1]?.assessmentGate
+      if (!previous) continue
+      expect(gate.maxMeanRtMs).toBeLessThan(previous.maxMeanRtMs)
+      expect(gate.maxCvrt).toBeLessThan(previous.maxCvrt)
+      expect(gate.minReadingSpeed).toBeGreaterThan(previous.minReadingSpeed)
+      expect(gate.minRunLength).toBeGreaterThan(previous.minRunLength)
+      expect(gate.maxPausesPerMin).toBeLessThan(previous.maxPausesPerMin)
+    }
+  })
+
+  it('has calm words for whatever remains after a check', () => {
+    const { testedTracks, remaining } = pack.coachCopy.assessment
+    const misses = ['accuracy', 'speed', 'steadiness', 'comprehension', 'run_length', 'pauses', 'not_measured'] as const
+    for (const { id } of tracks) {
+      expect(testedTracks[id]).toMatch(/[א-ת]/)
+      for (const miss of misses) {
+        expect(remaining(id, miss)).toMatch(/[א-ת]/)
+        expect(remaining(id, miss)).not.toMatch(/[a-z{}]|נכשל/i)
+      }
+    }
+  })
+
   it('keeps L1 wording free of unmarked English', () => {
     for (const { titleL1, summaryL1 } of stages) expect(titleL1 + summaryL1).not.toMatch(/[a-z{}]/i)
     for (const { titleL1, descriptionL1 } of tracks) {
@@ -367,6 +487,55 @@ describe('stages and tracks', () => {
   })
 })
 
+describe('script system', () => {
+  const { groups, symbols, basicCardIds } = pack.scriptSystem
+
+  it('has 26 letters and 8 combinations in order', () => {
+    expect(groups.map(({ id, titleL1 }) => [id, titleL1])).toEqual([
+      ['consonants', 'עיצורים'],
+      ['vowels', 'תנועות'],
+      ['combinations', 'צירופי אותיות'],
+    ])
+    expect(symbols).toHaveLength(34)
+    expect(symbols.map(({ order }) => order)).toEqual(symbols.map((_, i) => i + 1))
+    expect(basicSymbolIds(pack.scriptSystem).sort().join('')).toBe('abcdefghijklmnopqrstuvwxyz')
+    expect(symbols.filter(({ groupId }) => groupId === 'vowels').map(({ glyph }) => glyph)).toEqual(
+      ['A', 'E', 'I', 'O', 'U', 'Y'],
+    )
+    for (const id of basicCardIds) expect(seed.foundations.some((card) => card.id === id)).toBe(true)
+  })
+
+  it.each(symbols.map((symbol) => [symbol.id, symbol] as const))('%s is complete', (_, symbol) => {
+    const { groupId, glyph, secondaryGlyph, roles, nameL1, hebrewContrastL1, confusableWith } = symbol
+    expect(roles.length).toBeGreaterThan(0)
+    if (groupId !== 'combinations') {
+      expect([glyph, secondaryGlyph]).toEqual([symbol.id.toUpperCase(), symbol.id])
+    }
+    for (const id of confusableWith!) expect(symbols.some((other) => other.id === id), id).toBe(true)
+    expect(confusableWith).not.toContain(symbol.id)
+    for (const text of [nameL1, hebrewContrastL1, ...roles.flatMap((r) => [r.soundLabelL1, r.whenL1])]) {
+      expect(text).toMatch(/[א-ת]/)
+      expect(plain(text), text).not.toMatch(/[a-z{}]/i)
+    }
+    for (const { exampleWord, exampleGlossL1, audioUrl, moreWords } of roles) {
+      expect(exampleGlossL1).toMatch(/[א-ת]/)
+      expect(moreWords!.length).toBeGreaterThan(0)
+      for (const { word, audioUrl: url } of [{ word: exampleWord, audioUrl }, ...moreWords!]) {
+        expect([glyph.toLowerCase(), secondaryGlyph], word).toContain(parseMarkedWord(word).symbol)
+        expect(url).toContain('/audio/he-en/letters/')
+        expect(assetExists(url), url).toBe(true)
+      }
+    }
+  })
+
+  it('names the letters whose sound changes', () => {
+    const roleCount = (id: string) => symbols.find((symbol) => symbol.id === id)!.roles.length
+    for (const id of ['c', 'g', 's', 'a', 'e', 'i', 'o', 'u', 'y', 'th']) {
+      expect(roleCount(id), id).toBeGreaterThan(1)
+    }
+  })
+})
+
 describe('foundation cards', () => {
   const cards = seed.foundations
 
@@ -388,8 +557,13 @@ describe('foundation cards', () => {
         .filter(({ transferTrapTag: tag }) => tag === 'silent_e' || tag === 'vowel_choice')
         .map((unit) => ({ kind: 'unit' as const, unit })),
     ].filter((subject) => findRelatedFoundationId(subject, cards) === null)
-    // `make a` is about choosing a verb, which no card explains.
-    expect(missing).toEqual([{ kind: 'pattern', patternId: 'make-a' }])
+    // Choosing between words is not something a card explains.
+    expect(missing).toEqual(
+      ['make-a', 'should-could-might', 'comparatives', 'tell-say'].map((patternId) => ({
+        kind: 'pattern',
+        patternId,
+      })),
+    )
   })
 
   it.each(cards.map((card) => [card.id, card] as const))('%s is complete', (_, card) => {

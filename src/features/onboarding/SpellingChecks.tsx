@@ -5,11 +5,16 @@ import { useLearner } from '../learner/LearnerContext'
 import { OrthographicTask } from '../warmup/OrthographicDrill'
 
 /** Spelling by ear, without feedback: a check of what is known, not practice. */
-export function SpellingChecks({ onDone }: { onDone: (checks: UnitCheck[]) => void }) {
-  const { seed, units } = useLearner()
+export function SpellingChecks({
+  unitIds: ids,
+  onDone,
+}: {
+  unitIds: readonly string[]
+  onDone: (checks: UnitCheck[]) => void
+}) {
+  const { units } = useLearner()
   const [hasStarted, setHasStarted] = useState(false)
   const [checks, setChecks] = useState<UnitCheck[]>([])
-  const ids = seed.diagnosticUnitIds
   const unit = units.find(({ id }) => id === ids[checks.length])
 
   // Starting with a tap also lets phones open the keyboard for the first word.

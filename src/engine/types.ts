@@ -62,6 +62,8 @@ export type LookaheadPolicy = 'unbounded' | 'plus_two_stages'
 export type LevelSource =
   /** Foundation cards of the track that were mastered or marked as known. */
   | { readonly kind: 'foundations'; readonly levelsPerItem: number }
+  /** Symbols of the script that were mastered or tested out of. */
+  | { readonly kind: 'letters'; readonly levelsPerItem: number }
   /** Sound pairs that were told apart reliably. */
   | { readonly kind: 'sounds'; readonly levelsPerItem: number }
   /** Units and patterns that became automatic; practice earns up to half before that. */
@@ -105,10 +107,116 @@ export interface StageDefinition {
    * track is not part of the picture yet.
    */
   readonly requiredTrackLevels: Readonly<Record<TrackId, number>>
+  /** What a check has to show for the stage's level in a measured skill. */
+  readonly assessmentGate: AssessmentGate
 }
 
-/** `skipped_known` counts like `mastered` towards a level, but was never shown in a drill. */
-export type FoundationStatus = 'unseen' | 'studied' | 'mastered' | 'skipped_known'
+export interface AssessmentGate {
+  /** Word access: both must be met in one check. */
+  readonly maxMeanRtMs: number
+  readonly maxCvrt: number
+  /** Unseen reading, in the pack's `readingSpeedUnit`. */
+  readonly minReadingSpeed: number
+  /** Speech: mean syllables between pauses, and pauses within clauses per minute. */
+  readonly minRunLength: number
+  readonly maxPausesPerMin: number
+}
+
+/** A level shown in a check rather than earned in practice. */
+export interface TrackFloor {
+  /** Whole level the check raised the track to. */
+  level: number
+  /** Score earned in practice at that moment; everything earned later builds on the floor. */
+  earnedScore: number
+  assessedAtIso: string
+}
+
+/** What checks have established in one language. Floors only ever rise. */
+export interface AssessmentRecord {
+  pairId: string
+  floors: Partial<Record<TrackId, TrackFloor>>
+  /** The latest stage jump that did not succeed; `null` once a jump has. */
+  failedJump: { nextStage: number; atIso: string; remainingTracks: TrackId[] } | null
+}
+
+/** One sound of a symbol, or one job it does in a word. */
+export interface SymbolRole {
+  readonly soundLabelL1: string
+  readonly whenL1: string
+  /** Anchor word, with the symbol in square brackets: `[c]at`. */
+  readonly exampleWord: string
+  readonly exampleGlossL1: string
+  readonly audioUrl: string
+  /**
+   * Symbols that would complete the word to another one that sounds the same, as `y` does in
+   * `b[i]te`. They are never offered as wrong answers.
+   */
+  readonly alsoFitIds?: readonly string[]
+  /** More words for practice, so that drills test the rule and not one word. */
+  readonly moreWords?: readonly {
+    readonly word: string
+    readonly audioUrl: string
+    readonly alsoFitIds?: readonly string[]
+  }[]
+}
+
+/** A letter, a letter combination, or any other unit of a script. */
+export interface ScriptSymbol {
+  readonly id: string
+  readonly groupId: string
+  readonly order: number
+  /** Main form, e.g. a capital letter. */
+  readonly glyph: string
+  /** The other form of the pair, e.g. a small letter. */
+  readonly secondaryGlyph?: string
+  /** Further forms, e.g. by position in the word. */
+  readonly forms?: readonly { readonly labelL1: string; readonly glyph: string }[]
+  readonly nameL1: string
+  readonly roles: readonly SymbolRole[]
+  /** One line on where the L1 gets in the way, with L2 parts in braces. */
+  readonly hebrewContrastL1: string
+  /** Ids of symbols that are easily taken for this one. */
+  readonly confusableWith?: readonly string[]
+}
+
+export interface ScriptGroup {
+  readonly id: string
+  readonly titleL1: string
+  readonly descriptionL1: string
+  readonly order: number
+  /** Question for matching two forms of a symbol. Without it the group has no such drill. */
+  readonly formPromptL1?: string
+  /** Everything else rests on this group, so a strong spelling check passes it as a whole. */
+  readonly isBasic?: boolean
+}
+
+/** How the target language is written, whatever the script. */
+export interface ScriptSystem {
+  readonly groups: readonly ScriptGroup[]
+  readonly symbols: readonly ScriptSymbol[]
+  /** Foundation cards that teach nothing beyond the basic groups. */
+  readonly basicCardIds: readonly string[]
+}
+
+export type LetterStatus = 'unseen' | 'introduced' | 'mastered' | 'tested_out'
+
+/** Learner state of one symbol; its content is static and lives in the pack. */
+export interface LetterProgress {
+  id: string
+  pairId: string
+  status: LetterStatus
+  attempts: number
+  correctCount: number
+  /** Rolling window, oldest first. */
+  recentOutcomes: boolean[]
+  updatedAtIso: string
+}
+
+/**
+ * `skipped_known` and `tested_out` count like `mastered` towards a level. The first is the
+ * learner's word for it, the second follows from a check.
+ */
+export type FoundationStatus = 'unseen' | 'studied' | 'mastered' | 'skipped_known' | 'tested_out'
 
 /** Learner state of one foundation card; its content is static and lives in the seed pack. */
 export interface FoundationLessonProgress {
@@ -169,6 +277,17 @@ export interface FocusContext {
 }
 
 /** Everything the conductor says, in L1. The engine holds no wording. */
+/** Why a track did not pass in a check. */
+export type AssessmentMiss =
+  | 'accuracy'
+  | 'speed'
+  | 'steadiness'
+  | 'comprehension'
+  | 'run_length'
+  | 'pauses'
+  /** Nothing reliable to judge: skipped, too little speech, or a text seen before. */
+  | 'not_measured'
+
 export interface CoachCopy {
   readonly focus: Readonly<
     Record<FocusId, (context: FocusContext) => { headlineL1: string; rationaleL1: string }>
@@ -187,6 +306,12 @@ export interface CoachCopy {
     readonly soundRotation: string
     readonly passageNew: string
     readonly passageAgain: string
+  }
+  readonly assessment: {
+    /** What a stage jump tests in each track, short enough to stand in a list. */
+    readonly testedTracks: Readonly<Record<TrackId, string>>
+    /** One or two calm sentences on what remains in the track. */
+    remaining(trackId: TrackId, miss: AssessmentMiss): string
   }
 }
 
@@ -226,6 +351,7 @@ export interface LanguagePack {
   readonly tracks: readonly TrackDefinition[]
   /** Stages 1 to 12, in order. */
   readonly stages: readonly StageDefinition[]
+  readonly scriptSystem: ScriptSystem
   readonly coachCopy: CoachCopy
   /** Splits L2 text into tokens in reading order, preserving case. */
   tokenize(text: string): string[]
@@ -271,6 +397,8 @@ export interface LexicalUnit {
   /** Coefficient of variation of RT (SD / mean); `null` until there are enough samples. */
   cvrt: number | null
   stage: MasteryStage
+  /** Difficulty, from 1; new units are introduced in this order. Absent means 1. */
+  tier?: number
   /** First time the unit reached `automated`; kept even if a lapse demotes it later. */
   firstAutomatedIso: string | null
 }

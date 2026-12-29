@@ -66,10 +66,22 @@ export function markFoundationSkippedKnown(
   return { ...progress, status: 'skipped_known', updatedAtIso: now.toISOString() }
 }
 
-/** Mastered or marked as known: either way there is no need to come back to it. */
+/** A check showed what the card teaches. A card that is done already stays as it is. */
+export function markFoundationTestedOut(
+  progress: FoundationLessonProgress,
+  now: Date,
+): FoundationLessonProgress {
+  if (isFoundationDone(progress)) return progress
+  return { ...progress, status: 'tested_out', updatedAtIso: now.toISOString() }
+}
+
+/** Mastered, tested out of or marked as known: in every case there is no need to come back to it. */
 export const isFoundationDone = (
   progress: Pick<FoundationLessonProgress, 'status'> | undefined,
-): boolean => progress?.status === 'mastered' || progress?.status === 'skipped_known'
+): boolean =>
+  progress?.status === 'mastered' ||
+  progress?.status === 'skipped_known' ||
+  progress?.status === 'tested_out'
 
 /**
  * The next open card of a track.

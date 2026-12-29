@@ -1,0 +1,115 @@
+import { useActivePack } from '../../components/ActivePackContext'
+import { MixedText } from '../../components/MixedText'
+import { ScreenHeader } from '../../components/ScreenHeader'
+import { TargetText } from '../../components/TargetText'
+import { PrimaryButton } from '../../components/buttons'
+import { isLetterDone, letterMasteryRatio } from '../../engine/letters'
+import type { LetterProgress, ScriptSymbol } from '../../engine/types'
+import { useLearner } from '../learner/LearnerContext'
+import { SoundToggle } from '../settings/toggles'
+import { useScrollToTop } from '../shared/useScrollToTop'
+import { glyphPair, statusText } from './symbolText'
+
+interface LettersScreenProps {
+  onOpenSymbol: (symbolId: string) => void
+  /** Without a group, practice starts with whatever is weakest or new. */
+  onPractice: (groupId?: string) => void
+  onClose: () => void
+}
+
+/** The whole script at a glance, by group, with how far each symbol has come. */
+export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScreenProps) {
+  const { groups, symbols } = useActivePack().scriptSystem
+  const { letters } = useLearner()
+  useScrollToTop('letters')
+  const progressOf = (id: string) => letters.find((entry) => entry.id === id)
+  const doneIn = (list: readonly ScriptSymbol[]) =>
+    list.filter(({ id }) => isLetterDone(progressOf(id))).length
+
+  return (
+    <>
+      <ScreenHeader title="אותיות" onClose={onClose} closeLabel="חזרה" action={<SoundToggle />} />
+      <main className="flex flex-1 flex-col gap-7">
+        <p className="text-muted">
+          הקישו על אות כדי לשמוע אותה, ולראות בדיוק מה היא עושה. {doneIn(symbols)} מתוך{' '}
+          {symbols.length} כבר אצלכם.
+        </p>
+        {groups.map(({ id, titleL1, descriptionL1 }) => {
+          const members = symbols.filter(({ groupId }) => groupId === id)
+          return (
+            <section key={id} aria-labelledby={`group-${id}`}>
+              <div className="flex items-center justify-between gap-3">
+                <h2 id={`group-${id}`} className="text-lg font-bold">
+                  {titleL1}{' '}
+                  <span className="text-sm font-normal text-muted tabular-nums">
+                    {doneIn(members)} מתוך {members.length}
+                  </span>
+                </h2>
+                <button
+                  type="button"
+                  aria-label={`תרגל ${titleL1}`}
+                  onClick={() => onPractice(id)}
+                  className="touch-target focus-ring -me-2 shrink-0 rounded-xl px-2 text-sm text-accent"
+                >
+                  תרגול
+                </button>
+              </div>
+              <p className="text-sm text-muted">
+                <MixedText>{descriptionL1}</MixedText>
+              </p>
+              <TargetText
+                as="div"
+                className="mt-3 grid grid-cols-5 gap-2 max-[359px]:grid-cols-4"
+              >
+                {members.map((symbol) => (
+                  <SymbolTile
+                    key={symbol.id}
+                    symbol={symbol}
+                    progress={progressOf(symbol.id)}
+                    onOpen={() => onOpenSymbol(symbol.id)}
+                  />
+                ))}
+              </TargetText>
+            </section>
+          )
+        })}
+        <div className="sticky bottom-0 -mx-5 mt-auto border-t border-line bg-canvas px-5 pt-3 pb-4">
+          <PrimaryButton className="w-full" onClick={() => onPractice()}>
+            תרגל אותיות
+          </PrimaryButton>
+        </div>
+      </main>
+    </>
+  )
+}
+
+function SymbolTile({
+  symbol,
+  progress,
+  onOpen,
+}: {
+  symbol: ScriptSymbol
+  progress: LetterProgress | undefined
+  onOpen: () => void
+}) {
+  const { l1Code, l1Dir } = useActivePack()
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      data-symbol={symbol.id}
+      className="touch-target pressable focus-ring relative h-16 overflow-hidden rounded-xl border border-line bg-surface font-reading text-xl font-semibold"
+    >
+      {/* Rises from the bottom as the symbol settles in. */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 bg-highlight"
+        style={{ height: `${letterMasteryRatio(progress) * 100}%` }}
+      />
+      <span className="relative">{glyphPair(symbol)}</span>
+      <span lang={l1Code} dir={l1Dir} className="sr-only">
+        , {statusText(progress)}
+      </span>
+    </button>
+  )
+}

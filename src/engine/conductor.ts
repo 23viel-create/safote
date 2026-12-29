@@ -7,6 +7,7 @@ import { selectPatterns } from './patterns'
 import { selectMicroSessionUnits } from './planner'
 import { getProbeStatus } from './probeSchedule'
 import type {
+  AssessmentRecord,
   DailySessionLog,
   FocusId,
   FoundationCardRef,
@@ -78,6 +79,7 @@ export interface DailyPlanInput {
   passages: readonly ReadingPassage[]
   probes: readonly WeeklyTransferProbe[]
   sessions: readonly DailySessionLog[]
+  assessment: AssessmentRecord | null
   now: Date
 }
 
@@ -91,17 +93,34 @@ const WEAK_SOUND_ACCURACY = 0.7
 
 /** What was practiced last time steps back, so that the focus rotates. */
 const ROTATION_PENALTY = 0.35
+/** What a stage jump has just shown to be missing comes forward. */
+const JUMP_GAP_BONUS = 0.3
+/** How a session log records that it was about one track. */
+export const trackBlock = (trackId: TrackId) => `track:${trackId}`
 /** How a session log records which foundation card was practiced. */
 export const foundationBlock = (cardId: string) => `foundation:${cardId}`
 
 /** Names of completed blocks per track, including those of older logs. */
 const TRACK_BLOCKS: Record<TrackId, readonly string[]> = {
-  letters_sounds: ['focus:hvpt'],
-  vocabulary: ['words', 'micro', 'warmup'],
+  letters_sounds: ['focus:hvpt', 'letters'],
+  vocabulary: ['words', 'micro', 'warmup', 'focus:intro', 'focus:orthographic', 'focus:semantic'],
   patterns: ['patterns'],
   reading: ['reading'],
   speaking: ['speaking', 'shadowing'],
 }
+
+/** Whether something in the session practiced the track. */
+export const isTrackPracticed = (
+  { completedBlocks }: Pick<DailySessionLog, 'completedBlocks'>,
+  trackId: TrackId,
+  foundationCards: readonly Pick<FoundationCardRef, 'id' | 'trackId'>[],
+): boolean =>
+  completedBlocks.some(
+    (block) =>
+      block === trackBlock(trackId) ||
+      TRACK_BLOCKS[trackId].includes(block) ||
+      foundationCards.some((card) => card.trackId === trackId && block === foundationBlock(card.id)),
+  )
 
 /** The weakest sound pair with enough answers to judge it. */
 function findWeakSound(stats: HvptAccuracy): { contrastId: string; accuracy: number } | null {
@@ -175,18 +194,19 @@ function chooseFocus(input: DailyPlanInput, dueCount: number): Choice {
     null,
   )
   const wasLatest = (id: TrackId) =>
-    latest?.completedBlocks.some(
-      (block) =>
-        TRACK_BLOCKS[id].includes(block) ||
-        foundationCards.some((card) => card.trackId === id && block === foundationBlock(card.id)),
-    ) ?? false
+    latest !== null && isTrackPracticed(latest, id, foundationCards)
+
+  const failedJump = input.assessment?.failedJump
+  const isJumpGap = (id: TrackId) =>
+    failedJump?.nextStage === progression.nextStage && failedJump.remainingTracks.includes(id)
 
   const weakSound = findWeakSound(hvptStats)
   const scoreOf = ({ id, isBlockingNextStage, windowRatio01 }: TrackSnapshot) => {
     // Only what holds the next stage back counts; reading volume is what is left otherwise.
     const gap = isBlockingNextStage ? 1 - windowRatio01 : id === 'reading' ? 0.05 : 0
     const confusion = id === 'letters_sounds' && weakSound ? 1 - weakSound.accuracy / 2 : 0
-    return Math.max(gap, confusion) - (wasLatest(id) ? ROTATION_PENALTY : 0)
+    const bonus = isBlockingNextStage && isJumpGap(id) ? JUMP_GAP_BONUS : 0
+    return Math.max(gap, confusion) + bonus - (wasLatest(id) ? ROTATION_PENALTY : 0)
   }
   const candidates = progression.tracks.flatMap((track) => {
     const focus = activityFor(track.id, input)
@@ -286,6 +306,7 @@ function ownData(raw: DailyPlanInput): DailyPlanInput {
     passages: raw.passages.filter(isOwn),
     probes: raw.probes.filter(isOwn),
     sessions: raw.sessions.filter(isOwn),
+    assessment: raw.assessment && isOwn(raw.assessment) ? raw.assessment : null,
   }
 }
 

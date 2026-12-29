@@ -2,6 +2,7 @@ import type { LanguagePack } from '../../engine/types'
 import { hebrewCoachCopy } from '../l1/hebrewCoachCopy'
 import { lemmatizeEnglish } from './lemmatizer'
 import { heEnStages, heEnTracks } from './progression'
+import { seedScriptSystem } from './seed/seedLetters'
 
 /** Decimal/grouped numbers first, then words with internal apostrophes or hyphens. */
 const TOKEN_PATTERN = /\d+(?:[.,]\d+)+|[\p{L}\p{M}\p{N}]+(?:['-][\p{L}\p{M}\p{N}]+)*/gu
@@ -45,6 +46,7 @@ export const heEnPack: LanguagePack = {
   },
   tracks: heEnTracks,
   stages: heEnStages,
+  scriptSystem: seedScriptSystem,
   coachCopy: hebrewCoachCopy,
   tokenize: tokenizeEnglish,
   lemmatize: lemmatizeEnglish,

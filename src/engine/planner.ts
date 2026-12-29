@@ -17,7 +17,7 @@ export interface MicroSessionItem {
  * 1. reviewed units that are due, most forgotten first;
  * 2. declarative trap-tagged units that are not automatic yet, slowest first, then
  *    most variable (units without RT data last);
- * 3. up to `maxIntros` units that still need Errorless Intro;
+ * 3. up to `maxIntros` units that still need Errorless Intro, easier tiers first;
  * 4. introduced units that were never tested.
  *
  * New material only gets the space reviews leave over. Expects units of a single
@@ -52,7 +52,7 @@ export function selectMicroSessionUnits(
 
   const awaitingIntro = units
     .filter((unit) => unit.introducedAtIso === null)
-    .sort(byId)
+    .sort((a, b) => (a.tier ?? 1) - (b.tier ?? 1) || byId(a, b))
     .slice(0, maxIntros)
   const untested = introduced.filter((unit) => unit.fsrs.lastReviewIso === null).sort(byId)
 

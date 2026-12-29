@@ -11,6 +11,7 @@ const BADGES: Record<FoundationLessonProgress['status'], string | null> = {
   studied: 'נקרא',
   mastered: 'הושלם',
   skipped_known: 'סומן כמוכר',
+  tested_out: 'ידוע מהאבחון',
 }
 
 /** Cards of one track, in order, each with where it stands. */

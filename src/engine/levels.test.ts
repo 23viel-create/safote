@@ -29,6 +29,8 @@ const snapshot = (overrides: Partial<ProgressionInput> = {}) =>
     pack: TEST_PACK,
     foundationCards: TEST_CARDS,
     foundations: [],
+    letters: [],
+    assessment: null,
     hvptStats: {},
     units: [],
     patterns: [],

@@ -1,6 +1,8 @@
+import { useActivePack } from '../../components/ActivePackContext'
 import { IconButton } from '../../components/buttons'
 import { Icon } from '../../components/icons'
 import { isFoundationDone } from '../../engine/foundations'
+import { isLetterDone } from '../../engine/letters'
 import { getProbeStatus } from '../../engine/probeSchedule'
 import type { TrackId } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
@@ -28,7 +30,9 @@ interface HomeScreenProps {
   onMeasure: () => void
   onOpenDashboard: () => void
   onOpenTrack: (trackId: TrackId) => void
+  onOpenLetters: () => void
   onOpenFoundations: () => void
+  onOpenStageJump: () => void
   onOpenCustomPassages: () => void
   onOpenSettings: () => void
 }
@@ -38,12 +42,15 @@ export function HomeScreen({
   onMeasure,
   onOpenDashboard,
   onOpenTrack,
+  onOpenLetters,
   onOpenFoundations,
+  onOpenStageJump,
   onOpenCustomPassages,
   onOpenSettings,
 }: HomeScreenProps) {
-  const { seed, foundations, hasSaveError, ai, probes, sessionLogs } = useLearner()
-  const { snapshot, plan } = useCoach()
+  const { scriptSystem } = useActivePack()
+  const { seed, foundations, letters, hasSaveError, ai, probes, sessionLogs } = useLearner()
+  const { snapshot, plan, stageJump } = useCoach()
   const { kind, isDue } = getProbeStatus(probes, new Date())
 
   return (
@@ -69,6 +76,7 @@ export function HomeScreen({
           snapshot={snapshot}
           onOpenTrack={onOpenTrack}
           onOpenDetails={onOpenDashboard}
+          jump={stageJump && { plan: stageJump, onOpen: onOpenStageJump }}
         />
         <FocusCard
           plan={plan}
@@ -84,19 +92,19 @@ export function HomeScreen({
           }
         />
 
-        <button
-          type="button"
-          onClick={onOpenFoundations}
-          className="touch-target pressable focus-ring flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-start"
-        >
-          <span>
-            <span className="block font-semibold">יסודות ומבנה</span>
-            <span className="block text-sm text-muted">כללים קצרים, מאותיות ועד זמנים</span>
-          </span>
-          <span className="shrink-0 text-sm text-muted tabular-nums">
-            {foundations.filter(isFoundationDone).length} מתוך {seed.foundations.length}
-          </span>
-        </button>
+        <nav aria-label="אזורי הלימוד" className="grid grid-cols-3 gap-2">
+          <NavTile
+            title="אותיות"
+            detail={`${letters.filter(isLetterDone).length} מתוך ${scriptSystem.symbols.length}`}
+            onOpen={onOpenLetters}
+          />
+          <NavTile
+            title="יסודות ומבנה"
+            detail={`${foundations.filter(isFoundationDone).length} מתוך ${seed.foundations.length}`}
+            onOpen={onOpenFoundations}
+          />
+          <NavTile title="ההתקדמות שלי" detail={`שלב ${snapshot.currentStage}`} onOpen={onOpenDashboard} />
+        </nav>
 
         <details>
           <summary className="touch-target focus-ring flex cursor-pointer items-center text-sm text-accent">
@@ -147,5 +155,26 @@ export function HomeScreen({
         <p>{ai ? 'תוספות AI פעילות, עם מפתח אישי' : 'מצב אופליין פעיל (ללא מפתח AI)'}</p>
       </footer>
     </>
+  )
+}
+
+function NavTile({
+  title,
+  detail,
+  onOpen,
+}: {
+  title: string
+  detail: string
+  onOpen: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="touch-target pressable focus-ring flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-surface px-1 py-3 text-center active:bg-tint"
+    >
+      <span className="leading-tight font-semibold">{title}</span>
+      <span className="text-sm text-muted tabular-nums">{detail}</span>
+    </button>
   )
 }

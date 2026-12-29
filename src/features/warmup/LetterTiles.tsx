@@ -64,7 +64,7 @@ function Tile({
             : 'border-line bg-surface'
   return (
     <span
-      className={`grid h-[calc(var(--tile)*1.15)] w-(--tile) place-items-center rounded-lg border-2 text-[calc(var(--tile)*0.58)] leading-none font-bold transition-colors duration-140 ${look}`}
+      className={`grid h-[max(2.25rem,calc(var(--tile)*1.15))] w-(--tile) place-items-center rounded-lg border-2 text-[min(1.6rem,calc(var(--tile)*0.8))] leading-none font-bold transition-colors duration-140 ${look}`}
     >
       {/* Remounting on a new letter restarts the pop. */}
       <span key={char} className={isSlot && char ? 'animate-pop' : ''}>

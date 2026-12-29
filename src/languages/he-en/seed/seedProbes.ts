@@ -105,6 +105,98 @@ const sources: readonly ProbeSource[] = [
       },
     ],
   },
+  {
+    id: 'probe-yellow-chair',
+    title: 'The Yellow Chair',
+    paragraphs: [
+      'My aunt lives alone in a small house by the sea. In front of the house there is a yellow chair. It is old and it makes a strange noise, but she never throws it away.',
+      'When I was a boy, I asked her about it. She told me that it was not her chair. "It is for people who walk by," she said. "The road from the beach is long and hot. Some people need to sit."',
+      'And people did sit. Sometimes it was a mother with a tired baby. Sometimes it was an old man with a heavy bag. My aunt brought them cold water, and they told her where they came from.',
+      'Last winter a strong wind took the chair away. My aunt was sad for a week. Then, one morning, she opened the door and found three chairs in front of her house. One was blue, one was green, and one was yellow. Nobody ever told her who brought them.',
+      '"Now I need a bigger table," she said, and she smiled.',
+    ],
+    comprehensionQuestions: [
+      {
+        id: 'probe-yellow-chair-1',
+        prompt: 'בשביל מי עומד הכיסא ליד הבית, ומה הדודה מביאה למי שיושב בו?',
+        expectedConcepts: [
+          ['people', 'person', 'walk', 'tired', 'anyone', 'everyone'],
+          ['water', 'drink'],
+        ],
+        modelAnswer: 'It is for people who walk by, and she brings them water.',
+      },
+      {
+        id: 'probe-yellow-chair-2',
+        prompt: 'מה קרה לכיסא בחורף, ומה הדודה מצאה אחר כך ליד הדלת?',
+        expectedConcepts: [
+          ['wind', 'weather', 'storm', 'away', 'lose', 'gone', 'disappear'],
+          ['three', 'new', 'chairs', 'more'],
+        ],
+        modelAnswer: 'A strong wind took it away, and then she found three chairs.',
+      },
+    ],
+  },
+  {
+    id: 'probe-two-tickets',
+    title: 'Two Tickets',
+    paragraphs: [
+      'Every spring my brother buys two tickets for one football game. He goes alone, and the seat next to him stays empty.',
+      'I thought it was a strange way to spend money, so one day I asked him why. He told me about our father. When my brother was ten, our father took him to his first game. It rained all evening, their team lost, and they ate cold bread and cheese. "It was the best day of my life," my brother said.',
+      'Our father is very old now, and he cannot travel. But my brother still buys his ticket. During the game he calls him and holds up the phone. Our father cannot see the game, but he can hear the people sing and shout.',
+      'This year I wanted to come too. I asked my brother for the second seat, and he thought about it for a long time. Then he said no. "You can buy a third ticket," he said, "and bring another phone."',
+      'So I did. Now our father listens to the game from two sides.',
+    ],
+    comprehensionQuestions: [
+      {
+        id: 'probe-two-tickets-1',
+        prompt: 'בשביל מי הכרטיס השני, ולמה הוא לא בא למשחק?',
+        expectedConcepts: [
+          ['father', 'dad'],
+          ['old', 'travel', 'sick', 'ill', 'weak', 'age'],
+        ],
+        modelAnswer: 'It is for their father. He is very old and cannot travel.',
+      },
+      {
+        id: 'probe-two-tickets-2',
+        prompt: 'איך האב שומע את המשחק, ומה קנה המספר השנה?',
+        expectedConcepts: [
+          ['phone', 'call'],
+          ['ticket', 'third', 'seat'],
+        ],
+        modelAnswer: 'My brother calls him and holds up the phone. This year I bought a third ticket.',
+      },
+    ],
+  },
+  {
+    id: 'probe-bread-at-three',
+    title: 'Bread at Three',
+    paragraphs: [
+      'I am a night person, and I always was. When other people go to bed, I begin to think. For years this was a problem. I was late for every job, and by ten in the morning I only wanted to go home.',
+      'One night I could not sleep, so I went out to walk. It was three in the morning and very cold. All the shops were dark, but in one window there was a light. I looked inside and saw a woman who was making bread. She was alone, and she looked tired. She opened the door and said, "If you cannot sleep, you can help me."',
+      'I carried heavy bags, I washed boxes, and I made many mistakes. At six she gave me warm bread and a cup of coffee, and we watched the sun come up.',
+      'That was five years ago. Now I work there every night. When I walk home in the morning, the street is full of people who are running to work. They look tired and angry. I have warm bread in my bag, and my day is already finished.',
+    ],
+    comprehensionQuestions: [
+      {
+        id: 'probe-bread-at-three-1',
+        prompt: 'מתי הוא ראה את האור בחלון, ומה הכינה האישה?',
+        expectedConcepts: [
+          ['night', 'three', 'late', 'dark'],
+          ['bread'],
+        ],
+        modelAnswer: 'It was three at night, and she was making bread.',
+      },
+      {
+        id: 'probe-bread-at-three-2',
+        prompt: 'מה הוא עושה היום בלילות, ואיך נראים האנשים שהוא פוגש בדרך הביתה?',
+        expectedConcepts: [
+          ['work', 'job', 'help', 'bake', 'make'],
+          ['tired', 'angry', 'unhappy', 'busy', 'run'],
+        ],
+        modelAnswer: 'He works there every night. The people look tired and angry.',
+      },
+    ],
+  },
 ]
 
 export const buildSeedProbePassages = (pack: LanguagePack): ProbePassage[] =>
@@ -164,4 +256,32 @@ export const seedDiagnosticUnitIds: readonly string[] = [
   'bite',
   'lose',
   'affect',
+]
+
+/** Single everyday words with one clear spelling, so that hearing them is enough. */
+export const seedSpellingCheckUnitIds: readonly string[] = [
+  'leave',
+  'whole',
+  'through',
+  'hope',
+  'lose',
+  'quite',
+  'friend',
+  'choose',
+  'clothes',
+  'enough',
+  'believe',
+  'receive',
+  'beautiful',
+  'island',
+  'effect',
+  'desert',
+]
+
+/** Open enough for any level, and close enough to home to need no preparation. */
+export const seedSpeakingChecksL1: readonly string[] = [
+  'ספרו על יום רגיל שלכם, מהבוקר עד הלילה, ועל דבר אחד שהייתם רוצים לשנות בו.',
+  'ספרו על טיול או נסיעה שאתם זוכרים: לאן, עם מי, ומה קרה שם.',
+  'ספרו על אדם שחשוב לכם: איך הכרתם, מה הוא עושה, ולמה אתם אוהבים להיות איתו.',
+  'ספרו על דבר חדש שלמדתם: למה התחלתם, מה היה קשה, ומה כבר מצליח לכם.',
 ]

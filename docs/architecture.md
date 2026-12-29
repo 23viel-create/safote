@@ -16,7 +16,7 @@ features (React UI) ──► engine (pure domain logic)
 
 ## 2. Multi-language extensibility
 
-A pair is described entirely by a `LanguagePack` (`src/engine/types.ts`): codes, directions, speed unit, script policy, trap taxonomy, thresholds, the five `tracks`, the 12 `stages`, `coachCopy` (every sentence the coach can say, in L1), `tokenize`, `lemmatize` and `isIgnorableToken`. The engine receives the pack as an argument and never branches on a language code.
+A pair is described entirely by a `LanguagePack` (`src/engine/types.ts`): codes, directions, speed unit, `scriptSystem`, trap taxonomy, thresholds, the five `tracks`, the 12 `stages`, `coachCopy` (every sentence the coach can say, in L1), `tokenize`, `lemmatize` and `isIgnorableToken`. The engine receives the pack as an argument and never branches on a language code.
 
 Every domain table in IndexedDB is keyed by a compound primary key that starts with `pairId`:
 
@@ -26,6 +26,8 @@ Every domain table in IndexedDB is keyed by a compound primary key that starts w
 | `passages` | `[pairId+id]` | `pairId` |
 | `patterns` (schema version 2) | `[pairId+id]` | `pairId` |
 | `foundations` (schema version 3) | `[pairId+id]` | `pairId` |
+| `letters` (schema version 4) | `[pairId+id]` | `pairId` |
+| `trackFloors` (schema version 4, one row per pair) | `pairId` | — |
 | `probes` | `[pairId+weekNumber]` | `pairId` |
 | `sessionLogs` | `[pairId+id]` | `pairId` |
 | `settings` | `key` | — |
@@ -38,7 +40,7 @@ The same `id` can therefore exist in two pairs without collision, and all reads 
 
 `weekNumber` is the probe's position in the learner's series: 0 is the baseline and each saved probe adds one. It is not a calendar week, so probes never overwrite each other; `dateIso` holds the actual time.
 
-**Adding a pair:** create `src/languages/<pairId>/` with a pack, tracks and stages, and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then register it in `src/languages/index.ts`. No DB migration or engine change is needed.
+**Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then register it in `src/languages/index.ts`. No DB migration or engine change is needed.
 
 ## 3. Capacitor migration path
 
@@ -73,9 +75,11 @@ In Milestone 5:
 
 `src/languages/<pairId>/seed/` implements `SeedPack` (`src/languages/types.ts`): starter units, learning catalog, HVPT pairs, passages and sentence patterns. On start, `seedLearner` adds units and pattern records that are missing from IndexedDB and never rewrites existing ones, so progress survives reloads and lexicon updates.
 
-`scripts/generate-seed-audio.py` reads its job list from the seed itself, generates the clips with `edge-tts`, and writes `audioManifest.json` with phrase timestamps taken from the voice's word boundaries. If the service is unreachable it writes WAV placeholders instead, but never over existing neural audio. A passage whose phrases no longer match the manifest fails loudly.
+`scripts/generate-seed-audio.py` reads its job list from the seed itself, generates the missing clips with `edge-tts`, and writes `audioManifest.json` with phrase timestamps taken from the voice's word boundaries. If the service is unreachable it writes WAV placeholders instead, but never over existing neural audio. A passage whose phrases no longer match the manifest fails loudly.
 
-All audio is precached with the app shell (about 3.6 MB). The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a precache cannot answer.
+The script is incremental: `scripts/seed-audio-lock.json` records the voice and a hash of the text behind every clip, so a run makes only what is new or changed, and adding content never changes the voice of an existing clip. `-- --only letters` (or `words`, `hvpt`, `patterns`, `foundations`, `passages`) limits a run to one group; `--force` makes its clips again.
+
+All audio is precached with the app shell (about 8 MB). The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a precache cannot answer.
 
 ## 5. Engine modules
 
@@ -86,6 +90,8 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 - **`verifier.ts`** — lexical coverage. Bands do not overlap: fluency `[0.98, 1]`, i+1 `[0.95, 0.98)`, too hard below (values from the pack). Text with nothing to count never passes.
 - **`levels.ts`** — `computeProgressionSnapshot`: stage, track levels, lookahead caps and pace (see section 6).
 - **`foundations.ts`** — progress of foundation cards, the next open card, and the card related to an exercise.
+- **`letters.ts`** — progress of script symbols, the letter practice queue and the letter check.
+- **`assessments.ts`** — what a diagnostic proves, monotonic promotion, and the stage jump: plan, retry rule and verdicts.
 - **`patterns.ts`** — sentence pattern progress and the chunk-slot evaluator.
 - **`conductor.ts`** — `buildDailyPlan`: today's focus, the reason for it, and a plan for each duration.
 - **`passageOrder.ts`** — which practice passage comes next.
@@ -120,7 +126,7 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 
 Progress has two layers, both defined by the pack:
 
-- **Five tracks** (`letters_sounds`, `vocabulary`, `patterns`, `reading`, `speaking`), each with whole levels up to its `maxLevel` (10 for letters, 30 for the rest in `he-en`). A level is the sum of the track's `levelSources`, rounded down: foundation cards, reliable sound pairs, automatic units and patterns (practice earns up to half before that), stories read, a limited number of sessions, and best probe results. Every source only grows, so a level never drops.
+- **Five tracks** (`letters_sounds`, `vocabulary`, `patterns`, `reading`, `speaking`), each with whole levels up to its `maxLevel` (10 for letters, 30 for the rest in `he-en`). A level is the sum of the track's `levelSources`, rounded down: foundation cards, mastered letters, reliable sound pairs, automatic units and patterns (practice earns up to half before that), stories read, a limited number of sessions, and best probe results. Every source only grows, so a level never drops. A check may lift a track further (see *Checks that only promote*).
 - **Twelve stages**, the official title. A stage is reached when every track meets `requiredTrackLevels`; a threshold of 0 means the track is not part of the picture yet, which suits a language whose script comes later.
 
 `computeProgressionSnapshot` returns each track in two views. The **stage window** (Home) shows only the part between this stage's requirement and the next one's, the surplus beyond it, and whether the track holds the stage back. The **full track** (its own screen) shows the level out of `maxLevel` and the lookahead cap.
@@ -131,7 +137,31 @@ The pace line appears after three sessions. It uses the last 28 days up to the l
 
 ### Foundation cards
 
-Static cards in the seed (`seed.foundations`), 12 in `he-en`: five on letters and sounds, seven from sentence structure to tenses. Each has short rules with examples, a note on where the L1 misleads, and 5-6 drill items (`sound_pick`, `slot_build`, `transform`). Learner state is one `FoundationLessonProgress` per opened card: `studied` on opening, `mastered` from 80% in one drill, `skipped_known` by choice. A card is reached from its track, from the "יסודות ומבנה" list, as a step of a session, or from a drill: after two misses on the same subject in one session, the reason pill turns into a link to the card (`findRelatedFoundationId`, matched by `relatedTags`). It opens as a sheet with its own history entry, so Back closes the sheet and the session underneath keeps its state.
+Static cards in the seed (`seed.foundations`), 12 in `he-en`: five on letters and sounds, seven from sentence structure to tenses. Each has short rules with examples, a note on where the L1 misleads, and 5-6 drill items (`sound_pick`, `slot_build`, `transform`). Learner state is one `FoundationLessonProgress` per opened card: `studied` on opening, `mastered` from 80% in one drill, `skipped_known` by choice, `tested_out` when a diagnostic shows the script is known. A card is reached from its track, from the "יסודות ומבנה" list, as a step of a session, or from a drill: after two misses on the same subject in one session, the reason pill turns into a link to the card (`findRelatedFoundationId`, matched by `relatedTags`). It opens as a sheet with its own history entry, so Back closes the sheet and the session underneath keeps its state.
+
+### Letters and script lab
+
+`LanguagePack.scriptSystem` describes any script: groups of symbols, and for each symbol its glyph, an optional second glyph (upper and lower case) or position forms, and its `roles`. A role is one sound, when it applies, and anchor words with their own clips. The marked word `[c]at` says which part is meant. Nothing in the engine knows about case, vowels or direction; the group supplies the wording of its form drill (`formPromptL1`).
+
+A round has at most 12 steps on up to four symbols, weakest and new first, and starts new symbols with an errorless introduction. Three drills follow: which symbol is missing from the heard word, which form matches, and which role the marked part plays. Options that would also be right by ear (`bite`/`byte`) are listed in `alsoFitIds` and never offered as wrong answers. A mastered symbol never goes back. Each one adds a small fixed share to the letters track, alongside foundation cards and sound pairs.
+
+### Checks that only promote
+
+Levels that come from a check rather than from practice are floors in `trackFloors`. A floor stores the level and what practice had already earned at that moment. Practice after the check therefore adds on top of it, and nothing already counted is counted twice. `computeMonotonicPromotion` only ever raises a floor.
+
+**Diagnostic, first or repeated.** Reading and retrieval place their tracks through the probe it saves, and a level proven beyond that becomes a floor. From 85% in spelling, basic letters and the cards in `basicCardIds` are `tested_out`, so an intermediate learner's first session does not start from A to Z. It can be repeated from Settings or the dashboard and cannot lower a level or a word's status.
+
+**Stage jump.** `buildStageJumpPlan` lists only the tracks that hold back the next stage, with the pack's `assessmentGate` for it:
+
+| Track | Test | Passing |
+| --- | --- | --- |
+| Letters | 8 letters by ear, 6 words with missing letters | 85% together |
+| Vocabulary | 24 semantic decisions | accuracy, mean RT and CVRT |
+| Patterns | 8 chunk-slot sentences without feedback | 85% |
+| Reading | an unseen probe passage, two questions | 80% comprehension and the stage's speed; leaving the app stops the reading |
+| Speaking | up to 60 seconds of free speech | at least 15 seconds of speech, mean run and mid-clause pauses |
+
+Results are judged and saved together at the end. Each passed track is raised to the level the next stage asks for, and if all pass, the stage rises. Otherwise the stage stays, the result names what remains, and the conductor puts that first. The test opens again after one finished session on any remaining track, or after 24 hours. Without a microphone, speaking counts as not measured and simply remains. The jump records no reviews, no probe and no session.
 
 ### The conductor
 
@@ -139,7 +169,7 @@ Static cards in the seed (`seed.foundations`), 12 in `he-en`: five on letters an
 
 ### Sentence patterns
 
-A pattern is a reusable frame (`It depends on X`). Six ship with `he-en`, each with five chunk-slot drills and two imitation sentences.
+A pattern is a reusable frame (`It depends on X`). Twelve ship with `he-en`, each with five chunk-slot drills and two imitation sentences.
 
 1. **Errorless intro:** model audio, the frame with its slot marked, one tip, one guided build. Only then can it be tested; `applyPatternReview` throws otherwise.
 2. **Chunk-slot:** an L1 cue and a frame with gaps, filled by tapping chunks or typing. The first answer is the review. A miss shows the right sentence in place.
@@ -177,7 +207,7 @@ The shorter modes are legitimate sessions, not failed `full` ones, and the UI mu
 
 ### Onboarding diagnostic (week 0)
 
-First-time users see it before Home and can skip it at any step; Home then keeps offering it. It has three steps: an unseen passage with questions, 20 semantic decisions, and 8 vowel-slot words. The first two form the baseline probe. The spelling checks place units: fast and correct becomes `declarative`, missed or slow becomes `target_i_plus_1` and goes through Errorless Intro. No review is recorded, and units with a review history are left alone. It ends with a starting profile (stage and tracks, strongest track, first bottleneck) that leads into the first session.
+First-time users see it before Home and can skip it at any step; Home then keeps offering it. It has three steps: an unseen passage with questions, 20 semantic decisions, and 8 vowel-slot words. The first two form the baseline probe. The spelling checks place units: fast and correct becomes `declarative`, missed or slow becomes `target_i_plus_1` and goes through Errorless Intro. No review is recorded, and units with a review history are left alone. The same answers can raise tracks and test out basic letters (see *Checks that only promote*). It ends with a starting profile (stage and tracks, strongest track, first bottleneck) that leads into the first session.
 
 ### Weekly Unseen Transfer Probe
 

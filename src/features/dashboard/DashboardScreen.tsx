@@ -8,6 +8,7 @@ import { useCoach } from '../learner/useCoach'
 import { StageCard } from '../progress/StageCard'
 import { usePreferences } from '../settings/PreferencesContext'
 import { AdvancedModeSwitch } from '../settings/toggles'
+import { useScrollToTop } from '../shared/useScrollToTop'
 import { CapabilityOdometer } from './CapabilityOdometer'
 import { PlainTrends } from './PlainTrends'
 import { FoundationTable, MemoryTable, StageTable, TrackScoreTable } from './RawTables'
@@ -27,6 +28,7 @@ const SECTIONS: { title: string; note?: string; ids: NorthStarId[] }[] = [
 interface DashboardScreenProps {
   onClose: () => void
   onMeasure: () => void
+  onRediagnose: () => void
   onOpenTrack: (trackId: TrackId) => void
   onOpenCustomPassages: () => void
 }
@@ -34,6 +36,7 @@ interface DashboardScreenProps {
 export function DashboardScreen({
   onClose,
   onMeasure,
+  onRediagnose,
   onOpenTrack,
   onOpenCustomPassages,
 }: DashboardScreenProps) {
@@ -41,6 +44,7 @@ export function DashboardScreen({
   const { probes, ai } = useLearner()
   const { snapshot } = useCoach()
   const { advancedMetricsMode } = usePreferences()
+  useScrollToTop('dashboard')
   const { currentStage, nextStage, blockingTracks } = snapshot
   const { kind } = getProbeStatus(probes, new Date())
 
@@ -98,6 +102,16 @@ export function DashboardScreen({
           <PrimaryButton onClick={onMeasure}>
             {kind === 'baseline' ? 'לבדיקת הפתיחה' : 'לבדיקה שבועית עכשיו'}
           </PrimaryButton>
+          {kind !== 'baseline' && (
+            <div>
+              <SecondaryButton className="w-full" onClick={onRediagnose}>
+                אבחון מחדש (מקדם בלבד)
+              </SecondaryButton>
+              <p className="mt-1.5 text-center text-sm text-muted">
+                רמות שכבר השגתם לעולם לא יורדות.
+              </p>
+            </div>
+          )}
           {ai ? (
             <SecondaryButton onClick={onOpenCustomPassages}>צור קטע קריאה מותאם</SecondaryButton>
           ) : (

@@ -1,4 +1,5 @@
 import { foundationAudioPath, foundationAudioTexts } from './foundationSources'
+import { letterAudioPath, letterAudioWords } from './seedLetters'
 import { patternImitationPath, patternIntroPath, patternSources } from './patternSources'
 import { passageSources, phraseText } from './passageSources'
 import { seedHvpt } from './seedHvpt'
@@ -33,6 +34,7 @@ export const audioJobs = {
     ...imitations.map(({ sentence }, i) => ({ path: patternImitationPath(id, i), text: sentence })),
   ]),
   foundations: foundationAudioTexts.map((text) => ({ path: foundationAudioPath(text), text })),
+  letters: letterAudioWords.map((word) => ({ path: letterAudioPath(word), text: spoken(word) })),
   passages: passageSources.map((source) => ({
     id: source.id,
     path: `passages/${source.id}`,

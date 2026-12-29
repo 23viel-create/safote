@@ -1,4 +1,4 @@
-import type { CoachCopy, FocusContext } from '../../engine/types'
+import type { AssessmentMiss, CoachCopy, FocusContext, TrackId } from '../../engine/types'
 
 const towards = (stage: number | null) => (stage === null ? '' : ` לשלב ${stage}`)
 
@@ -7,6 +7,38 @@ function blockedBy({ blocking, ahead, nextStage }: FocusContext): string {
   if (!blocking || nextStage === null) return ''
   const here = `${blocking.titleL1} עדיין ברמה ${blocking.level} מתוך ${blocking.requiredLevel} שצריך${towards(nextStage)}.`
   return ahead ? `ב${ahead.titleL1} אתם כבר בשלב ${ahead.stage}, אבל ${here} ` : `${here} `
+}
+
+const NOT_MEASURED: Record<TrackId, string> = {
+  letters_sounds: 'החלק הזה לא הושלם, ולכן עוד אין לנו תמונה. אפשר לחזור אליו בפעם הבאה.',
+  vocabulary: 'לא הצטברו מספיק תשובות שאפשר למדוד. בפעם הבאה כדאי לבחור מקום שקט, ולענות ברצף.',
+  patterns: 'החלק הזה לא הושלם, ולכן עוד אין לנו תמונה. אפשר לחזור אליו בפעם הבאה.',
+  reading: 'לא הייתה מדידה שאפשר לסמוך עליה. בפעם הבאה יחכה לכם סיפור אחר, לקריאה ברצף אחד.',
+  speaking:
+    'לא נקלט מספיק דיבור כדי למדוד. כשיהיו לכם מיקרופון זמין ודקה שקטה, אפשר יהיה להשלים את זה.',
+}
+
+/** What is left in a track after a check. It names the next step, never a failure. */
+const REMAINING: Record<TrackId, Partial<Record<AssessmentMiss, string>>> = {
+  letters_sounds: {
+    accuracy: 'כמה אותיות וצלילים עוד מתחלפים ביניהם. כמה סבבים במסך האותיות ידייקו אותם.',
+  },
+  vocabulary: {
+    accuracy: 'חלק מהמילים עוד לא יושבות בוודאות. תרגול קצר של מילים יחזק אותן.',
+    speed: 'המילים מוכרות לכם, ונשאר שיעלו קצת יותר מהר. החלטות מהירות עוזרות בדיוק לזה.',
+    steadiness: 'רוב המילים עולות מהר, וחלקן עוד מתעכבות. תרגול קצר וקבוע ייצב את הקצב.',
+  },
+  patterns: {
+    accuracy: 'חלק מהמשפטים עוד לא יוצאים בדיוק. בניית משפטים תסדר את התבניות שנשארו.',
+  },
+  reading: {
+    comprehension: 'הקריאה זורמת, ונשאר לתפוס יותר מהפרטים. כדאי לקרוא סיפור בקצב נוח ואז לספר אותו.',
+    speed: 'הבנתם את הסיפור, ונשאר לצבור קצב. קריאה חוזרת של סיפור מוכר בונה אותו.',
+  },
+  speaking: {
+    run_length: 'נשאר להאריך את הרצפים שבין ההפסקות. דיבור בסבבים על אותו סיפור עוזר לזה.',
+    pauses: 'הרצפים כבר ארוכים, ונשאר לעצור פחות באמצע משפט. חזרה בקול וסבבי דיבור עוזרים לזה.',
+  },
 }
 
 /** Wording of the conductor, shared by every pair whose L1 is Hebrew. */
@@ -69,5 +101,15 @@ export const hebrewCoachCopy: CoachCopy = {
     soundRotation: 'שומרים על אוזן חדה',
     passageNew: 'סיפור חדש במילים מוכרות',
     passageAgain: 'קריאה חוזרת בונה שטף',
+  },
+  assessment: {
+    testedTracks: {
+      letters_sounds: 'אותיות וכתיב',
+      vocabulary: 'שליפת מילים',
+      patterns: 'בניית משפטים',
+      reading: 'קריאה',
+      speaking: 'דיבור',
+    },
+    remaining: (trackId, miss) => REMAINING[trackId][miss] ?? NOT_MEASURED[trackId],
   },
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { useActivePack } from '../../components/ActivePackContext'
-import { foundationBlock, planPatterns } from '../../engine/conductor'
+import { foundationBlock, planPatterns, trackBlock } from '../../engine/conductor'
 import { stagePosition } from '../../engine/levels'
 import type { PlanStepKind, SessionMode, TrackId } from '../../engine/types'
 import { PrimaryButton } from '../../components/buttons'
@@ -97,10 +97,15 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
   /** Saves whatever was completed, once; an abandoned session still counts for what it was. */
   const saveLog = useCallback(() => {
     if (completedRef.current.length > 0) {
-      logSession(mode, completedRef.current, start.at, stagePosition(start.snapshot))
+      logSession(
+        mode,
+        [...completedRef.current, ...(launch.track ? [trackBlock(launch.track)] : [])],
+        start.at,
+        stagePosition(start.snapshot),
+      )
     }
     completedRef.current = []
-  }, [logSession, mode, start])
+  }, [logSession, mode, start, launch.track])
 
   // Covers every way out, including the system's Back action.
   useEffect(() => saveLog, [saveLog])

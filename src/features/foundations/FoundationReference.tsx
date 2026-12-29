@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
+import { MarkedText } from '../../components/MarkedText'
 import { MixedText } from '../../components/MixedText'
 import { PlayingBars } from '../../components/PlayingBars'
-import { TargetText } from '../../components/TargetText'
 import { markFoundationStudied } from '../../engine/foundations'
 import type { FoundationCard } from '../../languages'
 import { useLearner } from '../learner/LearnerContext'
@@ -31,7 +31,7 @@ export function FoundationReference({ card }: { card: FoundationCard }) {
               const content = (
                 <>
                   <span className="min-w-0 flex-1">
-                    <ExampleText target={target} />
+                    <MarkedText className="text-lg">{target}</MarkedText>
                     <span className="block text-sm text-muted">{glossL1}</span>
                   </span>
                   {audioUrl && <PlayingBars isPlaying={playingUrl === audioUrl} className="h-4" />}
@@ -71,24 +71,5 @@ export function FoundationReference({ card }: { card: FoundationCard }) {
         </p>
       </aside>
     </div>
-  )
-}
-
-/** An example with the part that shows the rule highlighted, also inside a word. */
-function ExampleText({ target }: { target: string }) {
-  return (
-    <TargetText className="font-reading text-lg font-semibold">
-      {target
-        .split(/\[([^\]]*)\]/)
-        .map((part, i) =>
-          i % 2 === 1 ? (
-            <span key={i} className="rounded-sm bg-highlight">
-              {part}
-            </span>
-          ) : (
-            part
-          ),
-        )}
-    </TargetText>
   )
 }

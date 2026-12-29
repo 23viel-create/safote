@@ -1,19 +1,23 @@
 import { isFoundationDone } from './foundations'
 import { type HvptAccuracy, isContrastPassed } from './hvpt'
 import { passageBlock } from './passageOrder'
+import { isLetterDone } from './letters'
 import { countsForReading } from './probe'
 import type {
+  AssessmentRecord,
   DailySessionLog,
   FoundationCardRef,
   FoundationLessonProgress,
   FsrsState,
   LanguagePack,
+  LetterProgress,
   LevelSource,
   LexicalUnit,
   ReadingPassage,
   SentencePatternProgress,
   StageDefinition,
   TrackDefinition,
+  TrackFloor,
   TrackId,
   WeeklyTransferProbe,
 } from './types'
@@ -29,6 +33,13 @@ export interface TrackSnapshot {
   id: TrackId
   /** Whole level that counts now, never above `unlockableCapLevel`. */
   currentLevel: number
+
+  /** Exact, including the part of a level still being earned and the floor from checks. */
+  score: number
+  /** The part of it that comes from practice alone. */
+  earnedScore: number
+  /** Level that a check has established; `null` without one. */
+  assessedFloorLevel: number | null
 
   // Stage window: only the part between this stage and the next one.
   /** What the current stage took. */
@@ -88,12 +99,15 @@ export interface ProgressionInput {
   pack: LanguagePack
   foundationCards: readonly FoundationCardRef[]
   foundations: readonly FoundationLessonProgress[]
+  letters: readonly LetterProgress[]
   hvptStats: HvptAccuracy
   units: readonly LexicalUnit[]
   patterns: readonly SentencePatternProgress[]
   passages: readonly ReadingPassage[]
   sessions: readonly DailySessionLog[]
   probes: readonly WeeklyTransferProbe[]
+  /** Levels established by checks; `null` before the first one. */
+  assessment: AssessmentRecord | null
   now: Date
 }
 
@@ -168,7 +182,18 @@ function scoreSource(source: LevelSource, trackId: TrackId, input: ProgressionIn
       return {
         kind,
         levels: done.length * source.levelsPerItem,
-        detail: `mastered ${mastered} · skipped_known ${done.length - mastered} / ${cards.length}`,
+        detail: `mastered ${mastered} · known/tested ${done.length - mastered} / ${cards.length}`,
+      }
+    }
+    case 'letters': {
+      const { symbols } = pack.scriptSystem
+      const done = symbols.filter(({ id }) =>
+        isLetterDone(input.letters.find((entry) => entry.id === id)),
+      ).length
+      return {
+        kind,
+        levels: done * source.levelsPerItem,
+        detail: `letters ${done}/${symbols.length} × ${source.levelsPerItem}`,
       }
     }
     case 'sounds': {
@@ -259,17 +284,32 @@ interface EarnedTrack {
   track: TrackDefinition
   /** Exact, including the part of a level still being earned. */
   score: number
+  earnedScore: number
+  floor: TrackFloor | undefined
   level: number
   metrics: TrackMetric[]
 }
 
+/**
+ * The score once a check has shown a higher level than practice had. Practice goes on from
+ * the floor and fills what is left of the track evenly, so every step still moves the level,
+ * nothing counts twice, and the top is reached exactly when practice alone would reach it.
+ */
+export function liftToFloor(earned: number, floor: TrackFloor | undefined, maxLevel: number): number {
+  if (!floor || floor.earnedScore >= maxLevel) return earned
+  const share = Math.max(0, earned - floor.earnedScore) / (maxLevel - floor.earnedScore)
+  return Math.max(earned, floor.level + share * (maxLevel - floor.level))
+}
+
 function earn(track: TrackDefinition, input: ProgressionInput): EarnedTrack {
   const metrics = track.levelSources.map((source) => scoreSource(source, track.id, input))
-  const score = Math.min(
+  const earnedScore = Math.min(
     track.maxLevel,
     metrics.reduce((sum, { levels }) => sum + levels, 0),
   )
-  return { track, score, level: wholeLevels(score), metrics }
+  const floor = input.assessment?.floors[track.id]
+  const score = liftToFloor(earnedScore, floor, track.maxLevel)
+  return { track, score, earnedScore, floor, level: wholeLevels(score), metrics }
 }
 
 const requirement = (stage: StageDefinition, id: TrackId) => stage.requiredTrackLevels[id]
@@ -290,7 +330,7 @@ export function lookaheadCap(
 }
 
 function snapshotTrack(
-  { track, score, level: earnedLevel, metrics }: EarnedTrack,
+  { track, score, earnedScore, floor, level: earnedLevel, metrics }: EarnedTrack,
   stages: readonly StageDefinition[],
   stageIndex: number,
 ): TrackSnapshot {
@@ -307,6 +347,9 @@ function snapshotTrack(
   return {
     id,
     currentLevel,
+    score,
+    earnedScore,
+    assessedFloorLevel: floor?.level ?? null,
     prevStageReq,
     nextStageReq,
     windowRatio01: isMet ? 1 : clamp01((score - prevStageReq) / (nextStageReq - prevStageReq)),
@@ -374,6 +417,8 @@ export function computeProgressionSnapshot(raw: ProgressionInput): ProgressionSn
     passages: raw.passages.filter(isOwn),
     sessions: raw.sessions.filter(isOwn),
     probes: raw.probes.filter(isOwn),
+    letters: raw.letters.filter(isOwn),
+    assessment: raw.assessment && isOwn(raw.assessment) ? raw.assessment : null,
   }
   const { stages } = pack
   const earned = pack.tracks.map((track) => earn(track, input))

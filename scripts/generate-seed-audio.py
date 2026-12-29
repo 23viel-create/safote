@@ -2,12 +2,14 @@
 """Generate the static he-en training audio. Build time only; the app never calls a TTS service.
 
     pip install -r scripts/requirements.txt
-    npm run generate:audio                    # neural voices, or placeholders if unreachable
+    npm run generate:audio                    # only what is new or changed; the rest stays as it is
+    npm run generate:audio -- --only letters  # the same for one group
+    npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders
-    npm run generate:audio -- --only foundations   # one group; every other clip stays as it is
 
 Writes public/audio/he-en/ and the manifest that carries the phrase timestamps
-(src/languages/he-en/seed/audioManifest.json). Commit both.
+(src/languages/he-en/seed/audioManifest.json). Commit both, and scripts/seed-audio-lock.json,
+which remembers the text and voice of every clip, so that an edited text is recorded again.
 
 Placeholders are WAV files with soft cues instead of speech. They need no dependencies and
 exist only so that the app runs end to end. They never replace existing neural audio unless
@@ -17,6 +19,7 @@ exist only so that the app runs end to end. They never replace existing neural a
 import argparse
 import array
 import asyncio
+import hashlib
 import io
 import json
 import math
@@ -29,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AUDIO_DIR = ROOT / "public/audio/he-en"
 MANIFEST = ROOT / "src/languages/he-en/seed/audioManifest.json"
+LOCK = ROOT / "scripts/seed-audio-lock.json"
 
 VOICES = {
     "us-m1": "en-US-GuyNeural",
@@ -43,10 +47,14 @@ PASSAGE_VOICES = {
     "first-hour": VOICES["us-f1"],
     "wrong-bus": VOICES["us-m1"],
     "one-word": VOICES["us-m1"],
+    "island-winter": VOICES["us-f1"],
+    "bag-on-train": VOICES["us-m1"],
+    "seven-shirts": VOICES["us-f1"],
 }
-# Groups of single clips that `--only` can generate on their own.
-CLIP_GROUPS = ["words", "hvpt", "patterns", "foundations"]
-# Taken in turn, so that a learner hears patterns and foundations from more than one speaker.
+# Groups that `--only` can generate on their own.
+CLIP_GROUPS = ["words", "hvpt", "patterns", "foundations", "letters"]
+GROUPS = [*CLIP_GROUPS, "passages"]
+# Shared out, so that a learner hears patterns, foundations and letters from two speakers.
 PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
@@ -80,6 +88,30 @@ def align_phrases(phrases: list[str], boundaries: list[dict]) -> list[tuple[int,
     return timings
 
 
+def voice_of(group: str, job: dict, lock: dict) -> str:
+    if group == "words":
+        return WORD_VOICE
+    if group == "hvpt":
+        return VOICES[job["speakerId"]]
+    if group == "passages":
+        return PASSAGE_VOICES[job["id"]]
+    # A clip keeps the voice it has. A new one is assigned by its name, not by its position,
+    # so that adding content never changes what is already there.
+    if job["path"] in lock:
+        return lock[job["path"]].split()[0]
+    return PATTERN_VOICES[sum(job["path"].encode()) % len(PATTERN_VOICES)]
+
+
+def job_text(job: dict) -> str:
+    return " ".join(job["phrases"]) if "phrases" in job else job["text"]
+
+
+def fingerprint(job: dict) -> str:
+    """The clip's voice, and a short hash of what it says and how fast."""
+    text = hashlib.sha256(f"{RATE}|{job_text(job)}".encode()).hexdigest()[:12]
+    return f"{job['voice']} {text}"
+
+
 async def generate_neural(jobs: dict) -> tuple[Files, Timings]:
     import edge_tts
     from edge_tts import network
@@ -103,20 +135,14 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings]:
 
     await speak("ready", WORD_VOICE)  # fail fast when the service is unreachable
 
-    clips = [(j["path"], j["text"], WORD_VOICE) for j in jobs["words"]]
-    clips += [(j["path"], j["text"], VOICES[j["speakerId"]]) for j in jobs["hvpt"]]
-    clips += [
-        (j["path"], j["text"], PATTERN_VOICES[i % len(PATTERN_VOICES)])
-        for group in ("patterns", "foundations")
-        for i, j in enumerate(jobs[group])
-    ]
+    clips = [(j["path"], j["text"], j["voice"]) for group in CLIP_GROUPS for j in jobs[group]]
     spoken_clips = await asyncio.gather(*(speak(t, v) for _, t, v in clips))
     files = {path: audio for (path, _, _), (audio, _) in zip(clips, spoken_clips)}
 
     timings: Timings = {}
     passages = jobs["passages"]
     spoken_passages = await asyncio.gather(
-        *(speak(" ".join(p["phrases"]), PASSAGE_VOICES[p["id"]]) for p in passages)
+        *(speak(job_text(p), p["voice"]) for p in passages)
     )
     for passage, (audio, boundaries) in zip(passages, spoken_passages):
         files[passage["path"]] = audio
@@ -157,7 +183,7 @@ def generate_placeholders(jobs: dict) -> tuple[Files, Timings]:
         second = base * (1.5 if job["wordIndex"] else 0.75)
         files[job["path"]] = render_wav(700, [(100, 200, base), (320, 250, second)])
 
-    for job in [*jobs["patterns"], *jobs["foundations"]]:
+    for job in [*jobs["patterns"], *jobs["foundations"], *jobs["letters"]]:
         words = len(job["text"].split())
         files[job["path"]] = render_wav(300 * words + 300, [(300 * i + 100, 150, 330) for i in range(words)])
 
@@ -173,54 +199,101 @@ def generate_placeholders(jobs: dict) -> tuple[Files, Timings]:
     return files, timings
 
 
+def read_json(path: Path) -> dict:
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def select_missing(jobs: dict, extension: str, manifest: dict, lock: dict) -> dict:
+    """Jobs without a file, or whose text or voice has changed since the file was made."""
+
+    def is_current(group: str, job: dict) -> bool:
+        if not (AUDIO_DIR / f"{job['path']}.{extension}").exists():
+            return False
+        if group == "passages" and len(
+            manifest.get("passageTimings", {}).get(job["id"], [])
+        ) != len(job["phrases"]):
+            return False
+        return lock.get(job["path"]) == fingerprint(job)
+
+    return {group: [j for j in items if not is_current(group, j)] for group, items in jobs.items()}
+
+
 def write_output(
-    source: str, extension: str, files: Files, timings: Timings, only: str | None = None
+    source: str, extension: str, files: Files, timings: Timings, wanted: dict, manifest: dict
 ) -> None:
-    expected = {AUDIO_DIR / f"{path}.{extension}": data for path, data in files.items()}
-    for file, data in expected.items():
+    """`wanted` holds every job of the groups at hand, whether or not it was made just now."""
+    for path, data in files.items():
+        file = AUDIO_DIR / f"{path}.{extension}"
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
-    folder = AUDIO_DIR / only if only else AUDIO_DIR
-    for stale in {*folder.rglob("*.mp3"), *folder.rglob("*.wav")} - expected.keys():
-        stale.unlink()
-    if only is None:
-        manifest = {"source": source, "extension": extension, "passageTimings": timings}
+
+    kept = {j["path"]: fingerprint(j) for items in wanted.values() for j in items}
+    expected = {AUDIO_DIR / f"{path}.{extension}" for path in kept}
+    for group in wanted:
+        folder = AUDIO_DIR / group
+        for stale in {*folder.rglob("*.mp3"), *folder.rglob("*.wav")} - expected:
+            stale.unlink()
+
+    lock = {p: h for p, h in read_json(LOCK).items() if p.split("/")[0] not in wanted}
+    LOCK.write_text(json.dumps(dict(sorted({**lock, **kept}.items())), indent=0) + "\n")
+    if "passages" in wanted:
+        merged = {**manifest.get("passageTimings", {}), **timings}
+        ordered = {j["id"]: merged[j["id"]] for j in wanted["passages"]}
+        manifest = {"source": source, "extension": extension, "passageTimings": ordered}
         MANIFEST.write_text(json.dumps(manifest) + "\n")
     size_kb = sum(map(len, files.values())) // 1024
-    print(f"Wrote {len(files)} {source} files ({size_kb} KB) to {AUDIO_DIR.relative_to(ROOT)}")
+    print(
+        f"Wrote {len(files)} {source} files ({size_kb} KB) to {AUDIO_DIR.relative_to(ROOT)}, "
+        f"kept {len(kept) - len(files)}"
+    )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--placeholder", action="store_true", help="skip edge-tts")
-    parser.add_argument("--only", choices=CLIP_GROUPS, help="generate one group of clips")
+    parser.add_argument("--only", choices=GROUPS, help="generate one group of clips")
+    parser.add_argument("--force", action="store_true", help="record existing clips again")
     args = parser.parse_args()
 
+    lock = read_json(LOCK)
     exported = subprocess.run(
         ["node", "scripts/export-audio-jobs.mjs"], cwd=ROOT, check=True, capture_output=True
     )
-    jobs = json.loads(exported.stdout)
+    jobs = {
+        group: [{**job, "voice": voice_of(group, job, lock)} for job in items]
+        for group, items in json.loads(exported.stdout).items()
+    }
+    manifest = read_json(MANIFEST)
+    source = manifest.get("source")
+    wanted_source = "placeholder" if args.placeholder else "edge-tts"
     # All clips share the manifest's file type, so one group cannot switch between sources.
-    source = json.loads(MANIFEST.read_text())["source"] if MANIFEST.exists() else None
-    if args.only:
-        if source != ("placeholder" if args.placeholder else "edge-tts"):
-            sys.exit(f"--only needs the same source as the existing audio ({source}).")
-        jobs = {group: clips if group == args.only else [] for group, clips in jobs.items()}
+    if args.only and source != wanted_source:
+        sys.exit(f"--only needs the same source as the existing audio ({source}).")
+
+    wanted = {group: items for group, items in jobs.items() if args.only in (None, group)}
+    is_partial = source == wanted_source and not args.force
+    missing = (
+        select_missing(wanted, manifest["extension"], manifest, lock)
+        if is_partial
+        else wanted
+    )
+    todo = {group: missing.get(group, []) for group in GROUPS}
 
     if not args.placeholder:
         try:
-            files, timings = asyncio.run(generate_neural(jobs))
+            files, timings = asyncio.run(generate_neural(todo))
         except ValueError:
             raise  # content does not match the audio: a real defect, not an outage
         except Exception as error:  # noqa: BLE001 - missing package, network or service failure
             print(f"edge-tts is unavailable: {error!r}", file=sys.stderr)
             if source == "edge-tts":
                 sys.exit("Keeping the existing neural audio.")
+            todo = {group: wanted.get(group, []) for group in GROUPS}
         else:
-            write_output("edge-tts", "mp3", files, timings, args.only)
+            write_output("edge-tts", "mp3", files, timings, wanted, manifest)
             return
 
-    write_output("placeholder", "wav", *generate_placeholders(jobs), args.only)
+    write_output("placeholder", "wav", *generate_placeholders(todo), wanted, manifest)
 
 
 if __name__ == "__main__":

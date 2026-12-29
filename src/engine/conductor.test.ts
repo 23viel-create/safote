@@ -53,6 +53,8 @@ function inputOf(overrides: Partial<DailyPlanInput> = {}): DailyPlanInput {
     pack: TEST_PACK,
     foundationCards: [],
     foundations: [],
+    letters: [],
+    assessment: null,
     units: [...newUnits, ...freshUnits],
     patterns: [masteredPattern],
     hvptStats: {},
@@ -150,7 +152,7 @@ describe('focus', () => {
     expect(first.sessions.micro.foundation).toEqual({ cardId: 'grammar-1', reasonL1: 'card for 2' })
     const afterCard = { ...data, foundations: [makeFoundation('grammar-1')] }
     // The card alone met stage 2, so a fuller stage 3 is what counts now.
-    expect(computeProgressionSnapshot(inputOf(afterCard)).currentStage).toBe(2)
+    expect(computeProgressionSnapshot({ ...inputOf(afterCard), letters: [] }).currentStage).toBe(2)
     expect(buildTrackSession(inputOf(afterCard), 'patterns')!.steps[0]!.kind).toBe('patterns')
   })
 
@@ -195,7 +197,7 @@ describe('focus', () => {
 
   it('falls back to reading volume at the top of the scale', () => {
     const data = { units: automated(1), patterns: [], probes: [baseline] }
-    const progression = computeProgressionSnapshot(inputOf(data))
+    const progression = computeProgressionSnapshot({ ...inputOf(data), letters: [] })
     const top: ProgressionSnapshot = {
       ...progression,
       currentStage: 12,

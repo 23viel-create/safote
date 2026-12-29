@@ -60,6 +60,8 @@ describe('contribution to the track', () => {
       pack: TEST_PACK,
       foundationCards: TEST_CARDS,
       foundations,
+      letters: [],
+      assessment: null,
       hvptStats: {},
       units: [],
       patterns: [],
@@ -80,7 +82,7 @@ describe('contribution to the track', () => {
       makeFoundation('letters-1', 'mastered'),
       makeFoundation('letters-2', 'skipped_known'),
     )
-    expect(advancedMetrics[0]!.detail).toBe('mastered 1 · skipped_known 1 / 2')
+    expect(advancedMetrics[0]!.detail).toBe('mastered 1 · known/tested 1 / 2')
   })
 
   it('ignores cards of other tracks and of other pairs', () => {

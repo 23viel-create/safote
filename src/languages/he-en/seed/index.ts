@@ -12,6 +12,8 @@ import {
   buildSeedProbePassages,
   seedDiagnosticUnitIds,
   seedSemanticProbeItems,
+  seedSpeakingChecksL1,
+  seedSpellingCheckUnitIds,
 } from './seedProbes'
 
 export const heEnSeed: SeedPack = {
@@ -24,6 +26,8 @@ export const heEnSeed: SeedPack = {
   probePassages: buildSeedProbePassages(heEnPack),
   semanticProbeItems: seedSemanticProbeItems,
   diagnosticUnitIds: seedDiagnosticUnitIds,
+  spellingCheckUnitIds: seedSpellingCheckUnitIds,
+  speakingChecksL1: seedSpeakingChecksL1,
   baselineLemmas: seedBaselineKnownLemmas,
   audioSource: manifest.source === 'edge-tts' ? 'edge-tts' : 'placeholder',
 }

@@ -1,25 +1,26 @@
-import type { StageDefinition, TrackDefinition } from '../../engine/types'
+import type { AssessmentGate, StageDefinition, TrackDefinition } from '../../engine/types'
 
 /** Evenly spaced steps, both ends included. */
 const steps = (from: number, to: number, by: number) =>
   Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by)
 
 /**
- * With today's seed (5 + 7 cards, 6 sound pairs, 29 units, 6 patterns, 3 passages) the tracks
- * can reach about 10, 19, 13, 27 and 30. More content raises the first four; it never lowers
- * anyone.
+ * With today's seed (34 symbols, 5 + 7 cards, 6 sound pairs, 75 units, 12 patterns, 6 passages)
+ * practice alone can reach 10, 30, 22, 30 and 30, which is stage 9. More patterns open the last
+ * three stages; more content never lowers anyone.
  */
 export const heEnTracks: readonly TrackDefinition[] = [
   {
     id: 'letters_sounds',
     titleL1: 'אותיות וצלילים',
     descriptionL1:
-      'איך אותיות הופכות לצלילים, ואיך להבחין בין צלילים דומים. הרמה עולה עם כל נושא שנסגר ועם כל צמד צלילים שהאוזן כבר מבחינה בו.',
+      'איך אותיות הופכות לצלילים, ואיך להבחין בין צלילים דומים. הרמה עולה עם כל נושא שנסגר, עם אותיות ששולטים בהן ועם כל צמד צלילים שהאוזן כבר מבחינה בו.',
     maxLevel: 10,
     lookaheadPolicy: 'unbounded',
     levelSources: [
       { kind: 'foundations', levelsPerItem: 1 },
       { kind: 'sounds', levelsPerItem: 1 },
+      { kind: 'letters', levelsPerItem: 0.1 },
     ],
   },
   {
@@ -52,7 +53,7 @@ export const heEnTracks: readonly TrackDefinition[] = [
     lookaheadPolicy: 'plus_two_stages',
     levelSources: [
       { kind: 'foundations', levelsPerItem: 1 },
-      { kind: 'patterns', levelsPerItem: 1 },
+      { kind: 'patterns', levelsPerItem: 1.25 },
     ],
   },
   {
@@ -82,6 +83,34 @@ export const heEnTracks: readonly TrackDefinition[] = [
   },
 ]
 
+/**
+ * What a check has to show for each stage, first for stage 1. Practice alone reaches a level
+ * through many small gains; a check has a few minutes, so its bar is the skill itself.
+ */
+const gates: readonly AssessmentGate[] = (
+  [
+    // mean RT ms, CVRT, reading speed, run length in syllables, mid-clause pauses per minute
+    [2000, 0.6, 60, 2, 40],
+    [1500, 0.45, 90, 3, 30],
+    [1300, 0.42, 100, 3.5, 28],
+    [1200, 0.4, 110, 4, 26],
+    [1100, 0.37, 120, 4.5, 24],
+    [1000, 0.35, 130, 5, 22],
+    [950, 0.33, 145, 5.5, 20],
+    [900, 0.3, 155, 6, 18],
+    [860, 0.28, 165, 7, 16],
+    [820, 0.27, 180, 8, 14],
+    [800, 0.26, 200, 9, 12],
+    [780, 0.25, 220, 10, 10],
+  ] as const
+).map(([maxMeanRtMs, maxCvrt, minReadingSpeed, minRunLength, maxPausesPerMin]) => ({
+  maxMeanRtMs,
+  maxCvrt,
+  minReadingSpeed,
+  minRunLength,
+  maxPausesPerMin,
+}))
+
 const stage = (
   number: number,
   titleL1: string,
@@ -98,11 +127,12 @@ const stage = (
   titleL1,
   summaryL1,
   requiredTrackLevels: { letters_sounds, vocabulary, patterns, reading, speaking },
+  assessmentGate: gates[number - 1]!,
 })
 
 /**
- * Stages 2 and 3 can be earned with today's content in a few weeks; the later ones rise evenly
- * to the top of every track. Changing a threshold moves learners who are already on the way,
+ * Stages 2 and 3 can be earned in a few weeks, and today's content reaches stage 9; the rest
+ * rise evenly to the top of every track. Changing a threshold moves learners who are already on the way,
  * so extend content first.
  */
 export const heEnStages: readonly StageDefinition[] = [
