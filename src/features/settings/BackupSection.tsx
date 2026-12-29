@@ -1,6 +1,6 @@
 import { type ChangeEvent, useRef, useState } from 'react'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
-import { getLanguagePack, hasLanguagePack } from '../../languages'
+import { languageInfo } from '../../languages'
 import {
   BackupError,
   type BackupPreview,
@@ -167,7 +167,7 @@ function SummaryList({ title, summary }: { title: string; summary: BackupSummary
         {summary.languages.map(({ pairId, records, ...counts }) => (
           <li key={pairId} data-backup-language={pairId}>
             <span className="font-semibold">
-              {hasLanguagePack(pairId) ? getLanguagePack(pairId).displayNameL1 : pairId}
+              {languageInfo(pairId)?.displayNameL1 ?? pairId}
             </span>{' '}
             <span className="text-muted">
               ({records} רשומות)

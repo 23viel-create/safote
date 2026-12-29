@@ -15,7 +15,9 @@ export const audioPairIds = (): string[] =>
 async function loadTiers(): Promise<(pairId: string) => ReadonlyMap<string, number>> {
   const load = async <T>(path: string) =>
     (await runnerImport<T>(path, { configFile: false, logLevel: 'error' })).module
-  const { getSeedPack } = await load<typeof import('../src/languages')>('/src/languages/index.ts')
+  const { getSeedPack } = await load<typeof import('../src/languages/allPacks')>(
+    '/src/languages/allPacks.ts',
+  )
   const { audioTiers } = await load<typeof import('../src/languages/contentTiers')>(
     '/src/languages/contentTiers.ts',
   )

@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { useScaffold } from '../../components/ScaffoldContext'
+import { SilentLetters } from '../../components/SilentLetters'
+import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
 import { type ScriptMoment, scriptPhaseOf, scriptView } from '../../engine/transliteration'
 import type { LexicalUnit } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
+import { useSilentFade } from '../shared/useSilentFade'
 import { useTaughtText } from '../shared/useTaughtText'
 import { RootText } from './RootText'
 
@@ -36,7 +39,8 @@ interface UnitTextProps {
 
 /** A unit with the support its phase allows: transliteration, script with a toggle, or script. */
 export function UnitText({ unit, moment, className = '', onOpenSound }: UnitTextProps) {
-  const { uiCopy } = useActivePack()
+  const { uiCopy, orthographyAid = 'none' } = useActivePack()
+  const fade = useSilentFade(unit)
   const { seed } = useLearner()
   const taughtText = useTaughtText()
   const { showsScript, highlightsRoot, transliteration, sound } = useUnitScript(unit, moment)
@@ -53,11 +57,21 @@ export function UnitText({ unit, moment, className = '', onOpenSound }: UnitText
   return (
     <div>
       <p>
-        <RootText
-          text={taughtText(unit)}
-          rootLetters={highlightsRoot ? seed.catalog[unit.id]?.rootLetters : undefined}
-          className={className}
-        />
+        {orthographyAid === 'none' ? (
+          <RootText
+            text={taughtText(unit)}
+            rootLetters={highlightsRoot ? seed.catalog[unit.id]?.rootLetters : undefined}
+            className={className}
+          />
+        ) : (
+          <TargetText className={className}>
+            <SilentLetters
+              text={unit.text}
+              silentIndices={seed.catalog[unit.id]?.silentIndices}
+              fade={fade}
+            />
+          </TargetText>
+        )}
       </p>
       {transliteration === 'locked' && uiCopy.cutoffNoteL1 && (
         <p data-cutoff className="mt-1 text-sm leading-snug text-muted">

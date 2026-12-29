@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { TargetText } from '../../components/TargetText'
 import { BLANK, joinParts } from '../../engine/joining'
+import type { SilentFade } from '../../engine/orthography'
 import type { LetterTile } from './tileModel'
 
 interface LetterTilesProps {
@@ -13,19 +14,30 @@ interface LetterTilesProps {
   emphasis?: 'next' | 'slots'
   /** One entry per letter, spaces excluded, once the answer has been checked. */
   marks?: readonly boolean[]
+  /** Letters that are not heard, by their position in the text with its spaces. */
+  silent?: { indices: readonly number[] | undefined; fade: SilentFade }
+}
+
+const SILENT_INK: Record<SilentFade, string> = {
+  light: 'text-silent',
+  partial: 'text-silent-partial',
+  none: '',
 }
 
 const GAP_REM = 0.25
 const MAX_TILE_REM = 2.75
 
 /** A word as letter tiles, in the target language's direction. The longest word sets the size. */
-export function LetterTiles({ words, emphasis, marks }: LetterTilesProps) {
+export function LetterTiles({ words, emphasis, marks, silent }: LetterTilesProps) {
   const { scriptSystem } = useActivePack()
   const longest = Math.max(...words.map((word) => word.length))
   const style = {
     '--tile': `min(${MAX_TILE_REM}rem, calc((100cqw - ${(longest - 1) * GAP_REM}rem) / ${longest}))`,
   } as CSSProperties
   let letterIndex = 0
+  const starts = words.map((_, i) => words.slice(0, i).reduce((sum, word) => sum + word.length + 1, 0))
+  const fadeAt = (position: number) =>
+    silent?.indices?.includes(position) ? silent.fade : 'none'
 
   return (
     <TargetText as="div" className="@container w-full">
@@ -42,6 +54,7 @@ export function LetterTiles({ words, emphasis, marks }: LetterTilesProps) {
                   key={i}
                   tile={tile}
                   shape={tile.char && shape}
+                  fade={fadeAt(starts[wordIndex]! + i)}
                   emphasis={emphasis}
                   isCorrect={marks?.[letterIndex++]}
                 />
@@ -57,17 +70,19 @@ export function LetterTiles({ words, emphasis, marks }: LetterTilesProps) {
 function Tile({
   tile: { char, isSlot, isNext },
   shape,
+  fade,
   emphasis,
   isCorrect,
 }: {
   tile: LetterTile
   /** The letter as it looks between its neighbours. */
   shape: string
+  fade: SilentFade
   emphasis: LetterTilesProps['emphasis']
   isCorrect: boolean | undefined
 }) {
   const look = !isSlot
-    ? 'border-transparent bg-tint'
+    ? `border-transparent bg-tint ${SILENT_INK[fade]}`
     : isCorrect === false
       ? 'border-warn bg-elevated text-warn'
       : isCorrect
@@ -81,6 +96,7 @@ function Tile({
             : 'border-line bg-surface'
   return (
     <span
+      {...(fade !== 'none' && { 'data-silent': fade })}
       className={`grid h-[max(2.25rem,calc(var(--tile)*1.15))] w-(--tile) place-items-center rounded-lg border-2 text-[min(1.6rem,calc(var(--tile)*0.8))] leading-none font-bold transition-colors duration-140 ${look}`}
     >
       {/* Remounting on a new letter restarts the pop. */}

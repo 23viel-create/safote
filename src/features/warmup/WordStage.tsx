@@ -4,7 +4,7 @@ import { TargetText } from '../../components/TargetText'
 import { type SwipeSide, swipeSide } from './swipe'
 
 interface WordStageProps {
-  word: string
+  word: ReactNode
   isVisible: boolean
   /** The word is heard instead of read; true while it plays. */
   isPlaying?: boolean

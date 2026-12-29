@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getLanguagePack } from '../languages'
+import { getLanguagePack } from '../languages/allPacks'
 import { buildPacerTimeline, chunkPhrases, findActivePhrase, pacerRate, scoreComprehension } from './reading'
 
 const PHRASES = [

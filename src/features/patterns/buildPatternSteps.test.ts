@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { createPatternProgress } from '../../engine/patterns'
-import { getSeedPack } from '../../languages'
+import { getSeedPack } from '../../languages/allPacks'
 import { BRIDGE_LOAD, FULL_LOAD, SHORT_LOAD, buildPatternSteps } from './buildPatternSteps'
 
 const { patterns: items } = getSeedPack('he-en')

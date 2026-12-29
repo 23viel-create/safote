@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { planUnits } from '../../engine/conductor'
-import { getLanguagePack, getSeedPack } from '../../languages'
+import { getLanguagePack, getSeedPack } from '../../languages/allPacks'
 import { buildDrillSteps, buildFocusedSteps, buildHvptTrials } from './buildDrillSteps'
 
 const NOW = new Date('2026-01-01T08:00:00.000Z')

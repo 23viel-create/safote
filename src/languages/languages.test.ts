@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PAIR_ID, getLanguagePack, listLanguagePacks } from './index'
+import { getLanguagePack, listLanguagePacks } from './allPacks'
+import { DEFAULT_PAIR_ID } from './index'
 
 describe('language registry', () => {
   it('resolves the default he-en pack with its research thresholds', () => {

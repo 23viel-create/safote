@@ -284,8 +284,9 @@ export interface OfflineAudioStatus {
    * `checking`: looking at what is there. `partial`: some clips are missing and none is on its
    * way. `paused`: a download stopped midway, see `failure`. `ready`: every clip was found on
    * the device, whole and up to date. `unavailable`: this browser or build cannot save clips.
+   * `waiting`: in the queue behind another language.
    */
-  state: 'checking' | 'partial' | 'saving' | 'paused' | 'ready' | 'unavailable'
+  state: 'checking' | 'partial' | 'waiting' | 'saving' | 'paused' | 'ready' | 'unavailable'
   saved: number
   total: number
   savedBytes: number
@@ -296,17 +297,28 @@ export interface OfflineAudioStatus {
   failure: 'network' | 'storage_full' | null
 }
 
-/** Keeps the recordings of the active language on the device, and leaves other languages out. */
+/** Keeps recordings on the device: of the active language by itself, of others when asked. */
 export interface OfflineAudioService {
   /**
    * Checks every clip of the language and quietly saves what is missing, unless the user cleared
-   * the clips or asked the system to save data. Returns a function that stops it.
+   * the clips or asked the system to save data. Returns a function that stops it, though not a
+   * download that the user asked for.
    */
   prepare(pairId: string): () => void
+  /** Checks the languages whose status is not known yet, and downloads nothing. */
+  look(pairIds: readonly string[]): Promise<void>
   /** Saves everything now, because the user asked for it. */
   download(pairId: string): Promise<void>
+  /** Saves these languages one after the other. A lack of network or room ends the whole row. */
+  downloadAll(pairIds: readonly string[]): Promise<void>
+  /** Ends the downloads that the user asked for. What was saved stays. */
+  stopAll(): Promise<void>
+  /** Whether `downloadAll` is under way. */
+  isSavingAll(): boolean
   /** Deletes the clips of one language, and saves none ahead until `download` is called. */
   clear(pairId: string): Promise<void>
-  getStatus(): OfflineAudioStatus
+  getStatus(pairId: string): OfflineAudioStatus
+  /** Of every language that was checked. A new map with every change. */
+  getStatuses(): ReadonlyMap<string, OfflineAudioStatus>
   subscribe(listener: () => void): () => void
 }

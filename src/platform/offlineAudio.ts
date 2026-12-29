@@ -48,19 +48,36 @@ async function inParallel<T>(items: readonly T[], limit: number, task: (item: T)
   await Promise.all(Array.from({ length: limit }, worker))
 }
 
+/** `look` only checks what is there. `prepare` also saves quietly, and `download` was asked for. */
+type Intent = 'look' | 'prepare' | 'download'
+
+interface Job {
+  intent: Intent
+  controller: AbortController
+  done: Promise<void>
+}
+
 export function createOfflineAudio(environment: Environment): OfflineAudioService {
-  let status = NOTHING
-  let current: { pairId: string; controller: AbortController; done: Promise<void> } | null = null
+  let statuses: ReadonlyMap<string, OfflineAudioStatus> = new Map()
+  /** At most one for each language. */
+  const jobs = new Map<string, Job>()
+  /** Set while all languages are being saved, one after the other. */
+  let batch: { isStopped: boolean } | null = null
   const listeners = new Set<() => void>()
-  const report = (next: OfflineAudioStatus) => {
-    status = next
+  const statusOf = (pairId: string) => statuses.get(pairId) ?? NOTHING
+  const report = (pairId: string, next: OfflineAudioStatus) => {
+    statuses = new Map(statuses).set(pairId, next)
     listeners.forEach((listener) => listener())
   }
 
-  /** From the network, or as it was when it was last seen. `null` where a build has none. */
+  /**
+   * From the network, or as it was when it was last seen. `none` where a build has no such list,
+   * and `offline` when there is no way to know.
+   */
   async function loadClipList(packs: Cache, pairId: string, signal: AbortSignal) {
     const url = audioPackUrl(pairId)
     let response: Response | undefined
+    let isOffline = false
     try {
       response = await environment.fetch(url, { signal })
       // A development server answers with the app itself.
@@ -69,17 +86,24 @@ export function createOfflineAudio(environment: Environment): OfflineAudioServic
       else response = undefined
     } catch {
       signal.throwIfAborted()
+      isOffline = true
     }
     response ??= await packs.match(url)
-    return response ? ((await response.json()) as ClipList) : null
+    if (response) return (await response.json()) as ClipList
+    return isOffline ? 'offline' : 'none'
   }
 
-  async function run(pairId: string, isAsked: boolean, signal: AbortSignal) {
+  async function run(pairId: string, intent: Intent, signal: AbortSignal) {
     const { caches, fetch, isSavingData, keepStorage, retryPausesMs } = environment
+    const isAsked = intent === 'download'
     const packs = await caches?.open(PACKS_CACHE)
-    const clips = packs && (await loadClipList(packs, pairId, signal))
-    if (!caches || !packs || !clips) {
-      if (!signal.aborted) report({ ...NOTHING, state: 'unavailable' })
+    const clips = packs ? await loadClipList(packs, pairId, signal) : 'none'
+    if (!caches || !packs || clips === 'none') {
+      if (!signal.aborted) report(pairId, { ...NOTHING, state: 'unavailable' })
+      return
+    }
+    if (clips === 'offline') {
+      report(pairId, { ...NOTHING, state: 'paused', failure: 'network' })
       return
     }
     if (isAsked) {
@@ -118,12 +142,13 @@ export function createOfflineAudio(environment: Environment): OfflineAudioServic
         }
         tiers.set(tier, group)
       }
-      report({ ...next, tiers: [...tiers.values()].sort((a, b) => a.tier - b.tier) })
+      report(pairId, { ...next, tiers: [...tiers.values()].sort((a, b) => a.tier - b.tier) })
     }
     if (absent.size === 0) return reportProgress('ready')
     const wasCleared = (await packs.match(clearedMark(pairId))) !== undefined
     signal.throwIfAborted()
-    if (!isAsked && (wasCleared || isSavingData())) return reportProgress('partial')
+    const isQuiet = intent === 'look' || wasCleared || isSavingData()
+    if (!isAsked && isQuiet) return reportProgress('partial')
     reportProgress('saving')
 
     const save = async (path: string) => {
@@ -161,48 +186,103 @@ export function createOfflineAudio(environment: Environment): OfflineAudioServic
     if (signal.aborted || failure === null) return
     // Most likely offline. What is missing is saved next time, or when it is played.
     logFailure('offline audio', 'download', failure)
-    report({ ...status, state: 'paused', failure: isFull(failure) ? 'storage_full' : 'network' })
+    report(pairId, {
+      ...statusOf(pairId),
+      state: 'paused',
+      failure: isFull(failure) ? 'storage_full' : 'network',
+    })
   }
 
-  /** Ends whatever is under way, and waits until it no longer writes. */
-  const stop = async () => {
-    const previous = current
+  /** Ends what is under way for a language, and waits until it no longer writes. */
+  const stop = async (pairId: string) => {
+    const previous = jobs.get(pairId)
     previous?.controller.abort()
     await previous?.done
   }
 
-  const start = (pairId: string, isAsked: boolean): Promise<void> => {
-    const stopped = stop()
+  const start = (pairId: string, intent: Intent): Promise<void> => {
+    const stopped = stop(pairId)
     const controller = new AbortController()
     // An answer to the button at once, before the clips are checked.
-    report(isAsked && status.total > 0 ? { ...status, state: 'saving', failure: null } : NOTHING)
+    const known = statusOf(pairId)
+    report(
+      pairId,
+      intent === 'download' && known.total > 0
+        ? { ...known, state: 'saving', failure: null }
+        : NOTHING,
+    )
     const done = stopped
-      .then(() => (controller.signal.aborted ? undefined : run(pairId, isAsked, controller.signal)))
+      .then(() => (controller.signal.aborted ? undefined : run(pairId, intent, controller.signal)))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         logFailure('offline audio', 'check', error)
-        report({ ...NOTHING, state: 'unavailable' })
+        report(pairId, { ...NOTHING, state: 'unavailable' })
       })
-    current = { pairId, controller, done }
+      .finally(() => {
+        if (jobs.get(pairId)?.controller === controller) jobs.delete(pairId)
+      })
+    jobs.set(pairId, { intent, controller, done })
     return done
   }
 
   return {
     prepare(pairId) {
-      void start(pairId, false)
+      // A download that the user asked for goes on, also when they leave the language.
+      if (jobs.get(pairId)?.intent === 'download') return () => {}
+      void start(pairId, 'prepare')
+      const own = jobs.get(pairId)
       return () => {
-        if (current?.pairId === pairId) current.controller.abort()
+        if (jobs.get(pairId) === own) own?.controller.abort()
       }
     },
-    download: (pairId) => start(pairId, true),
+    async look(pairIds) {
+      const unknown = pairIds.filter((pairId) => !jobs.has(pairId) && !statuses.has(pairId))
+      for (const pairId of unknown) if (!jobs.has(pairId)) await start(pairId, 'look')
+    },
+    download: (pairId) => start(pairId, 'download'),
+    async downloadAll(pairIds) {
+      if (batch) return
+      const own = { isStopped: false }
+      batch = own
+      const queue = pairIds.filter((pairId) => statusOf(pairId).state !== 'ready')
+      const before = new Map(queue.map((pairId) => [pairId, statusOf(pairId)]))
+      const [, ...later] = queue
+      for (const pairId of later) {
+        await stop(pairId)
+        if (!own.isStopped) report(pairId, { ...statusOf(pairId), state: 'waiting', failure: null })
+      }
+      for (const pairId of queue) {
+        if (!own.isStopped) {
+          await start(pairId, 'download')
+          // Without a connection or room, the next language would only fail as well.
+          if (statusOf(pairId).state === 'paused') own.isStopped = true
+        } else if (statusOf(pairId).state === 'waiting') {
+          const { state, ...known } = before.get(pairId)!
+          if (known.total > 0) report(pairId, { ...known, state: state === 'saving' ? 'partial' : state })
+          else await start(pairId, 'look')
+        }
+      }
+      batch = null
+      listeners.forEach((listener) => listener())
+    },
+    async stopAll() {
+      if (batch) batch.isStopped = true
+      const running = [...jobs].filter(([, { intent }]) => intent === 'download')
+      for (const [pairId] of running) {
+        await stop(pairId)
+        await start(pairId, 'look')
+      }
+    },
+    isSavingAll: () => batch !== null && !batch.isStopped,
     async clear(pairId) {
-      await stop()
+      await stop(pairId)
       const packs = await environment.caches?.open(PACKS_CACHE)
       await packs?.put(clearedMark(pairId), new Response(''))
       await environment.caches?.delete(audioCacheName(pairId))
-      await start(pairId, false)
+      await start(pairId, 'prepare')
     },
-    getStatus: () => status,
+    getStatus: statusOf,
+    getStatuses: () => statuses,
     subscribe(listener) {
       listeners.add(listener)
       return () => {

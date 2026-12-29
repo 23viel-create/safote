@@ -8,10 +8,13 @@ import {
   useState,
 } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { HeardToggle } from '../../components/HeardToggle'
 import { MixedText } from '../../components/MixedText'
 import { useScaffold } from '../../components/ScaffoldContext'
+import { SilentLetters } from '../../components/SilentLetters'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
+import { fadeForPass, silentWithin } from '../../engine/orthography'
 import { isDialogue } from '../../engine/passageOrder'
 import { splitWords } from '../../engine/stress'
 import type { ReadingPassage } from '../../engine/types'
@@ -42,11 +45,14 @@ interface PassageTextProps {
 /** The whole passage, always fully visible. Tapping a phrase explains it in place. */
 export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: PassageTextProps) {
   const { seed, units } = useLearner()
-  const { l1Code, l1Dir, stressPolicy } = useActivePack()
+  const { l1Code, l1Dir, stressPolicy, orthographyAid = 'none' } = useActivePack()
   const fade = useStressFade(passage, pass)
   const taughtText = useTaughtText()
-  /** Every word can be asked about on its own, because its stress may be hidden. */
-  const hasWordPeek = stressPolicy === 'progressive_fade' && seed.explainWord !== undefined
+  const silentFade = fadeForPass(orthographyAid, pass)
+  /** Every word can be asked about on its own, because its stress or its silent letters may be hidden. */
+  const hasWordPeek =
+    (stressPolicy === 'progressive_fade' || orthographyAid !== 'none') &&
+    seed.explainWord !== undefined
   const viewOf = usePhraseView()
   const { transliterate } = useScaffold()
   const isTalk = isDialogue(passage)
@@ -107,8 +113,16 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
 
   const selectedPhrase = selected && passage.phrases[selected.index]
   // The marks are always there to look up, whatever the pass shows.
-  const peekedWord =
-    selected?.word === undefined ? undefined : splitWords(selectedPhrase!.text)[selected.word]
+  const peekedParts = selected?.word === undefined ? [] : splitWords(selectedPhrase!.text)
+  const peekedWord = selected?.word === undefined ? undefined : peekedParts[selected.word]
+  const peekedSilent =
+    peekedWord === undefined
+      ? []
+      : silentWithin(
+          selectedPhrase!.silentIndices,
+          peekedParts.slice(0, selected!.word).join('').length,
+          peekedWord.length,
+        )
   const explanation = peekedWord === undefined ? null : (seed.explainWord?.(peekedWord) ?? null)
 
   return (
@@ -164,9 +178,9 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               }`}
             >
               {isTalk ? (
-                <PhraseLine phrase={phrase} />
+                <PhraseLine phrase={phrase} fade={silentFade} />
               ) : hasWordPeek && isExplained ? (
-                splitWords(fade(phrase.text)).map((part, at) =>
+                splitWords(fade(phrase.text)).map((part, at, parts) =>
                   at % 2 === 1 ? (
                     <span
                       key={at}
@@ -177,7 +191,15 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                           : ''
                       }
                     >
-                      {part}
+                      <SilentLetters
+                        text={part}
+                        silentIndices={silentWithin(
+                          phrase.silentIndices,
+                          parts.slice(0, at).join('').length,
+                          part.length,
+                        )}
+                        fade={silentFade}
+                      />
                     </span>
                   ) : (
                     part
@@ -192,6 +214,13 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
         })}
       </TargetText>
 
+      {/* Not in the silent pass, which is reading on one's own. */}
+      {pass !== 3 && (
+        <div className="mt-4">
+          <HeardToggle items={passage.phrases.map(({ heard }) => heard)} />
+        </div>
+      )}
+
       {selected && selectedPhrase && (
         <div
           ref={popoverRef}
@@ -203,7 +232,12 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
             {explanation ? (
               <p data-peek>
                 <TargetText className="font-reading text-2xl leading-snug font-bold">
-                  {peekedWord}
+                  <SilentLetters
+                    text={peekedWord!}
+                    silentIndices={peekedSilent}
+                    fade="light"
+                    isExplained
+                  />
                 </TargetText>
                 <span className="block font-semibold">{explanation.glossL1}</span>
               </p>
@@ -229,6 +263,11 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               {explanation && <span className="block text-muted">{selectedPhrase.glossL1}</span>}
             </p>
           )}
+          {pass !== 3 && selectedPhrase.heard && (
+            <p className="text-sm text-muted">
+              נשמע: <Transliteration>{selectedPhrase.heard.soundL1}</Transliteration>
+            </p>
+          )}
           {!isTalk && viewOf(selectedPhrase) !== 'script' && (
             <p className="text-muted">
               <Transliteration>{selectedPhrase.transliterationL1}</Transliteration>
@@ -242,6 +281,12 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               unit && (
                 <p key={id} className="mt-3 border-t border-line pt-3 text-sm leading-relaxed">
                   <TargetText className="font-semibold">{taughtText(unit)}</TargetText>
+                  {metadata.heard && (
+                    <>
+                      {' '}
+                      (<Transliteration>{metadata.heard.soundL1}</Transliteration>)
+                    </>
+                  )}
                   {transliterate(unit.text) !== null && (
                     <>
                       {' '}

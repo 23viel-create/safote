@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { getSeedPack } from '../../languages'
+import { getSeedPack } from '../../languages/allPacks'
 import { RUN_LENGTH, orderProbeItems } from './orderProbeItems'
 
 it('uses every item once, in runs that rotate through the contrasts', () => {

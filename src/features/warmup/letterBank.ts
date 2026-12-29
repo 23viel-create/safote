@@ -1,5 +1,6 @@
 import { textGlyph } from '../../engine/letters'
 import type { ScriptSystem } from '../../engine/types'
+import { splitLetters } from './tileModel'
 
 const BANK_SIZE = 8
 
@@ -9,9 +10,11 @@ const BANK_SIZE = 8
  */
 export function buildLetterBank(
   missing: readonly string[],
-  { symbols }: Pick<ScriptSystem, 'symbols'>,
+  { symbols: all }: Pick<ScriptSystem, 'symbols'>,
   random: () => number,
 ): string[] {
+  // A blank takes one letter, so spellings of several letters are no choice.
+  const symbols = all.filter((symbol) => splitLetters(textGlyph(symbol)).length === 1)
   const shuffle = <T,>(items: readonly T[]) =>
     items
       .map((item) => ({ item, rank: random() }))

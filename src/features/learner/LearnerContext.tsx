@@ -26,7 +26,7 @@ import type {
   SessionMode,
   WeeklyTransferProbe,
 } from '../../engine/types'
-import { type SeedPack, getSeedPack } from '../../languages'
+import type { SeedPack } from '../../languages'
 import { AI_KEY_SETTING, type AIService, createAIService, storageService } from '../../platform'
 import { seedLearner } from './seedLearner'
 
@@ -164,16 +164,17 @@ async function loadLearner(
 }
 
 interface LearnerProviderProps {
+  /** Content of the active language. */
+  seed: SeedPack
   children: ReactNode
   loading: ReactNode
   /** Shown when local storage is unavailable. */
   failure: ReactNode
 }
 
-export function LearnerProvider({ children, loading, failure }: LearnerProviderProps) {
+export function LearnerProvider({ seed, children, loading, failure }: LearnerProviderProps) {
   const pack = useActivePack()
   const { pairId } = pack
-  const seed = getSeedPack(pairId)
   const [data, setData] = useState<LearnerData | null>(null)
   const [hasFailed, setHasFailed] = useState(false)
   const [hasSaveError, setHasSaveError] = useState(false)

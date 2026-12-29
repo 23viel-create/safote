@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useActivePack } from './components/ActivePackContext'
+import { PrimaryButton } from './components/buttons'
 import { CustomPassages } from './features/customPassage/CustomPassages'
 import { DashboardScreen } from './features/dashboard/DashboardScreen'
 import { FoundationScreen } from './features/foundations/FoundationScreen'
@@ -67,6 +68,14 @@ export default function App() {
             <Notice>
               האחסון במכשיר אינו זמין, ולכן אי אפשר לשמור התקדמות. נסו לצאת ממצב גלישה פרטית.
             </Notice>
+          }
+          packFailure={
+            <div role="alert" className="m-auto flex flex-col gap-4 text-center">
+              <p className="text-muted">
+                השפה הזאת לא נטענה. ייתכן שהאפליקציה התעדכנה בינתיים. ההתקדמות שמורה.
+              </p>
+              <PrimaryButton onClick={() => navigationService.reload()}>לפתוח מחדש</PrimaryButton>
+            </div>
           }
         >
           <ScaffoldProvider>

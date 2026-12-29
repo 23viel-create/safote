@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StageJumpPlan } from '../../engine/assessments'
-import { getLanguagePack } from '../../languages'
+import { getLanguagePack } from '../../languages/allPacks'
 import { jumpHint, testedList, whenText } from './jumpText'
 
 const pack = getLanguagePack('he-en')

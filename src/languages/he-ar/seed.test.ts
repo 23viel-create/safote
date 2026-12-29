@@ -17,7 +17,7 @@ import {
 } from '../../engine/patterns'
 import { splitSentences } from '../../engine/prosody'
 import { verifyLexicalCoverage } from '../../engine/verifier'
-import { getLanguagePack, getSeedPack } from '../index'
+import { getLanguagePack, getSeedPack } from '../allPacks'
 import { audioJobs } from './seed/audioJobs'
 import { audioManifest } from './seed/audioPaths'
 import { lexiconSources } from './seed/lexiconSources'

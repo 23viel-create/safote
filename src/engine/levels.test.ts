@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getLanguagePack, getSeedPack } from '../languages'
+import { getLanguagePack, getSeedPack } from '../languages/allPacks'
 import { tierOfStage } from '../languages/contentTiers'
 import { applyActiveReview } from './fsrs'
 import {

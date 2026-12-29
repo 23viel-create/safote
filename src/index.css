@@ -47,6 +47,9 @@
   --border-strong: #8c8473;
   --ink: #24272b;
   --ink-muted: #5c5d58;
+  /* Letters that are not heard: at first, and halfway to ordinary ink. */
+  --ink-silent: #5c5d58;
+  --ink-silent-partial: #42454a;
   --accent: #1c6470;
   --on-accent: #fbf8f2;
   --success: #2c6a4c;
@@ -65,6 +68,8 @@
   --border-strong: #7b838a;
   --ink: #ece6da;
   --ink-muted: #aeaca2;
+  --ink-silent: #bcb9b0;
+  --ink-silent-partial: #d4cfc4;
   --accent: #83bcc3;
   --on-accent: #13262a;
   --success: #8cc0a0;
@@ -83,6 +88,8 @@
   --color-edge: var(--border-strong);
   --color-ink: var(--ink);
   --color-muted: var(--ink-muted);
+  --color-silent: var(--ink-silent);
+  --color-silent-partial: var(--ink-silent-partial);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-success: var(--success);

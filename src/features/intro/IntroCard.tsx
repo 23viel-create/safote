@@ -3,12 +3,14 @@ import { useActivePack } from '../../components/ActivePackContext'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { SecondaryButton } from '../../components/buttons'
 import { MixedText } from '../../components/MixedText'
+import { Transliteration } from '../../components/Transliteration'
 import { TargetText } from '../../components/TargetText'
 import { markUnitIntroduced } from '../../engine/fsrs'
 import type { LexicalUnit } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { UnitText, useUnitScript } from '../scaffold/UnitText'
 import { useClipPlayer } from '../shared/useClipPlayer'
+import { useSilentFade } from '../shared/useSilentFade'
 import { useTaughtText } from '../shared/useTaughtText'
 import { LetterTiles } from '../warmup/LetterTiles'
 import { buildTiles, hiddenLetters } from '../warmup/tileModel'
@@ -20,6 +22,7 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
   const { scriptPolicy, targetDir } = useActivePack()
   const metadata = seed.catalog[unit.id]!
   const text = useTaughtText()(unit)
+  const fade = useSilentFade(unit)
   // The letters to notice are the ones the spelling drill will ask for.
   const words = buildTiles(metadata.vowelSlots, hiddenLetters(metadata.vowelSlots, text))
   const { showsScript } = useUnitScript(unit, 'intro')
@@ -65,9 +68,18 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
               <TargetText>{text}</TargetText>
             </span>
             <span aria-hidden="true" className="block">
-              <LetterTiles words={words} emphasis="slots" />
+              <LetterTiles
+                words={words}
+                emphasis="slots"
+                silent={{ indices: metadata.silentIndices, fade }}
+              />
             </span>
           </>
+        )}
+        {metadata.heard && (
+          <span className="mt-2 block text-muted">
+            נשמע: <Transliteration>{metadata.heard.soundL1}</Transliteration>
+          </span>
         )}
         <span className="mt-3 block text-sm text-accent">הקישו על המילה כדי להמשיך</span>
       </button>

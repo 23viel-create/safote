@@ -5,7 +5,7 @@ import { createFoundationProgress, recordFoundationDrillResult } from '../engine
 import { applyActiveReview, markUnitIntroduced } from '../engine/fsrs'
 import { createLetterProgress } from '../engine/letters'
 import { applyPatternReview, createPatternProgress, markPatternIntroduced } from '../engine/patterns'
-import { getLanguagePack, getSeedPack } from '../languages'
+import { getLanguagePack, getSeedPack } from '../languages/allPacks'
 import { createBackup } from './backup'
 import { AI_KEY_SETTING, createWebStorage } from './webDb'
 

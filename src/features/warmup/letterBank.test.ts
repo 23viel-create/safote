@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { getLanguagePack } from '../../languages'
+import { getLanguagePack } from '../../languages/allPacks'
 import { buildLetterBank } from './letterBank'
 
 const { scriptSystem } = getLanguagePack('he-ar')

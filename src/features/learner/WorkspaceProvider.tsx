@@ -1,7 +1,7 @@
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { ActivePackContext } from '../../components/ActivePackContext'
 import { TargetText } from '../../components/TargetText'
-import { DEFAULT_PAIR_ID, getLanguagePack, hasLanguagePack } from '../../languages'
+import { DEFAULT_PAIR_ID, type LoadedLanguage, hasLanguagePack, loadPack } from '../../languages'
 import { offlineAudioService } from '../../platform'
 import { usePreferences } from '../settings/PreferencesContext'
 import { LearnerProvider } from './LearnerContext'
@@ -9,14 +9,17 @@ import { LearnerProvider } from './LearnerContext'
 interface WorkspaceProviderProps {
   children: ReactNode
   loading: ReactNode
+  /** Shown when local storage is unavailable. */
   failure: ReactNode
+  /** Shown when the file of the language cannot be read, as after an update of the app. */
+  packFailure: ReactNode
 }
 
 /**
  * The personal workspace of the active language pair. The key makes React discard everything
  * below on a switch, so no state of one language can reach another.
  */
-export function WorkspaceProvider(props: WorkspaceProviderProps) {
+export function WorkspaceProvider({ packFailure, ...props }: WorkspaceProviderProps) {
   const { isLoaded, activePairId, setActivePairId } = usePreferences()
   const pairId =
     activePairId !== null && hasLanguagePack(activePairId) ? activePairId : DEFAULT_PAIR_ID
@@ -31,8 +34,29 @@ export function WorkspaceProvider(props: WorkspaceProviderProps) {
     return () => stop()
   }, [isLoaded, pairId])
 
-  if (!isLoaded) return props.loading
-  const pack = getLanguagePack(pairId)
+  const [language, setLanguage] = useState<LoadedLanguage | null>(null)
+  const [failedPairId, setFailedPairId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!isLoaded) return
+    let isCurrent = true
+    loadPack(pairId).then(
+      (loaded) => {
+        if (isCurrent) setLanguage(loaded)
+      },
+      (error: unknown) => {
+        console.warn(`Could not load the language "${pairId}"`, error)
+        if (isCurrent) setFailedPairId(pairId)
+      },
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [isLoaded, pairId])
+
+  if (failedPairId === pairId) return packFailure
+  // Until the chosen language is there, nothing of the previous one stays in view.
+  if (language?.pack.pairId !== pairId) return props.loading
+  const { pack, seed } = language
   return (
     <ActivePackContext value={pack}>
       {pack.targetFontClass && (
@@ -41,7 +65,7 @@ export function WorkspaceProvider(props: WorkspaceProviderProps) {
           <TargetText>{pack.scriptSystem.symbols[0]?.glyph}</TargetText>
         </div>
       )}
-      <LearnerProvider key={pairId} {...props} />
+      <LearnerProvider key={pairId} seed={seed} {...props} />
     </ActivePackContext>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getLanguagePack } from '../languages'
+import { getLanguagePack } from '../languages/allPacks'
 import { verifyLexicalCoverage } from './verifier'
 
 const pack = getLanguagePack('he-en')

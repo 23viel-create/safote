@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { HeardToggle } from '../../components/HeardToggle'
 import { MixedText } from '../../components/MixedText'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
@@ -70,6 +71,13 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
           {meaningL1}
         </p>
       </div>
+      <HeardToggle
+        items={
+          item.exchange
+            ? [item.exchange.callHeard, item.exchange.replyHeard]
+            : [item.intro.heard]
+        }
+      />
       <SecondaryButton onClick={() => void play(audioUrls)}>להשמיע שוב</SecondaryButton>
 
       <div className="mt-auto">

@@ -3,6 +3,7 @@ import type {
   LexicalUnit,
   ProbePassage,
   ReadingPassage,
+  SpokenForm,
 } from '../engine/types'
 
 /** Static teaching content for one unit; learner state stays in `LexicalUnit`. */
@@ -21,6 +22,10 @@ export interface UnitLearningMetadata {
   stressedForm?: string
   /** Root letters as the unit's text shows them, for languages built on roots. */
   rootLetters?: readonly string[]
+  /** Positions of letters in the unit's text that are not heard. */
+  silentIndices?: readonly number[]
+  /** How the unit sounds, in L1 letters, with what everyday speech makes of it. */
+  heard?: SpokenForm
 }
 
 /**
@@ -48,6 +53,8 @@ export interface CallResponse {
   reply: string
   replyL1: string
   replyAudioUrl: string
+  callHeard?: SpokenForm
+  replyHeard?: SpokenForm
   /** Letters of the root that the reply takes up; empty when the reply is a fixed phrase. */
   echoRoot: readonly string[]
 }
@@ -74,6 +81,7 @@ export interface ImitationSentence {
   options: readonly [string, string]
   answer: 0 | 1
   audioUrl: string
+  heard?: SpokenForm
 }
 
 /** Static content of one sentence pattern; learner state is in `SentencePatternProgress`. */
@@ -92,6 +100,7 @@ export interface SentencePatternItem {
     slotIndices: readonly number[]
     meaningL1: string
     audioUrl: string
+    heard?: SpokenForm
   }
   drills: readonly ChunkSlotDrill[]
   imitations: readonly ImitationSentence[]

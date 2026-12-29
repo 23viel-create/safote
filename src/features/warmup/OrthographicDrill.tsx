@@ -10,6 +10,7 @@ import { feedbackService } from '../../platform'
 import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
 import { useClipPlayer } from '../shared/useClipPlayer'
+import { useSilentFade } from '../shared/useSilentFade'
 import { useTaughtText } from '../shared/useTaughtText'
 import { LetterTiles } from './LetterTiles'
 import { buildLetterBank } from './letterBank'
@@ -64,7 +65,8 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
   const { scriptPolicy, scriptSystem, usesLetterBank = false } = useActivePack()
   const { seed } = useLearner()
   const { play, hasFailed } = useClipPlayer()
-  const { meaningL1, vowelSlots, audioUrl } = seed.catalog[unit.id]!
+  const { meaningL1, vowelSlots, audioUrl, silentIndices } = seed.catalog[unit.id]!
+  const fade = useSilentFade(unit)
   const hidden = hiddenLetters(vowelSlots, useTaughtText()(unit))
   const [bank] = useState(() =>
     scriptPolicy === 'native_only' && !usesLetterBank
@@ -121,6 +123,7 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
   const tiles = (
     <LetterTiles
       words={buildTiles(vowelSlots, answer ? hidden : typed)}
+      silent={{ indices: silentIndices, fade }}
       emphasis={answer ? undefined : 'next'}
       marks={answer ? letters.map(({ isRight }) => isRight) : undefined}
     />

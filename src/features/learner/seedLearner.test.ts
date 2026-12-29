@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { expect, it } from 'vitest'
 import { applyActiveReview } from '../../engine/fsrs'
 import { markPatternIntroduced } from '../../engine/patterns'
-import { getLanguagePack, getSeedPack } from '../../languages'
+import { getLanguagePack, getSeedPack } from '../../languages/allPacks'
 import { createWebStorage } from '../../platform/webDb'
 import { seedLearner } from './seedLearner'
 

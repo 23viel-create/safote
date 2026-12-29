@@ -4,7 +4,7 @@ import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { type OfflineAudioStatus, offlineAudioService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 
-const toMegabytes = (bytes: number) => (bytes / 1_000_000).toFixed(1)
+export const toMegabytes = (bytes: number) => (bytes / 1_000_000).toFixed(1)
 
 const TIER_STAGES: Record<number, string> = { 1: '1–4', 2: '5–8', 3: '9–12' }
 
@@ -14,6 +14,8 @@ function explain({ state, failure, saved }: OfflineAudioStatus): string {
       return 'בודקים מה כבר שמור במכשיר…'
     case 'unavailable':
       return 'הדפדפן הזה לא מאפשר לשמור הקלטות מראש. בלי רשת אפשר לתרגל רק מה שכבר נטען.'
+    case 'waiting':
+      return 'השפה הזאת בתור. ההורדה שלה תתחיל אחרי השפה שלפניה.'
     case 'saving':
       return 'שומרים הקלטות במכשיר. אפשר לסגור את ההגדרות ולהמשיך לתרגל.'
     case 'paused':
@@ -33,13 +35,16 @@ function explain({ state, failure, saved }: OfflineAudioStatus): string {
 export function OfflineSection() {
   const { displayNameL1, pairId, uiCopy } = useActivePack()
   const { seed } = useLearner()
-  const status = useSyncExternalStore(offlineAudioService.subscribe, offlineAudioService.getStatus)
+  const status = useSyncExternalStore(offlineAudioService.subscribe, () =>
+    offlineAudioService.getStatus(pairId),
+  )
   const [isClearing, setIsClearing] = useState(false)
   const { state, saved, total, savedBytes, totalBytes, tiers } = status
   const hasDrafts = Object.values(seed.catalog).some(
     ({ audioUrl }) => seed.clipInfo?.(audioUrl)?.source === 'synthetic_placeholder',
   )
   const isReady = state === 'ready'
+  const isBusy = state === 'saving' || state === 'waiting'
   const share = totalBytes > 0 ? savedBytes / totalBytes : 0
 
   return (
@@ -120,13 +125,13 @@ export function OfflineSection() {
       {state !== 'unavailable' && (
         <div className="mt-3 flex flex-col gap-2">
           <PrimaryButton
-            disabled={isReady || state === 'saving' || state === 'checking' || isClearing}
+            disabled={isReady || isBusy || state === 'checking' || isClearing}
             onClick={() => void offlineAudioService.download(pairId)}
           >
             {state === 'paused' ? 'המשך הורדה' : 'הורד שפה זו ל-100% אופליין'}
           </PrimaryButton>
           <SecondaryButton
-            disabled={saved === 0 || state === 'checking' || isClearing}
+            disabled={saved === 0 || state === 'checking' || state === 'waiting' || isClearing}
             onClick={() => {
               setIsClearing(true)
               void offlineAudioService.clear(pairId).finally(() => setIsClearing(false))

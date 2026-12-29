@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { HeardToggle } from '../../components/HeardToggle'
 import { PlayingBars } from '../../components/PlayingBars'
 import { type ScaffoldMode, ScaffoldedText } from '../../components/ScaffoldedText'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
@@ -111,7 +112,7 @@ function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0
 }
 
 function Repeat({ item, mode, onDone }: Parameters<typeof ImitationTask>[0]) {
-  const { audioUrl, sentence } = item
+  const { audioUrl, sentence, heard } = item
   const { play, stop: stopClips } = useClipPlayer()
   const recorder = useRecorder()
   const [ownUrl, setOwnUrl] = useState<string | null>(null)
@@ -164,6 +165,7 @@ function Repeat({ item, mode, onDone }: Parameters<typeof ImitationTask>[0]) {
           </button>
         )}
       </div>
+      {isShown && <HeardToggle items={[heard]} />}
       <LevelWave recorder={recorder} />
       <MicProblem problem={recorder.problem} />
 

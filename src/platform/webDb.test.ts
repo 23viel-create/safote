@@ -21,7 +21,7 @@ import type {
 } from '../engine/types'
 import type { LanguagePack } from '../engine/types'
 import { recordScriptRecall } from '../engine/transliteration'
-import { getLanguagePack, getSeedPack } from '../languages'
+import { getLanguagePack, getSeedPack } from '../languages/allPacks'
 import { audioCacheName, audioPackUrl } from './offlineAudio'
 import type { StorageService } from './types'
 import { createWebStorage } from './webDb'

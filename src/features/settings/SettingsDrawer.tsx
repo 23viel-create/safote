@@ -3,6 +3,7 @@ import { SecondaryButton } from '../../components/buttons'
 import type { ThemePreference } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import { AiKeySection } from './AiKeySection'
+import { AllLanguagesSection } from './AllLanguagesSection'
 import { BackupSection } from './BackupSection'
 import { OfflineSection } from './OfflineSection'
 import { usePreferences } from './PreferencesContext'
@@ -92,6 +93,7 @@ export function SettingsDrawer({ onRediagnose, onClose }: SettingsDrawerProps) {
         </p>
       </div>
       <OfflineSection />
+      <AllLanguagesSection />
       <BackupSection />
       <h3 className="mt-5 border-t border-line pt-5 font-semibold">תוספות AI (לא חובה)</h3>
       <p className="mt-1 text-sm text-muted">

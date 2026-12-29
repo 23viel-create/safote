@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { audioTiers, tierOfStage } from './contentTiers'
-import { getSeedPack, listLanguagePacks } from './index'
+import { getSeedPack, listLanguagePacks } from './allPacks'
 
 it('divides twelve stages into three tiers', () => {
   const stages = Array.from({ length: 12 }, (_, i) => i + 1)

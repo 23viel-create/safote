@@ -1,6 +1,7 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { useScaffold } from '../../components/ScaffoldContext'
+import { HeardToggle } from '../../components/HeardToggle'
 import { PlayingBars } from '../../components/PlayingBars'
 import type { ScaffoldMode } from '../../components/ScaffoldedText'
 import { Transliteration } from '../../components/Transliteration'
@@ -53,7 +54,8 @@ export function CallResponseTask({
   onChooseInput,
   onDone,
 }: CallResponseTaskProps) {
-  const { call, callL1, callAudioUrl, reply, replyL1, replyAudioUrl, echoRoot } = exchange
+  const { call, callL1, callAudioUrl, reply, replyL1, replyAudioUrl, echoRoot, callHeard, replyHeard } =
+    exchange
   const { seed, patterns, updatePattern } = useLearner()
   const { advancedMetricsMode } = usePreferences()
   const { play, stop: stopClips, playingUrl, hasFailed } = useClipPlayer()
@@ -160,6 +162,7 @@ export function CallResponseTask({
           <div className="animate-enter flex flex-col gap-4">
             <Line text={call} glossL1={callL1} echoRoot={echoRoot} mode={mode} />
             <Line text={reply} glossL1={replyL1} echoRoot={echoRoot} mode={mode} isMain />
+            <HeardToggle items={[callHeard, replyHeard]} />
           </div>
         ) : (
           <>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { SilentLetters } from '../../components/SilentLetters'
 import { heardRtMs, rateResponse } from '../../engine/drills'
 import { applyActiveReview } from '../../engine/fsrs'
 import { recallModeOf, recordScriptRecall, scriptPhaseOf } from '../../engine/transliteration'
@@ -8,6 +9,7 @@ import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import { UnitText } from '../scaffold/UnitText'
+import { useSilentFade } from '../shared/useSilentFade'
 import { useSpokenWord } from '../shared/useSpokenWord'
 import { useWordFlash } from '../shared/useWordFlash'
 import { WordStage } from './WordStage'
@@ -22,7 +24,8 @@ const AUTO_ADVANCE_MS = 1100
 export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
   const pack = useActivePack()
   const { seed, letters, updateUnit } = useLearner()
-  const { semanticCategories, semanticAnswer, meaningL1, audioUrl } = seed.catalog[unit.id]!
+  const fade = useSilentFade(unit)
+  const { semanticCategories, semanticAnswer, meaningL1, audioUrl, silentIndices } = seed.catalog[unit.id]!
   // Fixed for the item: the answer itself may move the word on to its next phase.
   const [mode] = useState(() =>
     recallModeOf(pack.scriptPolicy, unit, pack.scriptSystem, letters),
@@ -110,7 +113,7 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
 
       <div className="flex flex-1 flex-col justify-center">
         <WordStage
-          word={unit.text}
+          word={<SilentLetters text={unit.text} silentIndices={silentIndices} fade={fade} />}
           isVisible={phase === 'flash'}
           isPlaying={isHeard ? isPlaying : undefined}
           exitSide={isAnswered ? sideOf(choice) : null}

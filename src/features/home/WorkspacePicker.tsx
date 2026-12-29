@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { Icon } from '../../components/icons'
-import { listLanguagePacks } from '../../languages'
+import { languages } from '../../languages'
 import { usePreferences } from '../settings/PreferencesContext'
 
 /** Shows the active language, and switches the whole workspace to another one. */
@@ -31,7 +31,6 @@ export function WorkspacePicker() {
 function WorkspaceDialog({ onClose }: { onClose: () => void }) {
   const { pairId: activeId } = useActivePack()
   const { setActivePairId } = usePreferences()
-  const packs = listLanguagePacks()
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -67,7 +66,7 @@ function WorkspaceDialog({ onClose }: { onClose: () => void }) {
         לכל שפה רמה, מילים ותוכנית משלה. מעבר לשפה אחרת לא משנה דבר בשפה הזאת.
       </p>
       <ul className="mt-4 flex flex-col gap-2">
-        {packs.map(({ pairId, displayNameL1 }) => (
+        {languages.map(({ pairId, displayNameL1 }) => (
           <li key={pairId}>
             <button
               type="button"
@@ -81,7 +80,7 @@ function WorkspaceDialog({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-      {packs.length === 1 && (
+      {languages.length === 1 && (
         <p className="mt-3 text-sm text-muted">שפות נוספות יופיעו כאן כשיתווספו.</p>
       )}
     </dialog>

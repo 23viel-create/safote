@@ -1,7 +1,9 @@
 import { useActivePack } from '../../components/ActivePackContext'
 import { useScaffold } from '../../components/ScaffoldContext'
+import { SilentLetters } from '../../components/SilentLetters'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
+import type { SilentFade } from '../../engine/orthography'
 import { phraseScriptPhase } from '../../engine/transliteration'
 import type { PhraseChunk } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
@@ -25,11 +27,24 @@ export function usePhraseView(): (phrase: PhraseChunk) => LineView {
 }
 
 /** One line of a dialogue. */
-export function PhraseLine({ phrase, className = '' }: { phrase: PhraseChunk; className?: string }) {
+export function PhraseLine({
+  phrase,
+  fade = 'none',
+  className = '',
+}: {
+  phrase: PhraseChunk
+  /** Of letters that are not heard. */
+  fade?: SilentFade
+  className?: string
+}) {
   const view = usePhraseView()(phrase)
   return (
     <span className={`flex flex-col ${className}`}>
-      {view !== 'sound_only' && <TargetText className="font-reading">{phrase.text}</TargetText>}
+      {view !== 'sound_only' && (
+        <TargetText className="font-reading">
+          <SilentLetters text={phrase.text} silentIndices={phrase.silentIndices} fade={fade} />
+        </TargetText>
+      )}
       {view !== 'script' && (
         <Transliteration className={view === 'with_sound' ? 'text-base text-muted' : ''}>
           {phrase.transliterationL1}

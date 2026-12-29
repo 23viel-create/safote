@@ -17,7 +17,7 @@ import { countFrameSlots, createPatternProgress, evaluateChunkSlot, fillFrame } 
 import { splitSentences, stripProsody } from '../../engine/prosody'
 import { fadeStress, hasStressMark, marksToKeep, splitWords, stripStress } from '../../engine/stress'
 import { verifyLexicalCoverage } from '../../engine/verifier'
-import { getLanguagePack, getSeedPack } from '../index'
+import { getLanguagePack, getSeedPack } from '../allPacks'
 import { pronunciationNote } from './explain'
 import { audioJobs } from './seed/audioJobs'
 import { audioManifest } from './seed/audioPaths'

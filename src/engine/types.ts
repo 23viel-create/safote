@@ -363,6 +363,17 @@ export interface PackUiCopy {
   readonly draftAudioBadgeL1?: string
 }
 
+/** `silent_letter_fade`: silent letters start lighter and end like all the others. */
+export type OrthographyAid = 'none' | 'silent_letter_fade'
+
+/** What is really said in fast everyday speech, next to the standard spelling. */
+export interface SpokenForm {
+  /** As it is said, spelled the way people write it when they imitate speech. */
+  spoken: string
+  /** How that sounds, in L1 letters. */
+  soundL1: string
+}
+
 /**
  * `progressive_fade`: texts carry a mark on each stressed vowel, and it goes away from one
  * reading pass to the next, because ordinary print has none.
@@ -398,6 +409,8 @@ export interface LanguagePack {
   readonly transliterationUntilStage?: number
   /** Absent means `none`. */
   readonly stressPolicy?: StressPolicy
+  /** How written letters without a sound are shown while they are new. Absent means `none`. */
+  readonly orthographyAid?: OrthographyAid
   /** Words, in small letters and without marks, that mean something else when stressed elsewhere. */
   readonly stressHomographs?: readonly string[]
   /**
@@ -511,6 +524,10 @@ export interface PhraseChunk {
   startMs: number
   endMs: number
   unitIds: string[]
+  /** Positions of letters in `text` that are not heard. */
+  silentIndices?: number[]
+  /** Only where speech and spelling part ways. */
+  heard?: SpokenForm
 }
 
 /** Open-response question, matched by concept (not multiple choice). */
