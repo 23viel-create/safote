@@ -1,3 +1,4 @@
+import { stripStress } from './stress'
 import type { LetterProgress, ScriptSymbol, ScriptSystem } from './types'
 
 /**
@@ -122,6 +123,7 @@ export function parseMarkedWord(word: string): MarkedWord {
 export interface GlyphOption {
   symbolId: string
   glyph: string
+  isItalic?: boolean
 }
 
 export type LetterDrill =
@@ -141,6 +143,7 @@ export type LetterDrill =
       kind: 'case_form_match'
       symbolId: string
       shown: string
+      isShownItalic?: boolean
       options: GlyphOption[]
       answer: number
     }
@@ -166,7 +169,9 @@ function shuffle<T>(items: readonly T[], random: Random): T[] {
   return result
 }
 
-const formsOf = ({ glyph, secondaryGlyph, forms = [] }: ScriptSymbol) => [
+type SymbolForm = NonNullable<ScriptSymbol['forms']>[number]
+
+const formsOf = ({ glyph, secondaryGlyph, forms = [] }: ScriptSymbol): SymbolForm[] => [
   { glyph, labelL1: '' },
   ...(secondaryGlyph ? [{ glyph: secondaryGlyph, labelL1: '' }] : []),
   ...forms,
@@ -206,7 +211,7 @@ function glyphOptions(
 }
 
 /** The form that appears inside words. */
-const textGlyph = ({ glyph, secondaryGlyph }: ScriptSymbol) => secondaryGlyph ?? glyph
+export const textGlyph = ({ glyph, secondaryGlyph }: ScriptSymbol) => secondaryGlyph ?? glyph
 
 const wordsOf = (symbol: ScriptSymbol) =>
   symbol.roles.map(({ exampleWord, audioUrl, alsoFitIds, moreWords = [] }) => [
@@ -233,7 +238,8 @@ function soundToLetter(
     audioUrl,
     ...glyphOptions(
       symbol,
-      marked.symbol,
+      // Only the right answer would carry the mark.
+      stripStress(marked.symbol),
       textGlyph,
       symbols.filter(({ id }) => !alsoFitIds.includes(id)),
       random,
@@ -248,27 +254,38 @@ function formMatch(
   random: Random,
 ): LetterDrill | null {
   // A form that looks like the main one, as in scripts that shape letters by position, is no task.
-  const others = formsOf(symbol).filter(({ glyph }) => glyph !== symbol.glyph)
+  const different = formsOf(symbol).filter(
+    ({ glyph, labelL1, isItalic }) =>
+      !isItalic && glyph !== symbol.glyph && (labelL1 === '' || glyph !== symbol.secondaryGlyph),
+  )
+  // An italic is worth a question only where it deceives, and then it comes first.
+  const others = [...(symbol.forms ?? []).filter(({ isTrap }) => isTrap), ...different]
   if (others.length === 0) return null
   // From the main form to another one, and then back.
   const other = others[Math.floor(round / 2) % others.length]!
   const isToOther = round % 2 === 0
+  const { isItalic } = other
+  // An italic is compared with the upright letter of the same size.
+  const mainOf = isItalic ? textGlyph : ({ glyph }: ScriptSymbol) => glyph
   const glyphOf = (candidate: ScriptSymbol) => {
-    if (!isToOther) return candidate.glyph
+    if (!isToOther) return mainOf(candidate)
     const forms = formsOf(candidate).slice(1)
     return (forms.find(({ labelL1 }) => labelL1 === other.labelL1) ?? forms.at(-1)!).glyph
   }
+  const { options, answer } = glyphOptions(
+    symbol,
+    isToOther ? other.glyph : mainOf(symbol),
+    glyphOf,
+    symbols.filter((candidate) => formsOf(candidate).length > 1),
+    random,
+  )
   return {
     kind: 'case_form_match',
     symbolId: symbol.id,
-    shown: isToOther ? symbol.glyph : other.glyph,
-    ...glyphOptions(
-      symbol,
-      isToOther ? other.glyph : symbol.glyph,
-      glyphOf,
-      symbols.filter((candidate) => formsOf(candidate).length > 1),
-      random,
-    ),
+    shown: isToOther ? mainOf(symbol) : other.glyph,
+    ...(isItalic && !isToOther && { isShownItalic: true }),
+    options: isItalic && isToOther ? options.map((option) => ({ ...option, isItalic })) : options,
+    answer,
   }
 }
 

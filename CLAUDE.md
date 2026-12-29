@@ -1,12 +1,12 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`).
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`).
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
-Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic; clips marked `human_recording` are never overwritten.
+Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian; clips marked `human_recording` are never overwritten.
 
 ## 4-layer architecture boundaries
 
@@ -60,8 +60,10 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - A script is described only by `LanguagePack.scriptSystem`; the engine and the letters screens know nothing about case, vowels or a specific alphabet.
 - Direction and font of target text come from `pack.targetDir` and `pack.targetFontClass` through `<TargetText>`; never assume `ltr`. A word split into letters goes through `joinParts`.
 - Target text that a learner may not be able to read yet renders through `<ScaffoldedText>`, `UnitText` or `PhraseLine`, never as bare `<TargetText>`. The transliteration is hidden while the learner answers from script they can read, and `nativeScriptRecalls` never goes down.
+- Russian texts carry a stress mark (U+0301) on every word of two or more syllables, except on `ё`; `LexicalUnit.text`, quick decisions and probes never do. Marks are removed only through `engine/stress.ts`, by `stressPolicy`.
+- Italic letters come only from a real italic font file, never from slanting an upright one. Only forms marked `isTrap` are drilled.
 - Replies in `call_and_response` are timed, never judged; whether they were right is the learner's own call.
-- Every clip of a pack with a manifest needs an honest `source` and `dialect`. Another dialect's clip gets its own transliteration (`exampleSoundL1`, `soundL1`).
+- Every clip of a pack with a manifest needs an honest `source` and `dialect` (`synthetic_placeholder` is a draft and shows a notice; `synthetic_voice` is not). Another dialect's clip gets its own transliteration (`exampleSoundL1`, `soundL1`).
 - Audio is cached per language (`audio-<pairId>`), never in the service worker's precache.
 - Foundation cards are always optional and always open. `skipped_known` counts like `mastered` towards a level but stays distinguishable, and opening a card earns nothing.
 - Raw metrics (RT, CVRT, WPM, MLR, FSRS values, exact gates) appear only when `advancedMetricsMode` is on; otherwise use plain Hebrew.

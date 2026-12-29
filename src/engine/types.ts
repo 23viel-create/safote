@@ -177,6 +177,10 @@ export interface ScriptSymbol {
     readonly glyph: string
     /** What to notice about this form, in L1. */
     readonly noteL1?: string
+    /** Shown in the true italic of the script, where the same character may change its shape. */
+    readonly isItalic?: boolean
+    /** An italic that looks like another letter. It is matched with the upright form in drills. */
+    readonly isTrap?: boolean
   }[]
   /** Characters that readers treat as this symbol, such as the same letter with a mark. */
   readonly variants?: readonly string[]
@@ -354,10 +358,18 @@ export interface PackUiCopy {
   readonly knowsScriptLabelL1?: string
   /** Why the transliteration of a word is gone. */
   readonly cutoffNoteL1?: string
+  /** Hints for the three passes of a text whose stress marks fade. */
+  readonly passHintsL1?: Readonly<Record<1 | 2 | 3, string>>
   /** Shown while any clip is a synthetic placeholder: in settings, and in short beside clips. */
   readonly draftAudioNoticeL1?: string
   readonly draftAudioBadgeL1?: string
 }
+
+/**
+ * `progressive_fade`: texts carry a mark on each stressed vowel, and it goes away from one
+ * reading pass to the next, because ordinary print has none.
+ */
+export type StressPolicy = 'none' | 'progressive_fade'
 
 export interface PacerSpeedRange {
   readonly min: number
@@ -386,6 +398,15 @@ export interface LanguagePack {
   readonly scriptChecksFromStage?: number
   /** From this stage on, texts come without a transliteration. Absent if there never is one. */
   readonly transliterationUntilStage?: number
+  /** Absent means `none`. */
+  readonly stressPolicy?: StressPolicy
+  /** Words, in small letters and without marks, that mean something else when stressed elsewhere. */
+  readonly stressHomographs?: readonly string[]
+  /**
+   * Missing letters are chosen on the screen, for a script that the phone may have no keyboard
+   * for. Always so while a script is being introduced.
+   */
+  readonly usesLetterBank?: boolean
   readonly uiCopy: PackUiCopy
   readonly readingSpeedUnit: ReadingSpeedUnit
   /** Known L1→L2 transfer traps; values for `LexicalUnit.transferTrapTag`. */

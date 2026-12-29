@@ -258,3 +258,47 @@ describe('letters shaped by their position', () => {
     }
   })
 })
+
+describe('letters that change their shape in italics', () => {
+  const [first] = TEST_SCRIPT.symbols
+  const letter = (id: string, order: number, isTrap: boolean) => ({
+    ...first!,
+    id,
+    order,
+    glyph: id.toUpperCase(),
+    secondaryGlyph: id,
+    confusableWith: [],
+    forms: [
+      { labelL1: 'capital', glyph: id.toUpperCase() },
+      { labelL1: 'small', glyph: id },
+      { labelL1: 'italic', glyph: id, isItalic: true, isTrap },
+    ],
+  })
+  const symbols = ['p', 'q', 'r', 's'].map((id, i) => letter(id, i, id < 'r'))
+  const script = { ...TEST_SCRIPT, symbols }
+  const matches = Array.from({ length: 12 }, (_, i) =>
+    buildLetterPracticeQueue(script, symbols.map(({ id }) => introduced(id)), { random: seeded(i + 1) }),
+  )
+    .flat()
+    .filter((drill) => drill.kind === 'case_form_match')
+  const isItalicMatch = ({ isShownItalic, options }: (typeof matches)[number]) =>
+    Boolean(isShownItalic) || options.some(({ isItalic }) => isItalic)
+
+  it('matches print with italics for the traps only', () => {
+    const italic = matches.filter(isItalicMatch)
+    expect(new Set(italic.map(({ symbolId }) => symbolId))).toEqual(new Set(['p', 'q']))
+    for (const { isShownItalic, options } of italic) {
+      // One side is upright and the other is not, or the answer would be a copy of the question.
+      for (const { isItalic } of options) expect(Boolean(isItalic)).toBe(!isShownItalic)
+    }
+  })
+
+  it('goes on matching capitals with small letters for the others', () => {
+    const upright = matches.filter((drill) => !isItalicMatch(drill))
+    expect(upright.some(({ symbolId }) => symbolId === 'r' || symbolId === 's')).toBe(true)
+    for (const { shown, options, answer } of upright) {
+      expect(options[answer]!.glyph).not.toBe(shown)
+      expect(options[answer]!.glyph.toLowerCase()).toBe(shown.toLowerCase())
+    }
+  })
+})

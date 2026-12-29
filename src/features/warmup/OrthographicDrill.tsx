@@ -10,6 +10,7 @@ import { feedbackService } from '../../platform'
 import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
 import { useClipPlayer } from '../shared/useClipPlayer'
+import { useTaughtText } from '../shared/useTaughtText'
 import { LetterTiles } from './LetterTiles'
 import { buildLetterBank } from './letterBank'
 import { baseLetter, buildTiles, hiddenLetters, splitLetters } from './tileModel'
@@ -60,13 +61,13 @@ interface OrthographicTaskProps {
  * letters on the screen in a script that the phone may have no keyboard for.
  */
 export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskProps) {
-  const { scriptPolicy, scriptSystem } = useActivePack()
+  const { scriptPolicy, scriptSystem, usesLetterBank = false } = useActivePack()
   const { seed } = useLearner()
   const { play, hasFailed } = useClipPlayer()
   const { meaningL1, vowelSlots, audioUrl } = seed.catalog[unit.id]!
-  const hidden = hiddenLetters(vowelSlots, unit.text)
+  const hidden = hiddenLetters(vowelSlots, useTaughtText()(unit))
   const [bank] = useState(() =>
-    scriptPolicy === 'native_only'
+    scriptPolicy === 'native_only' && !usesLetterBank
       ? null
       : buildLetterBank(hidden.map(baseLetter), scriptSystem, Math.random),
   )

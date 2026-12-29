@@ -8,7 +8,8 @@ import type { LetterProgress, ScriptSymbol } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { SoundToggle } from '../settings/toggles'
 import { useScrollToTop } from '../shared/useScrollToTop'
-import { glyphPair, statusText } from './symbolText'
+import { GlyphPair } from './GlyphPair'
+import { statusText } from './symbolText'
 
 interface LettersScreenProps {
   onOpenSymbol: (symbolId: string) => void
@@ -106,7 +107,7 @@ function SymbolTile({
         className="absolute inset-x-0 bottom-0 bg-highlight"
         style={{ height: `${letterMasteryRatio(progress) * 100}%` }}
       />
-      <span className="relative">{glyphPair(symbol)}</span>
+      <span className="relative"><GlyphPair symbol={symbol} /></span>
       <span lang={l1Code} dir={l1Dir} className="sr-only">
         , {statusText(progress)}
       </span>

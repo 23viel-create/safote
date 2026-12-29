@@ -9,6 +9,7 @@ import type { LexicalUnit } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { UnitText, useUnitScript } from '../scaffold/UnitText'
 import { useClipPlayer } from '../shared/useClipPlayer'
+import { useTaughtText } from '../shared/useTaughtText'
 import { LetterTiles } from '../warmup/LetterTiles'
 import { buildTiles, hiddenLetters } from '../warmup/tileModel'
 
@@ -18,8 +19,9 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
   const { play } = useClipPlayer()
   const { scriptPolicy, targetDir } = useActivePack()
   const metadata = seed.catalog[unit.id]!
+  const text = useTaughtText()(unit)
   // The letters to notice are the ones the spelling drill will ask for.
-  const words = buildTiles(metadata.vowelSlots, hiddenLetters(metadata.vowelSlots, unit.text))
+  const words = buildTiles(metadata.vowelSlots, hiddenLetters(metadata.vowelSlots, text))
   const { showsScript } = useUnitScript(unit, 'intro')
   const isScaffolded = scriptPolicy !== 'native_only'
 
@@ -60,7 +62,7 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
         ) : (
           <>
             <span className="sr-only">
-              <TargetText>{unit.text}</TargetText>
+              <TargetText>{text}</TargetText>
             </span>
             <span aria-hidden="true" className="block">
               <LetterTiles words={words} emphasis="slots" />

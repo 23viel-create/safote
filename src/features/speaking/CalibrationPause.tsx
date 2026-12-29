@@ -8,6 +8,7 @@ import { selectTrapReminders } from '../../engine/traps'
 import type { LexicalUnit, ReadingPassage } from '../../engine/types'
 import { AIServiceError, type AudioRecording, type TransferCorrection } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
+import { useTaughtText } from '../shared/useTaughtText'
 import { FailureCode } from '../shared/FailureCode'
 import { AI_FAILURE_TEXT } from '../shared/aiFailureText'
 import { useClipPlayer } from '../shared/useClipPlayer'
@@ -124,10 +125,11 @@ function Correction({ correction: { said, better, explanationL1 } }: { correctio
 }
 
 function Reminder({ unit, tip }: { unit: LexicalUnit; tip: string | undefined }) {
+  const taughtText = useTaughtText()
   return (
     <li className="py-3">
       <p>
-        <ScaffoldedText text={unit.text} className="text-lg font-semibold" />
+        <ScaffoldedText text={taughtText(unit)} className="text-lg font-semibold" />
       </p>
       {tip && (
         <p className="mt-1 text-sm">

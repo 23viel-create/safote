@@ -3,6 +3,8 @@ import { heArPack } from './he-ar/pack'
 import { heArSeed } from './he-ar/seed'
 import { heEnPack } from './he-en/pack'
 import { heEnSeed } from './he-en/seed'
+import { heRuPack } from './he-ru/pack'
+import { heRuSeed } from './he-ru/seed'
 import type { SeedPack } from './types'
 
 export const DEFAULT_PAIR_ID = 'he-en'
@@ -16,6 +18,7 @@ const pairs: ReadonlyMap<string, PairEntry> = new Map(
   [
     { pack: heEnPack, seed: heEnSeed },
     { pack: heArPack, seed: heArSeed },
+    { pack: heRuPack, seed: heRuSeed },
   ].map((entry) => [entry.pack.pairId, entry]),
 )
 

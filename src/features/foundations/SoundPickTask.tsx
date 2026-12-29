@@ -18,7 +18,7 @@ interface SoundPickTaskProps {
 
 /** Hearing a word and matching what was heard with a spelling. */
 export function SoundPickTask({ item, onAnswer, onDone }: SoundPickTaskProps) {
-  const { promptL1, word, audioUrl, options, answer } = item
+  const { promptL1, word, audioUrl, options, answer, isItalic } = item
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const [hasHeard, setHasHeard] = useState(false)
   const [choice, setChoice] = useState<number | null>(null)
@@ -75,7 +75,7 @@ export function SoundPickTask({ item, onAnswer, onDone }: SoundPickTaskProps) {
             key={option}
             disabled={!hasHeard || isAnswered}
             onChoose={() => choose(i)}
-            className="font-reading text-2xl"
+            className={`font-reading text-2xl ${isItalic ? 'italic' : ''}`}
             state={
               !isAnswered || (i !== answer && i !== choice)
                 ? 'idle'

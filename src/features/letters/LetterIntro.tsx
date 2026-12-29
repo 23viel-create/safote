@@ -3,8 +3,8 @@ import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
 import type { ScriptSymbol } from '../../engine/types'
 import { useClipPlayer } from '../shared/useClipPlayer'
+import { GlyphPair } from './GlyphPair'
 import { RoleList } from './RoleList'
-import { glyphPair } from './symbolText'
 
 /** Errorless: everything is in view, and the only response possible is the right one. */
 export function LetterIntro({ symbol, onDone }: { symbol: ScriptSymbol; onDone: () => void }) {
@@ -34,7 +34,7 @@ export function LetterIntro({ symbol, onDone }: { symbol: ScriptSymbol; onDone: 
         className="pressable focus-ring mt-auto flex min-h-36 flex-col items-center justify-center rounded-2xl border-2 border-accent bg-surface px-4 py-4"
       >
         <TargetText className="font-reading text-6xl leading-none font-semibold">
-          {glyphPair(symbol)}
+          <GlyphPair symbol={symbol} />
         </TargetText>
         <span className="mt-3 text-sm text-accent">הקישו כאן כדי להמשיך</span>
       </button>

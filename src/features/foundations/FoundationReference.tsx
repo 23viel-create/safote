@@ -30,13 +30,15 @@ export function FoundationReference({ card }: { card: FoundationCard }) {
             <MixedText>{ruleL1}</MixedText>
           </h3>
           <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
-            {examples.map(({ target, glossL1, soundL1, audioUrl }) => {
+            {examples.map(({ target, glossL1, soundL1, audioUrl, isItalic }) => {
               const usual = transliterate(target)
               const sound = usual && (soundL1 ?? usual)
               const content = (
                 <>
                   <span className="min-w-0 flex-1">
-                    <MarkedText className="text-lg">{target}</MarkedText>
+                    <MarkedText isItalic={isItalic} className="text-lg">
+                      {target}
+                    </MarkedText>
                     <span className="block text-sm text-muted">
                       {sound !== null && (
                         <>

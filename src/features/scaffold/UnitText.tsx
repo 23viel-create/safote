@@ -5,6 +5,7 @@ import { Transliteration } from '../../components/Transliteration'
 import { type ScriptMoment, scriptPhaseOf, scriptView } from '../../engine/transliteration'
 import type { LexicalUnit } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
+import { useTaughtText } from '../shared/useTaughtText'
 import { RootText } from './RootText'
 
 /** What of a unit is in view outside of recall, in the current phase of its fade. */
@@ -37,6 +38,7 @@ interface UnitTextProps {
 export function UnitText({ unit, moment, className = '', onOpenSound }: UnitTextProps) {
   const { uiCopy } = useActivePack()
   const { seed } = useLearner()
+  const taughtText = useTaughtText()
   const { showsScript, highlightsRoot, transliteration, sound } = useUnitScript(unit, moment)
   // In an introduction everything is in view from the start.
   const [isSoundOpen, setIsSoundOpen] = useState(moment === 'intro')
@@ -52,7 +54,7 @@ export function UnitText({ unit, moment, className = '', onOpenSound }: UnitText
     <div>
       <p>
         <RootText
-          text={unit.text}
+          text={taughtText(unit)}
           rootLetters={highlightsRoot ? seed.catalog[unit.id]?.rootLetters : undefined}
           className={className}
         />

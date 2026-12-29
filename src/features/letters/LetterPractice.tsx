@@ -16,9 +16,10 @@ import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
 import { SoundToggle } from '../settings/toggles'
 import { useScrollToTop } from '../shared/useScrollToTop'
+import { GlyphPair } from './GlyphPair'
 import { LetterIntro } from './LetterIntro'
 import { LetterTask } from './LetterTask'
-import { glyphPair, statusText } from './symbolText'
+import { statusText } from './symbolText'
 
 export interface LetterPracticeTarget {
   groupId?: string
@@ -178,7 +179,7 @@ function PracticeSummary({ start, onRepeat, onClose }: PracticeSummaryProps) {
           return (
             <li key={symbol.id} className="flex items-center gap-3 py-3">
               <TargetText className="w-16 shrink-0 font-reading text-xl font-semibold">
-                {glyphPair(symbol)}
+                <GlyphPair symbol={symbol} />
               </TargetText>
               <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-line">
                 <span

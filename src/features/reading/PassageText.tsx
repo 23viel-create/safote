@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -12,10 +13,13 @@ import { useScaffold } from '../../components/ScaffoldContext'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
 import { isDialogue } from '../../engine/passageOrder'
+import { splitWords } from '../../engine/stress'
 import type { ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { PhraseLine, usePhraseView } from '../scaffold/PhraseLine'
 import { prefersReducedMotion } from '../shared/reducedMotion'
+import { useTaughtText } from '../shared/useTaughtText'
+import { useStressFade } from './useStressFade'
 
 export type PassNumber = 1 | 2 | 3
 
@@ -38,14 +42,24 @@ interface PassageTextProps {
 /** The whole passage, always fully visible. Tapping a phrase explains it in place. */
 export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: PassageTextProps) {
   const { seed, units } = useLearner()
-  const { l1Code, l1Dir } = useActivePack()
+  const { l1Code, l1Dir, stressPolicy } = useActivePack()
+  const fade = useStressFade(passage, pass)
+  const taughtText = useTaughtText()
+  /** Every word can be asked about on its own, because its stress may be hidden. */
+  const hasWordPeek = stressPolicy === 'progressive_fade' && seed.explainWord !== undefined
   const viewOf = usePhraseView()
   const { transliterate } = useScaffold()
   const isTalk = isDialogue(passage)
   const containerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
   const phraseRefs = useRef<(HTMLSpanElement | null)[]>([])
-  const [selected, setSelected] = useState<{ index: number; top: number; above: number } | null>(null)
+  const [selected, setSelected] = useState<{
+    index: number
+    /** Position in the phrase of the word that was tapped. */
+    word?: number
+    top: number
+    above: number
+  } | null>(null)
   const isPopoverOpen = selected !== null
 
   useEffect(() => {
@@ -69,13 +83,19 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
     popover.scrollIntoView({ block: 'nearest' })
   }, [selected])
 
-  const toggle = (index: number) => {
+  const toggle = (index: number, word?: number) => {
     const phrase = phraseRefs.current[index]
     const container = containerRef.current
-    if (!phrase || !container || selected?.index === index) return setSelected(null)
+    const isSame = selected?.index === index && selected.word === word
+    if (!phrase || !container || isSame) return setSelected(null)
     const { top, bottom } = phrase.getBoundingClientRect()
     const origin = container.getBoundingClientRect().top
-    setSelected({ index, top: bottom - origin + 6, above: top - origin - 6 })
+    setSelected({ index, word, top: bottom - origin + 6, above: top - origin - 6 })
+  }
+
+  const handleClick = ({ target }: MouseEvent, index: number) => {
+    const word = target instanceof Element && target.closest<HTMLElement>('[data-word]')
+    toggle(index, word ? Number(word.dataset.word) : undefined)
   }
 
   const handleKey = (event: KeyboardEvent, index: number) => {
@@ -86,6 +106,10 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
   }
 
   const selectedPhrase = selected && passage.phrases[selected.index]
+  // The marks are always there to look up, whatever the pass shows.
+  const peekedWord =
+    selected?.word === undefined ? undefined : splitWords(selectedPhrase!.text)[selected.word]
+  const explanation = peekedWord === undefined ? null : (seed.explainWord?.(peekedWord) ?? null)
 
   return (
     <div ref={containerRef} className="relative">
@@ -123,7 +147,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                 role: 'button',
                 tabIndex: 0,
                 'aria-expanded': selected?.index === i,
-                onClick: () => toggle(i),
+                onClick: (event: MouseEvent) => handleClick(event, i),
                 onKeyDown: (event: KeyboardEvent) => handleKey(event, i),
               })}
               style={
@@ -139,7 +163,29 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                       : ''
               }`}
             >
-              {isTalk ? <PhraseLine phrase={phrase} /> : phrase.text}
+              {isTalk ? (
+                <PhraseLine phrase={phrase} />
+              ) : hasWordPeek && isExplained ? (
+                splitWords(fade(phrase.text)).map((part, at) =>
+                  at % 2 === 1 ? (
+                    <span
+                      key={at}
+                      data-word={at}
+                      className={
+                        selected?.index === i && selected.word === at
+                          ? 'underline decoration-accent decoration-2 underline-offset-4'
+                          : ''
+                      }
+                    >
+                      {part}
+                    </span>
+                  ) : (
+                    part
+                  ),
+                )
+              ) : (
+                fade(phrase.text)
+              )}
             </span>,
             isTalk ? null : ' ',
           ]
@@ -154,7 +200,16 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
           className="animate-enter absolute inset-x-0 z-10 scroll-mt-4 scroll-mb-48 rounded-2xl border border-line bg-elevated p-4 shadow-lg shadow-black/15"
         >
           <div className="flex items-start justify-between gap-3">
-            <p className="font-semibold">{selectedPhrase.glossL1}</p>
+            {explanation ? (
+              <p data-peek>
+                <TargetText className="font-reading text-2xl leading-snug font-bold">
+                  {peekedWord}
+                </TargetText>
+                <span className="block font-semibold">{explanation.glossL1}</span>
+              </p>
+            ) : (
+              <p className="font-semibold">{selectedPhrase.glossL1}</p>
+            )}
             <button
               type="button"
               onClick={() => setSelected(null)}
@@ -163,6 +218,17 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               סגירה
             </button>
           </div>
+          {explanation?.noteL1 && (
+            <p className="mt-1 text-sm leading-relaxed text-muted">
+              <MixedText>{explanation.noteL1}</MixedText>
+            </p>
+          )}
+          {hasWordPeek && (
+            <p className={explanation ? 'mt-3 border-t border-line pt-3' : 'mt-1'}>
+              <TargetText className="font-reading">{selectedPhrase.text}</TargetText>
+              {explanation && <span className="block text-muted">{selectedPhrase.glossL1}</span>}
+            </p>
+          )}
           {!isTalk && viewOf(selectedPhrase) !== 'script' && (
             <p className="text-muted">
               <Transliteration>{selectedPhrase.transliterationL1}</Transliteration>
@@ -175,7 +241,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               metadata &&
               unit && (
                 <p key={id} className="mt-3 border-t border-line pt-3 text-sm leading-relaxed">
-                  <TargetText className="font-semibold">{unit.text}</TargetText>
+                  <TargetText className="font-semibold">{taughtText(unit)}</TargetText>
                   {transliterate(unit.text) !== null && (
                     <>
                       {' '}

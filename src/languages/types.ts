@@ -17,13 +17,19 @@ export interface UnitLearningMetadata {
   semanticCategories: readonly [string, string]
   semanticAnswer: 0 | 1
   audioUrl: string
+  /** The text with its stress mark. It is shown wherever the word is taught, but not in a test. */
+  stressedForm?: string
   /** Root letters as the unit's text shows them, for languages built on roots. */
   rootLetters?: readonly string[]
 }
 
-/** Who speaks in a clip, and whether it is a person. */
+/**
+ * Who speaks in a clip, and whether it is a person. `synthetic_placeholder` is a computer voice
+ * that learners are told to treat as a draft; `synthetic_voice` is one that models the sounds
+ * reliably.
+ */
 export interface ClipInfo {
-  readonly source: 'synthetic_placeholder' | 'human_recording'
+  readonly source: 'synthetic_placeholder' | 'synthetic_voice' | 'human_recording'
   readonly speakerId: string
   /** Variety of the target language that is heard, in the pack's own terms. */
   readonly dialect: string
@@ -94,6 +100,8 @@ export interface FoundationExample {
   glossL1: string
   /** How this clip says it, when that is not the usual way, as in another dialect. */
   soundL1?: string
+  /** Shown in the true italic of the script. */
+  isItalic?: boolean
   audioUrl?: string
 }
 
@@ -114,6 +122,8 @@ export interface SoundPickItem {
   /** Two or three; they differ only in what the card is about. */
   options: readonly string[]
   answer: number
+  /** The options are shown in the true italic of the script. */
+  isItalic?: boolean
 }
 
 /** Building a sentence or word from chunks. `transform` starts from one that is given. */
@@ -159,6 +169,12 @@ export interface SemanticProbeItem {
   audioUrl?: string
 }
 
+export interface WordExplanation {
+  glossL1: string
+  /** Where the sound differs from the letters, with L2 parts in braces; `null` if nowhere. */
+  noteL1: string | null
+}
+
 export interface SeedPack {
   /** Starter units, as they should look to a learner beginning at `now`. */
   createUnits(now: Date): LexicalUnit[]
@@ -185,6 +201,8 @@ export interface SeedPack {
   audioSource: 'edge-tts' | 'placeholder'
   /** How a target text sounds, in L1 letters. `null` when any of it is not covered. */
   transliterate?(text: string): string | null
+  /** What a single word of a text means and how it is said, given as the text marks it. */
+  explainWord?(word: string): WordExplanation | null
   /** For packs that keep a record of every clip. */
   clipInfo?(url: string): ClipInfo | null
 }

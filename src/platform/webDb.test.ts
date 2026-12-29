@@ -22,6 +22,7 @@ import type {
 import type { LanguagePack } from '../engine/types'
 import { recordScriptRecall } from '../engine/transliteration'
 import { getLanguagePack, getSeedPack } from '../languages'
+import { audioCacheName, audioIndexUrl } from './offlineAudio'
 import type { StorageService } from './types'
 import { createWebStorage } from './webDb'
 
@@ -424,10 +425,10 @@ describe('switching the active pair', () => {
   })
 })
 
-describe('switching between he-en and he-ar', () => {
+describe('switching between he-en, he-ar and he-ru', () => {
   const now = new Date('2026-01-06T08:00:00.000Z')
   const iso = now.toISOString()
-  const PAIRS = ['he-en', 'he-ar'] as const
+  const PAIRS = ['he-en', 'he-ar', 'he-ru'] as const
 
   /** Everything that is stored about a language, and what the app makes of it. */
   const open = async (pairId: string) => {
@@ -495,23 +496,33 @@ describe('switching between he-en and he-ar', () => {
     })
   }
 
-  it('leaves the other language exactly as it was, whichever is practised', async () => {
+  it('leaves the other languages exactly as they were, whichever is practised', async () => {
     for (const pairId of PAIRS) await seedPair(pairId)
-    const [english, arabic] = [await open('he-en'), await open('he-ar')]
+    const [english, arabic, russian] = [await open('he-en'), await open('he-ar'), await open('he-ru')]
     expect(english.progression).toMatchObject({ pairId: 'he-en', currentStage: 1 })
     expect(arabic.progression).toMatchObject({ pairId: 'he-ar', currentStage: 1 })
+    expect(russian.progression).toMatchObject({ pairId: 'he-ru', currentStage: 1 })
     expect(english.rows.units).toHaveLength(75)
     expect(arabic.rows.units).toHaveLength(60)
+    expect(russian.rows.units).toHaveLength(70)
 
     await practise('he-ar', 5)
     const practisedArabic = await open('he-ar')
     expect(await open('he-en')).toEqual(english)
+    expect(await open('he-ru')).toEqual(russian)
     // Reading is not needed for the first Arabic stages.
     expect(practisedArabic.progression.currentStage).toBe(3)
     expect(practisedArabic.progression.tracks.find(({ id }) => id === 'reading')!.currentLevel).toBe(0)
 
+    await practise('he-ru', 4)
+    const practisedRussian = await open('he-ru')
+    expect(practisedRussian).not.toEqual(russian)
+    expect(await open('he-en')).toEqual(english)
+    expect(await open('he-ar')).toEqual(practisedArabic)
+
     await practise('he-en', 3)
     expect(await open('he-ar')).toEqual(practisedArabic)
+    expect(await open('he-ru')).toEqual(practisedRussian)
     const practisedEnglish = await open('he-en')
     expect(practisedEnglish).not.toEqual(english)
 
@@ -519,6 +530,7 @@ describe('switching between he-en and he-ar', () => {
     for (const [pairId, { rows }] of [
       ['he-en', practisedEnglish],
       ['he-ar', practisedArabic],
+      ['he-ru', practisedRussian],
     ] as const) {
       const { hvptStats: _, assessment, ...lists } = rows
       expect(assessment!.pairId).toBe(pairId)
@@ -526,6 +538,20 @@ describe('switching between he-en and he-ar', () => {
         expect(list.length, name).toBeGreaterThan(0)
         expect(list.every((row) => row.pairId === pairId), name).toBe(true)
       }
+    }
+  })
+
+  it('keeps the audio of each language in a folder and a cache of its own', () => {
+    const caches = PAIRS.map(audioCacheName)
+    expect(caches).toEqual(['audio-he-en', 'audio-he-ar', 'audio-he-ru'])
+    expect(new Set(PAIRS.map(audioIndexUrl)).size).toBe(3)
+    for (const pairId of PAIRS) {
+      const { passages, hvpt } = getSeedPack(pairId)
+      const urls = [
+        ...passages.map(({ audioUrl }) => audioUrl),
+        ...hvpt.pairs.map(({ words }) => hvpt.audioUrl(words[0], hvpt.speakerIds[0]!)),
+      ]
+      for (const url of urls) expect(url.startsWith(`/audio/${pairId}/`), url).toBe(true)
     }
   })
 

@@ -42,13 +42,17 @@ The same `id` can therefore exist in two pairs without collision, and all reads 
 
 **Direction and font.** `targetDir` and the optional `targetFontClass` belong to the pack, and `<TargetText>` applies both. Rows of tiles and slots take only the direction, and every word in them is isolated on its own. In a script that connects its letters (`scriptSystem.nonJoiningLetters` is set), `joining.ts` keeps each letter in the shape it has in the word even when it stands in a box of its own.
 
+**Stress marks.** `stressPolicy: 'progressive_fade'` is for scripts that print stress for learners only, as Russian does with a combining acute (U+0301). Texts are written with every mark. `engine/stress.ts` strips them by reading pass: all shown in pass 1, only target words and `stressHomographs` in pass 2, none in pass 3. The marks have no width, so nothing moves between passes. A unit's `text` is always the bare word, and `stressedForm` in the catalog is what teaching screens show; quick decisions and probes show the bare word. Without the policy (`he-en`, `he-ar`) texts pass through untouched.
+
+**Italic forms.** A form in `scriptSystem` can be `isItalic`, and `isTrap` where italics change its shape. The form-matching drill then asks for upright against italic. Forms that are not traps are shown on the letter's sheet but never asked.
+
 **Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then register it in `src/languages/index.ts`. No DB migration or engine change is needed.
 
 ## 3. Capacitor migration path
 
 `src/platform/index.ts` checks `Capacitor.isNativePlatform()` on the global object that the native shell injects, so `@capacitor/core` is not a dependency today. Until native adapters exist, both runtimes use the web adapters, which also work inside a Capacitor WebView.
 
-In Milestone 5.1:
+In Milestone 5.2:
 
 1. Add `src/platform/native.ts` implementing the same interfaces (SQLite storage, native audio, mic, STT).
 2. Select it in `src/platform/index.ts` when the runtime is native.
@@ -86,6 +90,8 @@ Every failure is an `AIServiceError` with a `reason` (`invalid_key`, `quota`, `b
 The script is incremental: `scripts/seed-audio-lock.json` records the voice and a hash of the text behind every clip, so a run makes only what is new or changed, and adding content never changes the voice of an existing clip. `-- --only letters` (or `words`, `hvpt`, `patterns`, `foundations`, `passages`) limits a run to one group; `--force` makes its clips again.
 
 `-- --pack he-ar` does the same for Arabic, with its own lock file. There the script writes `public/audio/he-ar/manifest.json`, which maps every clip id to `path`, `source` (`synthetic_placeholder` or `human_recording`), `speakerId`, `dialect` and `speechEndMs`, and holds the phrase times of the passages. The app reads all of this from the manifest, so replacing a clip needs no code. The script never touches a clip marked `human_recording`.
+
+`-- --pack he-ru` works the same way, with `source: synthetic_voice`: speech that is good enough to learn from, so the app shows no draft notice. Only two Russian voices exist, Svetlana and Dmitry. For the sound pairs each also speaks at another pitch and pace (`ru-f1-low`, `ru-m1-high`), so the ear meets four voicings by two people. The voices get the text without stress marks: at a mark they break the word and read the rest of it letter by letter. They stress ordinary words correctly on their own, but always say `за́мок` and `ре́ки`, so `audioJobs.ts` respells `замо́к` and `реки́`. A new pair of words that differ only in stress has to be checked by ear, or by its vowels in Praat. The voices also answer slowly and drop many requests, so the script retries, and an interrupted run goes on where it stopped.
 
 The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a cache cannot answer.
 
@@ -158,6 +164,10 @@ Static cards in the seed (`seed.foundations`), 12 in `he-en`: five on letters an
 `LanguagePack.scriptSystem` describes any script: groups of symbols, and for each symbol its glyph, an optional second glyph (upper and lower case) or position forms, and its `roles`. A role is one sound, when it applies, and anchor words with their own clips. The marked word `[c]at` says which part is meant. Nothing in the engine knows about case, vowels or direction; the group supplies the wording of its form drill (`formPromptL1`).
 
 A round has at most 12 steps on up to four symbols, weakest and new first, and starts new symbols with an errorless introduction. Three drills follow: which symbol is missing from the heard word, which form matches, and which role the marked part plays. Options that would also be right by ear (`bite`/`byte`) are listed in `alsoFitIds` and never offered as wrong answers. A mastered symbol never goes back. Each one adds a small fixed share to the letters track, alongside foundation cards and sound pairs.
+
+### Stress marks that fade out
+
+Repeated reading in `he-ru` drops its stress marks in step with the three passes (see "Stress marks" in section 2). In any pass a tap on a word opens a note with the stressed form, its meaning, and how it sounds where that differs from the spelling (`SeedPack.explainWord`). The notes come from rules in `he-ru/explain.ts`: unstressed `о`, `е` and `я`, voiced letters that lose their voice, `ь`, and a short list of exceptions. Every form of the stories has its own entry in `seed/wordForms.ts`, by stressed spelling, so `за́мок` and `замо́к` keep their own meanings. Probe passages have neither marks nor taps.
 
 ### Transliteration that fades out
 
@@ -265,7 +275,7 @@ Verified passages are stored under `<pairId>:customPassages` in `settings`. They
 
 **Themes.** `src/index.css` defines the color tokens for Warm Paper (light) and Calm Charcoal (dark), selected by `data-theme` on `<html>`. The preference (`system`, `light` or `dark`) is stored in `settings`. IndexedDB cannot be read before the first paint, so `platform/theme.ts` keeps a copy in `localStorage` for a small inline script in `index.html`; a unit test keeps the colors and key of the two in step.
 
-**Type.** The interface uses the system's Hebrew font. English passages use Literata (60 KB) and Arabic uses Noto Naskh Arabic (90 KB, license in `public/fonts/`), both bundled and precached.
+**Type.** The interface uses the system's Hebrew font. English passages use Literata (60 KB) and Arabic uses Noto Naskh Arabic (90 KB, license in `public/fonts/`). Russian uses Literata's own Cyrillic, upright and true italic (28 KB each). They are separate files with a `unicode-range`, so a browser loads them only for Cyrillic text. All are bundled and precached.
 
 **Feedback.** `platform/feedback.ts` synthesizes three quiet sounds with Web Audio (tap, right, miss) and adds a 10 ms vibration where supported. The mute setting affects sounds only, never lesson audio. `useRecorder` pauses all feedback while the microphone is open. A single click handler at the root gives every button its tap.
 

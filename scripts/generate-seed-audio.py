@@ -6,13 +6,13 @@
     npm run generate:audio -- --only letters  # the same for one group
     npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders (he-en only)
-    npm run generate:audio -- --pack he-ar    # another language pair
+    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru
 
 Writes public/audio/he-en/ and the manifest that carries the phrase timestamps
 (src/languages/he-en/seed/audioManifest.json). Commit both, and scripts/seed-audio-lock.json,
 which remembers the text and voice of every clip, so that an edited text is recorded again.
 
-he-ar keeps one manifest beside its audio (public/audio/he-ar/manifest.json) that says for every
+The other pairs keep one manifest beside their audio (public/audio/<pair>/manifest.json) that says for every
 clip which file it is, who speaks and in which dialect. To use a human recording, put the file in
 the folder and set the clip's `path`, `speakerId` and `"source": "human_recording"`; this script
 never touches such a clip again. For a passage, also correct its `passageTimings`.
@@ -25,13 +25,16 @@ exist only so that the app runs end to end. They never replace existing neural a
 import argparse
 import array
 import asyncio
+import base64
 import hashlib
 import io
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import wave
 from pathlib import Path
 
@@ -48,6 +51,20 @@ HE_AR_VOICES = {
     "lb-m1": "ar-LB-RamiNeural",
     # Only for the hard g of Bedouin speech, which the others cannot say.
     "eg-f1": "ar-EG-SalmaNeural",
+}
+# Only two Russian voices exist. Sound pairs need more speakers than that, so each of them also
+# speaks at another pitch and pace: `voice@pitch,rate`.
+HE_RU_VOICES = {
+    "ru-f1": "ru-RU-SvetlanaNeural",
+    "ru-m1": "ru-RU-DmitryNeural",
+    "ru-f1-low": "ru-RU-SvetlanaNeural@-25Hz,-15%",
+    "ru-m1-high": "ru-RU-DmitryNeural@+20Hz,-5%",
+}
+# Pairs with a manifest beside the audio, and what their synthetic clips are: a stand-in until
+# someone records them, or good enough to learn from.
+MANIFEST_PAIRS = {
+    "he-ar": {"voices": HE_AR_VOICES, "source": "synthetic_placeholder"},
+    "he-ru": {"voices": HE_RU_VOICES, "source": "synthetic_voice"},
 }
 VOICES = {
     "us-m1": "en-US-GuyNeural",
@@ -74,6 +91,9 @@ PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
 CONCURRENCY = 6
+# The service can take ten seconds for a clip, and drops or forgets some requests.
+ATTEMPTS = 25
+UNFINISHED_DIR = Path(tempfile.gettempdir()) / "safote-audio"
 TICKS_PER_MS = 10_000
 # edge-tts always returns MP3 at a constant 48 kbit/s, so clips can be joined end to end.
 BYTES_PER_MS = 6
@@ -145,16 +165,41 @@ async def generate_neural(jobs: dict) -> tuple[Files, Timings, dict[str, int]]:
 
     slots = asyncio.Semaphore(CONCURRENCY)
 
+    async def speak_once(text: str, voice: str) -> tuple[bytes, list[dict]]:
+        name, _, setting = voice.partition("@")
+        pitch, rate = setting.split(",") if setting else ("+0Hz", RATE)
+        audio, boundaries = b"", []
+        stream = edge_tts.Communicate(
+            text, name, rate=rate, pitch=pitch, boundary="WordBoundary"
+        ).stream()
+        async for chunk in stream:
+            if chunk["type"] == "audio":
+                audio += chunk["data"]
+            else:
+                boundaries.append(chunk)
+        return audio, boundaries
+
     async def speak(text: str, voice: str) -> tuple[bytes, list[dict]]:
+        # An interrupted run goes on from here instead of starting over.
+        key = hashlib.sha256(f"{voice}|{RATE}|{text}".encode()).hexdigest()
+        part = UNFINISHED_DIR / f"{key}.json"
+        if part.exists():
+            saved = json.loads(part.read_text())
+            return base64.b64decode(saved["audio"]), saved["boundaries"]
         async with slots:
-            audio, boundaries = b"", []
-            stream = edge_tts.Communicate(text, voice, rate=RATE, boundary="WordBoundary").stream()
-            async for chunk in stream:
-                if chunk["type"] == "audio":
-                    audio += chunk["data"]
-                else:
-                    boundaries.append(chunk)
-            return audio, boundaries
+            for attempt in range(1, ATTEMPTS + 1):
+                try:
+                    seconds = 22 + len(text) / 20
+                    audio, boundaries = await asyncio.wait_for(speak_once(text, voice), seconds)
+                    break
+                except Exception:  # noqa: BLE001 - the last failure is raised
+                    if attempt == ATTEMPTS:
+                        raise
+                    await asyncio.sleep(min(attempt, 4) / 4)
+        UNFINISHED_DIR.mkdir(parents=True, exist_ok=True)
+        saved = {"audio": base64.b64encode(audio).decode(), "boundaries": boundaries}
+        part.write_text(json.dumps(saved))
+        return audio, boundaries
 
     await speak("ready", WORD_VOICE)  # fail fast when the service is unreachable
 
@@ -191,7 +236,7 @@ async def speak_turns(job: dict, speak) -> tuple[bytes, list[tuple[int, int]]]:
         else:
             runs.append((speaker, [phrase]))
     recordings = await asyncio.gather(
-        *(speak(" ".join(phrases), HE_AR_VOICES[speaker]) for speaker, phrases in runs)
+        *(speak(" ".join(phrases), job["voices"][speaker]) for speaker, phrases in runs)
     )
     audio, timings = b"", []
     for (_, phrases), (part, boundaries) in zip(runs, recordings):
@@ -299,17 +344,19 @@ def write_output(
     )
 
 
-def generate_he_ar(args: argparse.Namespace) -> None:
+def generate_with_manifest(args: argparse.Namespace) -> None:
     """Every job names its speaker and dialect, and every clip has an entry in the manifest."""
     global AUDIO_DIR, MANIFEST, LOCK
-    AUDIO_DIR = ROOT / "public/audio/he-ar"
+    pair = args.pack
+    voices, source = MANIFEST_PAIRS[pair]["voices"], MANIFEST_PAIRS[pair]["source"]
+    AUDIO_DIR = ROOT / "public/audio" / pair
     MANIFEST = AUDIO_DIR / "manifest.json"
-    LOCK = ROOT / "scripts/seed-audio-lock.he-ar.json"
+    LOCK = ROOT / f"scripts/seed-audio-lock.{pair}.json"
     if args.placeholder:
-        sys.exit("he-ar has no tone placeholders: its drafts are synthetic speech.")
+        sys.exit(f"{pair} has no tone placeholders: its clips are synthetic speech.")
 
     exported = subprocess.run(
-        ["node", "scripts/export-audio-jobs.mjs", "he-ar"], cwd=ROOT, check=True, capture_output=True
+        ["node", "scripts/export-audio-jobs.mjs", pair], cwd=ROOT, check=True, capture_output=True
     )
     manifest, lock = read_json(MANIFEST), read_json(LOCK)
     clips, all_timings = manifest.get("clips", {}), manifest.get("passageTimings", {})
@@ -318,8 +365,8 @@ def generate_he_ar(args: argparse.Namespace) -> None:
         return clips.get(job["path"], {}).get("source") == "human_recording"
 
     def with_voice(job: dict) -> dict:
-        voices = [HE_AR_VOICES[s] for s in job.get("speakerIds") or [job["speakerId"]]]
-        return {**job, "voice": "+".join(voices)}
+        speakers = job.get("speakerIds") or [job["speakerId"]]
+        return {**job, "voice": "+".join(voices[s] for s in speakers), "voices": voices}
 
     jobs = {
         group: [with_voice(job) for job in items]
@@ -327,6 +374,8 @@ def generate_he_ar(args: argparse.Namespace) -> None:
     }
     wanted = {group: items for group, items in jobs.items() if args.only in (None, group)}
     drafts = {g: [j for j in items if not is_recorded(j)] for g, items in wanted.items()}
+    if args.force:
+        shutil.rmtree(UNFINISHED_DIR, ignore_errors=True)
     todo = drafts if args.force else select_missing(drafts, "mp3", manifest, lock)
     todo = {group: todo.get(group, []) for group in GROUPS}
     files, timings, ends = asyncio.run(generate_neural(todo))
@@ -335,6 +384,7 @@ def generate_he_ar(args: argparse.Namespace) -> None:
         file = AUDIO_DIR / f"{path}.mp3"
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
+    shutil.rmtree(UNFINISHED_DIR, ignore_errors=True)
     all_timings.update(timings)
 
     entries, hashes = {}, {}
@@ -349,7 +399,7 @@ def generate_he_ar(args: argparse.Namespace) -> None:
                 continue
             entries[path] = {
                 "path": f"{path}.mp3",
-                "source": "synthetic_placeholder",
+                "source": source,
                 "speakerId": "+".join(sorted(set(job.get("speakerIds") or [job["speakerId"]]))),
                 "dialect": job["dialect"],
                 "speechEndMs": ends.get(path, clips.get(path, {}).get("speechEndMs")),
@@ -366,18 +416,18 @@ def generate_he_ar(args: argparse.Namespace) -> None:
     )
     LOCK.write_text(json.dumps(dict(sorted(hashes.items())), indent=0) + "\n")
     size_kb = sum(f.stat().st_size for f in expected if f.exists()) // 1024
-    print(f"Wrote {len(files)} clips; he-ar has {len(entries)} in all ({size_kb} KB)")
+    print(f"Wrote {len(files)} clips; {pair} has {len(entries)} in all ({size_kb} KB)")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--pack", choices=["he-en", "he-ar"], default="he-en")
+    parser.add_argument("--pack", choices=["he-en", *MANIFEST_PAIRS], default="he-en")
     parser.add_argument("--placeholder", action="store_true", help="skip edge-tts")
     parser.add_argument("--only", choices=GROUPS, help="generate one group of clips")
     parser.add_argument("--force", action="store_true", help="record existing clips again")
     args = parser.parse_args()
-    if args.pack == "he-ar":
-        generate_he_ar(args)
+    if args.pack in MANIFEST_PAIRS:
+        generate_with_manifest(args)
         return
 
     lock = read_json(LOCK)
@@ -416,6 +466,7 @@ def main() -> None:
             todo = {group: wanted.get(group, []) for group in GROUPS}
         else:
             write_output("edge-tts", "mp3", files, timings, wanted, manifest)
+            shutil.rmtree(UNFINISHED_DIR, ignore_errors=True)
             return
 
     write_output("placeholder", "wav", *generate_placeholders(todo), wanted, manifest)

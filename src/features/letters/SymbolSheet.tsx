@@ -7,8 +7,9 @@ import { useLearner } from '../learner/LearnerContext'
 import { RawValue } from '../progress/RawValue'
 import { usePreferences } from '../settings/PreferencesContext'
 import { useClipPlayer } from '../shared/useClipPlayer'
+import { GlyphPair } from './GlyphPair'
 import { RoleList } from './RoleList'
-import { glyphPair, statusText } from './symbolText'
+import { statusText } from './symbolText'
 
 interface SymbolSheetProps {
   symbol: ScriptSymbol
@@ -43,7 +44,7 @@ export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
           <div>
             <h2 id="symbol-heading">
               <TargetText className="font-reading text-6xl leading-none font-semibold">
-                {glyphPair(symbol)}
+                <GlyphPair symbol={symbol} />
               </TargetText>
               <span className="mt-2 block font-semibold">{symbol.nameL1}</span>
             </h2>
@@ -59,14 +60,20 @@ export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
         </div>
         {symbol.forms && (
           <ul className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-2">
-            {symbol.forms.map(({ labelL1, glyph, noteL1 }) => (
+            {symbol.forms.map(({ labelL1, glyph, noteL1, isItalic }) => (
               <li
                 key={labelL1}
                 className="flex flex-col items-center rounded-xl bg-tint px-1.5 py-2 text-center text-sm"
               >
-                <TargetText className="font-reading text-2xl leading-normal">{glyph}</TargetText>
+                <TargetText
+                  className={`font-reading text-2xl leading-normal ${isItalic ? 'italic' : ''}`}
+                >
+                  {glyph}
+                </TargetText>
                 <span>{labelL1}</span>
-                {noteL1 && <span className="text-xs leading-tight text-muted">{noteL1}</span>}
+                {noteL1 && <span className="text-xs leading-tight text-muted">
+                    <MixedText>{noteL1}</MixedText>
+                  </span>}
               </li>
             ))}
           </ul>

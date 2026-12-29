@@ -13,6 +13,7 @@ import { ComprehensionCheck } from './ComprehensionCheck'
 import { PassMarker } from './PassMarker'
 import type { PassNumber } from './PassageText'
 import { SilentPass } from './SilentPass'
+import { useStressFade } from './useStressFade'
 import type { ReadingPassage } from '../../engine/types'
 import type { SessionPlan } from '../../engine/conductor'
 import { isDialogue, openPassages, orderPassages } from '../../engine/passageOrder'
@@ -58,6 +59,7 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
   const [stage, setStage] = useState<Stage>(1)
   const [silentReadingMs, setSilentReadingMs] = useState<number | null>(null)
   const passage = ordered[passageIndex]
+  const fade = useStressFade(passage, stage === 1 || stage === 2 ? stage : 3)
 
   useScrollToTop(`${passageIndex}-${stage}`)
   useReportProgress(STAGE_PROGRESS[stage])
@@ -102,7 +104,7 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
           )}
         </div>
         <p className="mt-1 text-sm text-muted">
-          {isTalk && stage !== 3 ? DIALOGUE_HINTS[stage] : PASS_HINTS[stage]}
+          {isTalk && stage !== 3 ? DIALOGUE_HINTS[stage] : (pack.uiCopy.passHintsL1 ?? PASS_HINTS)[stage]}
         </p>
         {planned?.passageId === passage.id && (
           <div className="mt-3">
@@ -111,7 +113,7 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
         )}
         <p className="mt-4">
           <ScaffoldedText
-            text={passage.title}
+            text={fade(passage.title)}
             mode={expectsScript ? 'with_script' : 'sound_only'}
             className="font-reading text-2xl leading-snug font-bold"
           />

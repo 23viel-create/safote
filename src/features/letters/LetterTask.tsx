@@ -83,9 +83,11 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
             ? 'הקשיבו למילה. מה החלק המסומן עושה בה?'
             : group.formPromptL1}
       </h2>
-      <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-5">
+      <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-4">
         {drill.kind === 'case_form_match' ? (
-          <TargetText className="grid h-24 place-items-center font-reading text-7xl leading-none font-semibold">
+          <TargetText
+            className={`grid h-24 place-items-center font-reading text-7xl leading-none font-semibold ${drill.isShownItalic ? 'italic' : ''}`}
+          >
             {drill.shown}
           </TargetText>
         ) : (
@@ -136,13 +138,13 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
         </div>
       ) : (
         <TargetText as="div" className="grid grid-cols-2 gap-3">
-          {drill.options.map(({ glyph }, i) => (
+          {drill.options.map(({ glyph, isItalic }, i) => (
             <ChoiceButton
               key={glyph}
               disabled={isDisabled}
               onChoose={() => choose(i)}
               state={stateOf(i)}
-              className="min-h-20! font-reading text-3xl!"
+              className={`min-h-20! font-reading text-3xl! ${isItalic ? 'italic' : ''}`}
             >
               {glyph}
             </ChoiceButton>
