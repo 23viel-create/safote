@@ -168,7 +168,7 @@ function Preview({
         <h2 className="text-2xl font-bold">
           שלב {nextStage}: <MixedText isPlain>{titleL1}</MixedText>
         </h2>
-        <p className="mt-1 text-muted">{summaryL1}</p>
+        <p className="mt-1 text-muted"><MixedText>{summaryL1}</MixedText></p>
       </div>
       <section>
         <h3 className="font-bold">מה נבדוק</h3>

@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.3 complete: all three languages reach stage 12 of 12 offline. **Next:** have an Arabic and a Russian speaker review their packs, proofread the English content, record human audio for Arabic, and test on real phones; then Capacitor (Milestone 6.0).
+**Current:** Milestone 5.4 complete: packs load on demand, and French (`he-fr`) is the fourth language that reaches stage 12 of 12 offline. **Next:** five more languages, one per milestone (5.5–5.9), up to nine. Then Capacitor (Milestone 6.0).
 
 ## Milestones
 
@@ -22,6 +22,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [ ] **Later** — Guided Dialogue Scenarios (types only so far)
 - [x] **Milestone 5.2** — Offline packs in three tiers with a verified ready badge, JSON backup and restore, resilient audio script, `he-en` expanded to stage 12
 - [x] **Milestone 5.3** — `he-ru` and `he-ar` expanded to stage 12, word goal on the Dashboard that follows the next stage
+- [x] **Milestone 5.4** — Lazy language packs, "download all languages", silent letters that fade, "מה נשמע בפועל", and the full `he-fr` pack to stage 12
+- [ ] **Milestones 5.5–5.9** — Five more languages, each to stage 12 offline
 - [ ] **Milestone 6.0** — Capacitor wrap & native plugins
 
 ## Milestone 0 notes
@@ -135,7 +137,21 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - **Checked by speech recognition:** all new Russian clips (story texts match to 99%; only `идти` and `дойти` were never recognized, so listen to those two first) and all new Arabic drafts (many single words were misheard, as is usual for a word without a sentence). It cannot check stress, dialect or naturalness.
 - **Checked in Chromium** at 390 light and 320 dark, with the web server really switched off: every clip of both languages loads and decodes; new Tier 3 patterns, a new story with its questions, the five Arabic cards and the word goal work; clearing one language's audio leaves the other two and their records untouched.
 
+## Milestone 5.4 notes
+
+- **Start bundle:** 606 kB (190 kB gzipped) instead of 1,355 kB (402 kB). Each language is a chunk of 205–290 kB, loaded when it is opened. All chunks are precached, so the first visit still fetches 1.9 MB in all, and every language opens without a connection.
+- **`he-fr`:** 200 units (86 / 63 / 51 by tier) with all 11 false friends, 36 letters and patterns in 4 groups, 12 sound pairs, 28 patterns (20 frames and 8 exchanges), 12 foundation cards, 10 stories, 8 probe texts, 30 probe words.
+- **Stage 12 of 12 is reachable offline in `he-fr`** without AI, a stage jump or a lower threshold (`levels.test.ts`). The last reading levels take up to 235 wpm, or less with more stories and sessions.
+- **Audio:** 659 clips, 12.5 MB, none failed. All four languages together: 48.4 MB.
+- **Only two French voices exist.** Of the seven the service lists, five are copies of Denise or Henri. The sound pairs use both at two pitches and speeds, as in Russian.
+- **Liaison:** no `z` slips into `les héros`, in any of the four voicings: the noise at that point is 15–26 dB weaker than in `les zéros`. `ils ont` has a voiced `z`, `ils sont` a voiceless `s`. No pause had to be added.
+- **Speech recognition** understood sentences and stories to 97%. It cannot tell single syllables apart (a third of forced choices between the two words of a sound pair were wrong), so those pairs were measured by their vowels instead: each differs in the expected direction in all four voicings. Five clips were corrected: `c't-à-dire`, `quat' places`, and three that now say `que j'y aille` and `que t'allais`.
+- **Fixed on the way:** titles of letter groups showed raw braces (`{th}`), in English too, and stage summaries did not support them.
+- `he-en`, `he-ar` and `he-ru`: no id, text, clip or stored record changed. Only a helper that two of them had twice moved to `languages/shared/`.
+
 ## Open items
+
+- **`he-fr` needs a French speaker's review.** Nobody has checked the wording, the Hebrew sounds or the clips by ear. Listen first to the sound pairs, then to the contracted forms (`chuis`, `chais pas`, `J'voudrais`).
 
 - **`he-ru` needs a Russian speaker's review.** Nobody has checked the wording, the Hebrew explanations or the clips by ear, including the 120 units, 10 patterns and 5 stories of Milestone 5.3. Listen first to the sound pairs, above all the soft endings (`мат`/`мать`) and the two shifted voicings.
 

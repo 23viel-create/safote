@@ -52,7 +52,7 @@ export function StageCard({ snapshot, onOpenTrack, onOpenDetails, jump }: StageC
           </button>
         )}
       </div>
-      {!onOpenDetails && <p className="mt-1 text-muted">{officialStageDef.summaryL1}</p>}
+      {!onOpenDetails && <p className="mt-1 text-muted"><MixedText>{officialStageDef.summaryL1}</MixedText></p>}
       {nextStageDef && (
         <p className="mt-1 text-sm">
           בדרך לשלב {nextStageDef.stage}: <MixedText isPlain>{nextStageDef.titleL1}</MixedText>

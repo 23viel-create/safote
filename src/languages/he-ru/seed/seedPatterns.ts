@@ -8,7 +8,7 @@ import {
   patternSources,
   replyPath,
 } from './patternSources'
-import { hideAnswer } from './tileOrder'
+import { hideAnswer } from '../../shared/tileOrder'
 
 const exchanges = exchangeSources.map(
   ({ id, tier, call, callL1, reply, replyL1, noteL1 }): SentencePatternItem => ({

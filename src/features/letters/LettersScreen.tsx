@@ -41,14 +41,14 @@ export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScre
             <section key={id} aria-labelledby={`group-${id}`}>
               <div className="flex items-center justify-between gap-3">
                 <h2 id={`group-${id}`} className="text-lg font-bold">
-                  {titleL1}{' '}
+                  <MixedText>{titleL1}</MixedText>{' '}
                   <span className="text-sm font-normal text-muted tabular-nums">
                     {doneIn(members)} מתוך {members.length}
                   </span>
                 </h2>
                 <button
                   type="button"
-                  aria-label={`תרגל ${titleL1}`}
+                  aria-label={`תרגל ${titleL1.replace(/[{}]/g, '')}`}
                   onClick={() => onPractice(id)}
                   className="touch-target focus-ring -me-2 shrink-0 rounded-xl px-2 text-sm text-accent"
                 >

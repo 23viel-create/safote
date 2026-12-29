@@ -46,7 +46,20 @@ The same `id` can therefore exist in two pairs without collision, and all reads 
 
 **Italic forms.** A form in `scriptSystem` can be `isItalic`, and `isTrap` where italics change its shape. The form-matching drill then asks for upright against italic. Forms that are not traps are shown on the letter's sheet but never asked.
 
-**Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then register it in `src/languages/index.ts`. No DB migration or engine change is needed.
+**Silent letters.** `orthographyAid: 'silent_letter_fade'` (`he-fr`) is for spelling that writes more than is said. Texts and words carry `silentIndices`; the text itself never changes. `engine/orthography.ts` decides how light those letters are, `<SilentLetters>` draws them:
+
+| | Light | Partial | Normal ink |
+| --- | --- | --- | --- |
+| Reading pass | 1 | 2 | 3 |
+| Exposures to a word | 1–2 | 3–4 | 5 and later |
+
+Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its silent letters after the fade and says what keeps them there (`grand` → `grande`). Probe passages carry no marks.
+
+**What is heard.** A phrase, pattern or word can have a `SpokenForm`: the everyday reduction and its sound in Hebrew letters (`~` for a nasal vowel, `אִוּ` for /y/, `אֶוּ` for /ø, œ/). `<HeardToggle>` keeps it folded under "מה נשמע בפועל", and it is not rendered while the learner answers. The recording says the spoken form, so the note is true of the clip.
+
+**Lazy packs.** `manifest.ts` is all the app knows on start: per language its name, direction, content per tier and audio size. `loadPack(pairId)` imports rules and content as one chunk when the workspace opens, and keeps the promise. The service worker precaches every chunk with the app shell, so switching languages works offline from the first visit. `allPacks.ts` loads all of them at once and is for tests and scripts only; `manifest.test.ts` fails if the app imports it, or if a number in the manifest is wrong.
+
+**Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then add its row to `manifest.ts` and its loader to `index.ts` (`manifest.test.ts` gives the numbers), and list it in `allPacks.ts`. No DB migration or engine change is needed.
 
 ## 3. Capacitor migration path
 
@@ -95,6 +108,8 @@ The script is incremental: `scripts/seed-audio-lock.json` records the voice and 
 
 `-- --pack he-ru` works the same way, with `source: synthetic_voice`: speech that is good enough to learn from, so the app shows no draft notice. Only two Russian voices exist, Svetlana and Dmitry. For the sound pairs each also speaks at another pitch and pace (`ru-f1-low`, `ru-m1-high`), so the ear meets four voicings by two people. The voices get the text without stress marks: at a mark they break the word and read the rest of it letter by letter. They stress ordinary words correctly on their own, but always say `за́мок` and `ре́ки`, so `audioJobs.ts` respells `замо́к` and `реки́`. A new pair of words that differ only in stress has to be checked by ear, or by its vowels in Praat. The Russian voices are sometimes out of order for minutes, or drop every request that takes over 21 s. So the script records passages in parts of one or two sentences, gives each request 20 s and three retries, and then lists what is missing. They may also ignore any request that asks for word times or another speed, and still answer a plain one within a second. So from the second try on the script sends a plain request, brings it to the usual tempo with `ffmpeg` (`atempo`, same MP3 format), and works out where each word is: the pauses it hears are matched to the punctuation, and the words between two pauses share the time by length. The service's sentence times include the silence after the sentence, so that is trimmed first.
 
+`-- --pack he-fr` works like Russian. The service lists seven `fr-FR` voices but answers with only two different ones: the recordings of the other names are identical to Denise or Henri. So there are again four voicings by two people (`fr-f1`, `fr-m1`, `fr-f1-low`, `fr-m1-high`). Text with a spoken form is recorded in that form. `RESPELLED` in `audioJobs.ts` corrects what the voices misread, in the voice text only; a pause before an aspirated `h` would go there, but none was needed.
+
 The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a cache cannot answer.
 
 ### Audio offline, one language at a time
@@ -106,6 +121,8 @@ The playback adapter fetches each clip whole and plays it from a blob, because i
 **Saving.** When a workspace opens, `offlineAudioService.prepare` checks the cache `audio-<pairId>` and quietly downloads what is new or changed, four clips at a time and early tiers first. It downloads nothing ahead when the system asks to save data or after the learner cleared the clips. `download` is the button in Settings: it ignores both and asks the browser to keep the storage. The service worker answers audio requests from the same cache first, so a clip that is played is saved too. A language that was never opened costs nothing.
 
 **Ready means verified.** The badge appears only after every clip in the index was found in Cache Storage with the current hash and its full size. The check runs at each start, also without a connection, because the last index is kept in the cache `offline-packs`. A download that arrives incomplete is never stored.
+
+**All languages.** `downloadAll` saves one language after another, each into its own cache and verified on its own, and goes on when Settings is closed or another language is opened. It ends at the first failure and says why. `look` fills the badges without downloading anything.
 
 **Clearing** deletes `audio-<pairId>` alone. IndexedDB and the other languages are not touched.
 

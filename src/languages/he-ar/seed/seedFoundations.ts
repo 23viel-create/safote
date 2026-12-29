@@ -1,7 +1,7 @@
 import type { FoundationCard } from '../../types'
 import { audioUrl } from './audioPaths'
 import { foundationAudioPath, foundationSources } from './foundationSources'
-import { hideAnswer } from './tileOrder'
+import { hideAnswer } from '../../shared/tileOrder'
 
 export const seedFoundations: readonly FoundationCard[] = foundationSources.map(
   (source, index) => ({

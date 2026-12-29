@@ -1,7 +1,7 @@
 import type { FoundationCard } from '../../types'
 import { audioUrl } from './audioPaths'
 import { foundationAudioPath, foundationSources } from './foundationSources'
-import { hideAnswer } from './tileOrder'
+import { hideAnswer } from '../../shared/tileOrder'
 
 const clip = (text: string) => audioUrl(foundationAudioPath(text))
 

@@ -92,7 +92,7 @@ export function DashboardScreen({
                   <span className="font-semibold">
                     <MixedText isPlain>{titleL1}</MixedText>
                   </span>
-                  <span className="block text-sm text-muted">{summaryL1}</span>
+                  <span className="block text-sm text-muted"><MixedText>{summaryL1}</MixedText></span>
                 </span>
               </li>
             ))}

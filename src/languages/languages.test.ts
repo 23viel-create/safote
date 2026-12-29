@@ -24,6 +24,12 @@ describe('language registry', () => {
     expect(listLanguagePacks()).toContain(pack)
   })
 
+  it('keeps titles of tracks free of markup, because they are shown as they are', () => {
+    for (const { pairId, tracks } of listLanguagePacks()) {
+      for (const { titleL1 } of tracks) expect(titleL1, pairId).not.toMatch(/[{}]/)
+    }
+  })
+
   it('throws on an unknown pair', () => {
     expect(() => getLanguagePack('xx-yy')).toThrow('xx-yy')
   })
