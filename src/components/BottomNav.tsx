@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useActivePack } from './ActivePackContext'
+import { UpdateBanner } from './UpdateBanner'
 import { Icon, type IconName } from './icons'
 
 /** The four top-level screens. */
@@ -24,6 +25,7 @@ export function TabScreen({ active, onSelect, children }: TabScreenProps) {
   return (
     <div className="above-bottom-nav flex flex-1 flex-col">
       {children}
+      <UpdateBanner />
       <nav
         aria-label="ניווט ראשי"
         data-bottom-nav

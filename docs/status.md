@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.7 complete: Japanese (`he-ja`) with furigana that fades, a listening layer with beats and melody, and no Latin letters. Seven languages reach stage 12 of 12 offline. **Next:** two more languages (5.8–5.9). Then Capacitor (Milestone 6.0).
+**Current:** Milestone 5.7b complete: the app updates itself and shows its version. Milestone 5.7: Japanese (`he-ja`) with furigana that fades, a listening layer with beats and melody, and no Latin letters. Seven languages reach stage 12 of 12 offline. **Next:** two more languages (5.8–5.9). Then Capacitor (Milestone 6.0).
 
 ## Milestones
 
@@ -28,6 +28,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.5c** — Practice-first Home, bottom bar with four tabs, one progress screen, centered and scrollable language window
 - [x] **Milestone 5.6** — Full `he-zh` pack to stage 12, and shared support for unspaced scripts: fading word spaces, fading pinyin, characters a minute
 - [x] **Milestone 5.7** — Full `he-ja` pack to stage 12: furigana over kanji only, beats, held breaths and the voice's drop in the listening layer
+- [x] **Milestone 5.7b** — Reliable app updates: automatic checks, an update banner, a check button and the build version in Settings
 - [ ] **Milestones 5.8–5.9** — Two more languages, each to stage 12 offline
 - [ ] **Milestone 6.0** — Capacitor wrap & native plugins
 
@@ -220,6 +221,12 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Windows reserves the name `con` whatever its extension, so `git pull` failed on `he-es/words/con.mp3`. The file is now `word-con.mp3`, with the same bytes and the same clip and unit ids. It was the only such path in the repository. A device that saved Spanish for offline use fetches this one clip again.
 - `clipFile.test.ts` scans every path for names, signs and lengths that Windows refuses, and for paths that differ only in case.
 - The six audio manifests moved from `public/audio/<pair>/manifest.json` to `src/languages/<pair>/seed/audioManifest.json`, because Vite warns when code imports from `public/`.
+
+## Milestone 5.7b notes
+
+- Cause of stuck versions: the worker waited for `SKIP_WAITING`, and nothing ever sent it.
+- Checked in Chromium from the real `73790da` build through two newer ones: takeover from the old build, banner on return and on reconnecting, one reload, practice in a second tab untouched, applying offline, and every answer of the check button. IndexedDB and 651 saved clips were identical after each change, and no clip was requested again.
+- Not checked on a real phone, above all an iPhone with the app on the Home Screen.
 
 ## Open items
 

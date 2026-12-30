@@ -7,6 +7,7 @@ import { AllLanguagesSection } from './AllLanguagesSection'
 import { BackupSection } from './BackupSection'
 import { OfflineSection } from './OfflineSection'
 import { usePreferences } from './PreferencesContext'
+import { VersionSection } from './VersionSection'
 import { AdvancedModeSwitch } from './toggles'
 
 const REASSURANCE = 'רמות שכבר השגתם לעולם לא יורדות.'
@@ -103,6 +104,7 @@ export function SettingsDrawer({ onRediagnose, onClose }: SettingsDrawerProps) {
         הצפנה.
       </p>
       <AiKeySection />
+      <VersionSection />
     </dialog>
   )
 }

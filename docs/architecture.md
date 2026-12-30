@@ -149,6 +149,14 @@ A clip whose name Windows reserves (`con`, `aux`, `nul` and the like) gets the p
 
 The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a cache cannot answer.
 
+### New versions of the app
+
+`appUpdateService` (`src/platform/appUpdate.ts`) registers the service worker and looks for a new version on start, on return to the app and on reconnecting. A new version is downloaded in full and then waits. `UpdateBanner` offers it on the tabs, never during practice, and `apply()` sends `SKIP_WAITING` and reloads once when it has taken over. Another open tab is not reloaded; it gets the offer too.
+
+`public/update-worker.js` runs inside the generated worker. Before a takeover it copies the old code to the cache `shell-previous`, so that a page still running the old version can load a language on demand. Builds up to `73790da` waited for a message that no page sent, so the first version after them takes over by itself, without a reload, and shows on the next opening. The mark in the cache `shell-updates` ends that exception.
+
+`buildVersion()` stamps each build with its commit (`+` means uncommitted changes) and time, shown at the end of Settings. The host must serve `sw.js` and `update-worker.js` from the root, and must not answer for them with the app's HTML.
+
 ### Audio offline, one language at a time
 
 **Tiers.** Content is grouped by the stages it serves: tier 1 for stages 1-4, 2 for 5-8, 3 for 9-12. Units and patterns carry a `tier`, passages a `fromStage`; anything without one counts as tier 1. `languages/contentTiers.ts` derives the tier of every clip from its owner, so no id or file name depends on it. Tiers order downloads and progress; they lock nothing.

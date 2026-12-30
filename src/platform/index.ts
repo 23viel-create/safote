@@ -1,3 +1,4 @@
+import { createWebAppUpdate } from './appUpdate'
 import { createBackup } from './backup'
 import { webFeedback } from './feedback'
 import { createGeminiService } from './geminiAi'
@@ -5,6 +6,7 @@ import { webOfflineAudio } from './offlineAudio'
 import { webTheme } from './theme'
 import type {
   AIService,
+  AppUpdateService,
   AppVisibilityService,
   AudioPlaybackService,
   AudioRecorderService,
@@ -47,6 +49,10 @@ export const visibilityService: AppVisibilityService = webVisibility
 export const themeService: ThemeService = webTheme
 /** A native build ships its recordings, so there it will have nothing to do. */
 export const offlineAudioService: OfflineAudioService = webOfflineAudio
+/** A native build is updated by its store, and a development server has no service worker. */
+export const appUpdateService: AppUpdateService = createWebAppUpdate(
+  import.meta.env.PROD && !isNativePlatform(),
+)
 /** On a native build this can map to the Capacitor Haptics plugin. */
 export const feedbackService: FeedbackService = webFeedback
 
@@ -54,6 +60,7 @@ export const feedbackService: FeedbackService = webFeedback
 export const createAIService = (apiKey: string | null): AIService | null =>
   apiKey ? createGeminiService(apiKey) : null
 
+export { buildInfo } from './buildInfo'
 export { type Preferences, loadPreferences, savePreferences } from './preferences'
 export { type AIFailureReason, AIServiceError, RecorderError, type RecorderErrorCode } from './errors'
 export { BackupError, type BackupProblem } from './backupFormat'

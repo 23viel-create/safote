@@ -245,6 +245,29 @@ export interface AppVisibilityService {
   subscribeToHidden(listener: () => void): () => void
 }
 
+/** `applying` lasts until the page is reloaded with the new version. */
+export type AppUpdateStatus = 'current' | 'available' | 'applying'
+
+export type UpdateCheckResult =
+  | 'found'
+  | 'current'
+  | 'offline'
+  | 'failed'
+  /** This runtime does not update itself, such as a development server or a native build. */
+  | 'unavailable'
+
+/** New versions of the app itself. Progress and recordings are never part of one. */
+export interface AppUpdateService {
+  /** Looks for a new version now, and whenever the app returns to the screen or to the network. */
+  start(): void
+  /** Resolves once a new version is ready to be applied, or it is known that there is none. */
+  check(): Promise<UpdateCheckResult>
+  /** Changes to the version that is `available` and reloads once. Never call it during practice. */
+  apply(): void
+  getStatus(): AppUpdateStatus
+  subscribe(listener: () => void): () => void
+}
+
 export type ThemePreference = 'system' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
 

@@ -2,19 +2,26 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { audioIndex, audioPairIds } from './scripts/vite-audio-index.ts'
+import { buildVersion } from './scripts/build-version.ts'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(buildVersion()),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     tailwindcss(),
     audioIndex(),
     VitePWA({
-      registerType: 'autoUpdate',
-      // Plain registration: updates apply on the next visit and never reload mid-session.
-      injectRegister: 'script-defer',
+      // `src/platform/appUpdate.ts` registers the worker, and changes versions when asked.
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       workbox: {
+        importScripts: ['/update-worker.js'],
+        globIgnores: ['update-worker.js'],
         // The shell and the fonts of every language. Recordings are saved per language below.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // One cache for each pair, filled in the background for the active one by

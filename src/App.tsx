@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useActivePack } from './components/ActivePackContext'
 import { type TabId, TabScreen } from './components/BottomNav'
 import { PrimaryButton } from './components/buttons'
@@ -23,7 +23,7 @@ import { SettingsDrawer } from './features/settings/SettingsDrawer'
 import { useTapFeedback } from './features/shared/useTapFeedback'
 import { TrackScreen } from './features/tracks/TrackScreen'
 import type { TrackId } from './engine/types'
-import { navigationService } from './platform'
+import { appUpdateService, navigationService } from './platform'
 
 /**
  * Everything above Home. Each one is a history entry, so Back leads down to Home. The tabs
@@ -60,6 +60,9 @@ function Notice({ children }: { children: ReactNode }) {
 
 export default function App() {
   const giveTapFeedback = useTapFeedback()
+  // Nothing can be started in the moment before the reload, so that it never cuts practice short.
+  const isUpdating =
+    useSyncExternalStore(appUpdateService.subscribe, appUpdateService.getStatus) === 'applying'
   return (
     <div
       onClick={giveTapFeedback}
@@ -83,7 +86,7 @@ export default function App() {
           }
         >
           <ScaffoldProvider>
-            <Screens />
+            {isUpdating ? <Notice>מעדכנים את האפליקציה…</Notice> : <Screens />}
           </ScaffoldProvider>
         </WorkspaceProvider>
       </PreferencesProvider>
