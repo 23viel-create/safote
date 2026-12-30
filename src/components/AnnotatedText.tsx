@@ -1,8 +1,23 @@
+import { Fragment } from 'react'
+import type { RubyPart } from '../engine/types'
 import { type RubyMoment, useScaffold } from './ScaffoldContext'
 
-/** One word with its pronunciation above it. */
-export function RubyWord({ surface, ruby }: { surface: string; ruby: string | null }) {
+interface RubyWordProps {
+  surface: string
+  ruby: string | null
+  parts?: readonly RubyPart[]
+}
+
+/** One word with its pronunciation above it, or above those of its letters that need one. */
+export function RubyWord({ surface, ruby, parts }: RubyWordProps) {
   if (ruby === null) return surface
+  if (parts) {
+    return parts.map((part, i) => (
+      <Fragment key={i}>
+        <RubyWord surface={part.text} ruby={part.ruby ?? null} />
+      </Fragment>
+    ))
+  }
   return (
     <ruby>
       {surface}
@@ -32,13 +47,13 @@ export function AnnotatedText({
   const words = useScaffold().annotate(text, moment)
   if (!words) return text
   let end = 0
-  return words.map(({ surface, ruby }, i) => {
+  return words.map(({ surface, ruby, parts }, i) => {
     const start = end
     end += surface.length
     const isMarked = marked?.some(({ from, to }) => from < start + surface.length && start < to)
     return (
       <span key={i} className={isMarked ? markClassName : undefined}>
-        <RubyWord surface={surface} ruby={ruby} />
+        <RubyWord surface={surface} ruby={ruby} parts={parts} />
       </span>
     )
   })

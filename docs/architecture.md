@@ -63,7 +63,7 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 
 **Regions.** Every clip has a `dialect`. A pack that lists names in `uiCopy.dialectNamesL1` gets a small label (`<DialectNote>`) wherever such a clip is played; the variety that the learner speaks has no name there, so it has no label. In `he-es` that is neutral Latin American, and `rioplatense` and `castilian` are for listening. A sound pair with `regions` asks where the speaker is from: both sides may show the same word, each with its own voices. There the region is the answer, so no label appears before it.
 
-**Scripts without spaces.** `engine/cjkReading.ts` holds the rules, and knows nothing about a specific language; `he-ja` will use the same ones.
+**Scripts without spaces.** `engine/cjkReading.ts` holds the rules, and knows nothing about a specific language; `he-zh` and `he-ja` share them.
 
 | | Pass 1 | Pass 2 | Pass 3 and probes |
 | --- | --- | --- | --- |
@@ -75,6 +75,9 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 - The spaces are margins, never characters, so a text is always stored and copied as printed. Each phrase brings its words as `tokens` (`surface`, `ruby`, `unitId`, and `spoken` where a tone changes). The pack makes them at build time from its own word list (`segmenter.ts`, `seed/wordTable.ts`); there is no dictionary at runtime. Sources mark words with spaces, and a test compares both.
 - `<AnnotatedText>` draws a text with its pinyin and `ScaffoldProvider` decides which words get it. A tap on a word always shows pinyin, what is really said, the Hebrew sound and the parts of the word.
 - `readingSpeedUnit: 'cpm'` counts characters without punctuation. `speedUnitText.ts` has the label.
+- Japanese has no gaps at all (`isUnspaced` with `spacingAid: 'none'`), because kanji among kana show where words begin. Its reading stands above the kanji only: `TextToken.rubyParts` divides `食べる` into `食` with `た`, and `べる`.
+- `he-ja/sounds.ts` gets everything from one reading in kana with `'` where the voice drops (`たべ'る`): furigana, the Hebrew sound, the number of beats and the melody (`SpokenForm.noteL1`). Particles are said with the word before them, and a word has one drop at most.
+- `he-ja/segmenter.ts` finds words like the Chinese one, and `lemmaOf` leads from a form (`食べました`) to its core word.
 - `he-zh/sounds.ts` works out tone changes (3+3, `不`, `一`) and the Hebrew sound from numbered pinyin, so neither is typed. `SpokenForm.standard` is the dictionary's form, shown before the arrow when the two differ.
 - A symbol of the lab can have `rivals`, look-alikes that come first among the wrong answers, and `ScriptSystem.copyL1` renames "letters" where a script has none.
 - Fonts are those of the device (`.target-cjk`), with `lang="zh-CN"` so that the Chinese shapes are used. No font file is bundled.
@@ -139,6 +142,8 @@ The script is incremental: `scripts/seed-audio-lock.json` records the voice and 
 `-- --pack he-es` has eight different people: two each from Colombia, Mexico, Argentina and Spain (`es-co-m` … `es-es-f`). Texts are shared out among the first four by name; whatever is marked `rioplatense` or `castilian` goes to a voice from there. `estos` alone is said carefully even by the Argentine voices, so that sound pair uses `estos perros`.
 
 `-- --pack he-zh` has five people. `zh-f1`, `zh-m1`, `zh-f2` and `zh-m3` say single words; `zh-m2` reads sentences and stories only, because alone he cuts a word so short that its tone is lost. Texts go to the voices without spaces, and a story is divided at sentence ends or after 40 characters. A new voice or pair should be checked by its pitch, not by speech recognition, which guesses tones from context.
+
+`-- --pack he-ja` has two people in four voicings (`ja-f1`, `ja-m1`, `ja-f1-slow`, `ja-m1-fast`), so a vowel's length can only be judged within its word. Kana hides the melody and a lone kanji may get the wrong reading, so `RESPELLED` in `audioJobs.ts` gives the voices the spelling that they say correctly, and `SAID_ONLY_BY` names the one who does. A new lone kanji should be compared with its kana, and a new melody pair checked by its pitch.
 
 The playback adapter fetches each clip whole and plays it from a blob, because iOS requests media in byte ranges, which a cache cannot answer.
 

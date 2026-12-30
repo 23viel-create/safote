@@ -75,9 +75,9 @@ describe('pack', () => {
     })
   })
 
-  it('leaves the other packs without either support', () => {
+  it('leaves the packs in alphabets without either support', () => {
     for (const { pairId, spacingAid = 'none', rubyAid = 'none' } of listLanguagePacks()) {
-      if (pairId !== 'he-zh') expect([spacingAid, rubyAid], pairId).toEqual(['none', 'none'])
+      if (pairId !== 'he-zh' && pairId !== 'he-ja') expect([spacingAid, rubyAid], pairId).toEqual(['none', 'none'])
     }
   })
 

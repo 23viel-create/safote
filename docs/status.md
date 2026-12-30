@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.6 complete: Mandarin (`he-zh`) with word spaces and pinyin that fade, and speed in characters a minute. Six languages reach stage 12 of 12 offline. **Next:** Japanese (`he-ja`, Milestone 5.7) on the same reading supports, then two more languages (5.8–5.9). Then Capacitor (Milestone 6.0).
+**Current:** Milestone 5.7 complete: Japanese (`he-ja`) with furigana that fades, a listening layer with beats and melody, and no Latin letters. Seven languages reach stage 12 of 12 offline. **Next:** two more languages (5.8–5.9). Then Capacitor (Milestone 6.0).
 
 ## Milestones
 
@@ -27,7 +27,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.5b** — Numbers, prices, times and dates added to the first four languages, and the digits `٠–٩` in `he-ar`
 - [x] **Milestone 5.5c** — Practice-first Home, bottom bar with four tabs, one progress screen, centered and scrollable language window
 - [x] **Milestone 5.6** — Full `he-zh` pack to stage 12, and shared support for unspaced scripts: fading word spaces, fading pinyin, characters a minute
-- [ ] **Milestones 5.7–5.9** — Three more languages, each to stage 12 offline (`he-ja` next)
+- [x] **Milestone 5.7** — Full `he-ja` pack to stage 12: furigana over kanji only, beats, held breaths and the voice's drop in the listening layer
+- [ ] **Milestones 5.8–5.9** — Two more languages, each to stage 12 offline
 - [ ] **Milestone 6.0** — Capacitor wrap & native plugins
 
 ## Milestone 0 notes
@@ -202,7 +203,21 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Fixed on the way for every pack: words marked with braces in a symbol's name, a gloss on a card, a drill's cue and an imitation question were printed with the braces.
 - Existing packs, clips and records are unchanged. No database change.
 
+## Milestone 5.7 notes
+
+- `he-ja`: 44 symbols in four groups, 18 sound pairs in four voicings by two people, 242 words, 33 patterns (13 of them exchanges), 13 cards, 10 stories of 160–240 characters, 8 probes, 735 clips (12.1 MB). Tests prove stage 12 with the pack's own content only, and that no Latin letter appears in the pack's texts or explanations.
+- `speedUnit` is again the existing `readingSpeedUnit`. The speed gates run from 50 to 350 characters a minute.
+- Sound pairs can carry a meaning under each choice (`meaningsL1`): 箸 and 橋 have the same furigana, so nothing else tells a beginner which is which.
+- Voices: only Nanami and Keita answer. The other Japanese names are refused.
+- Measured: `おばあさん` is 1.16–1.24 times as long as `おばさん`; the closure of `きって` is 150–250 ms and of `きて` 30–80 ms. `よっか` and `ようか` have the same number of beats, so what differs is the closure (100–280 ms against 40–120 ms), not the length. The drop comes after `は` in 箸, after `し` in 橋 and not at all in 端, in all four voicings.
+- The voices misread some words, so `audioJobs.ts` respells them. Alone, eleven kanji got their Chinese reading (音 as `おん`), 一日 was said `いちにち`, and Nanami says 飴 like 雨, so Keita says it. The pair is `雨は好き` / `飴は好き`, which both say correctly.
+- Speech recognition heard the right sounds in 646 of 735 clips, and all ten stories by 99% or more. The misses are nearly all clips of one short word. It writes 雨 for both words of that pair, so melody was checked by pitch only.
+- Accents of single words were compared with the Open JTalk dictionary. Where two are in use (`難しい`, `自転車`), the pack shows one.
+- Fixed for every pack: `」` and `』` close a sentence. Existing packs, clips and records are unchanged. No database change.
+
 ## Open items
+
+- **`he-ja` needs a Japanese speaker's review.** Nobody has checked the wording, the accents or the clips by ear. Listen first to the melody pairs, then to single kanji and dates.
 
 - **`he-zh` needs a Chinese speaker's review.** Nobody has checked the wording, the Hebrew sounds or the clips by ear. Listen first to the sound pairs, then to the tone changes (`不是`, `一个`, `水果`).
 
@@ -218,7 +233,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es` and `he-zh`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh` and `he-ja`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.

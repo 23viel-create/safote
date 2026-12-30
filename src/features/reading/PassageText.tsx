@@ -155,7 +155,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
           style={{ marginInlineEnd: hasGap ? `${wordGapEm(spacingAid, pass)}em` : undefined }}
           className={wordLook(index, at)}
         >
-          <RubyWord surface={token.surface} ruby={rubyOf(token, pass)} />
+          <RubyWord surface={token.surface} ruby={rubyOf(token, pass)} parts={token.rubyParts} />
         </span>
       )
     })
@@ -295,8 +295,9 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
           </div>
           {peekedToken && explanation?.heard && (
             <div className="mt-1">
-              {/* The pinyin already stands beside the word, unless it is said in another way. */}
-              {explanation.heard.standard === undefined ? (
+              {/* The pronunciation already stands beside the word, unless there is more to say. */}
+              {explanation.heard.standard === undefined &&
+              explanation.heard.spoken === peekedToken.ruby ? (
                 <Transliteration as="p" className="text-muted">
                   {explanation.heard.soundL1}
                 </Transliteration>

@@ -167,6 +167,8 @@ export interface FoundationCard extends FoundationCardRef {
 export interface HvptPair {
   id: string
   words: readonly [string, string]
+  /** What each word means, where a beginner could not tell the two apart by how they are written. */
+  meaningsL1?: readonly [string, string]
   /** Who says these words, if not every voice of the pack. At least two, so that they change. */
   speakerIds?: readonly string[]
   /**

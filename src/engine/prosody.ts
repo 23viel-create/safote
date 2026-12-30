@@ -38,7 +38,7 @@ export interface Sentence {
   endMs: number
 }
 
-const SENTENCE_END = /[.!?…。！？؟]["'”’)\]]*$/u
+const SENTENCE_END = /[.!?…。！？؟]["'”’」』)\]]*$/u
 const FADE_MS = 200
 
 /** Groups phrases into sentences by the punctuation that closes them. */

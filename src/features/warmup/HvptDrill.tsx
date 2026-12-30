@@ -108,6 +108,11 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
               isRecall={!isAnswered && trial.words.every(canRead)}
               rubyMoment="always"
             />
+            {trial.meaningsL1 && (
+              <bdi dir={l1Dir} data-meaning className="font-l1 text-sm text-muted">
+                {trial.meaningsL1[i]}
+              </bdi>
+            )}
             {trial.regions && (
               <bdi dir={l1Dir} data-region className="font-l1 text-sm">
                 {trial.regions[i]!.labelL1}

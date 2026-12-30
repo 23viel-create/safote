@@ -404,11 +404,19 @@ export type SpacingAid = 'none' | 'fading_word_spaces'
 /** `fading_ruby`: the pronunciation stands above a word until the word is read without it. */
 export type RubyAid = 'none' | 'fading_ruby'
 
+/** Letters of a word, with the pronunciation above them if they need one. */
+export interface RubyPart {
+  text: string
+  ruby?: string
+}
+
 /** One word or punctuation mark of a text that is printed without spaces. */
 export interface TextToken {
   surface: string
   /** Pronunciation in the target language's own letters, as a dictionary gives it. */
   ruby?: string
+  /** Where only some letters of the word need it: the word in parts, each with its own. */
+  rubyParts?: readonly RubyPart[]
   /** The unit that the word belongs to. */
   unitId?: string
   /** How it is said in this place, where that differs from `ruby`. */
@@ -423,6 +431,8 @@ export interface SpokenForm {
   spoken: string
   /** How that sounds, in L1 letters. */
   soundL1: string
+  /** Its length and melody in a few words, for languages where these tell words apart. */
+  noteL1?: string
 }
 
 /**
@@ -464,6 +474,8 @@ export interface LanguagePack {
   readonly orthographyAid?: OrthographyAid
   /** Support for a script without spaces between words. Absent means `none`. */
   readonly spacingAid?: SpacingAid
+  /** Printed without spaces, also if the pack adds none for beginners. */
+  readonly isUnspaced?: boolean
   /** Pronunciation above words that are new. Absent means `none`. */
   readonly rubyAid?: RubyAid
   /** Words, in small letters and without marks, that mean something else when stressed elsewhere. */

@@ -42,6 +42,8 @@ describe('room between words', () => {
     expect(wordSeparator({})).toBe(' ')
     expect(wordSeparator({ spacingAid: 'none' })).toBe(' ')
     expect(wordSeparator(SPACES)).toBe('')
+    // A script may have no spaces and need none.
+    expect(wordSeparator({ spacingAid: 'none', isUnspaced: true })).toBe('')
   })
 
   it('comes only between two words, never beside punctuation or at the end', () => {

@@ -6,7 +6,7 @@
     npm run generate:audio -- --only letters  # the same for one group
     npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders (he-en only)
-    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es or he-zh
+    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es, he-zh or he-ja
     npm run generate:audio -- --concurrency 2 # requests at a time; the default depends on the pair
 
 Every recording is saved in .cache/seed-audio as soon as it arrives, so a run that stops or fails
@@ -96,6 +96,14 @@ HE_ZH_VOICES = {
     "zh-m2": "zh-CN-YunyangNeural",
     "zh-m3": "zh-CN-YunxiaNeural",
 }
+# Only two Japanese voices answer; the other names are refused. Each also speaks at another pitch
+# and pace, far enough apart that the length of a vowel can only be judged within its word.
+HE_JA_VOICES = {
+    "ja-f1": "ja-JP-NanamiNeural",
+    "ja-m1": "ja-JP-KeitaNeural",
+    "ja-f1-slow": "ja-JP-NanamiNeural@-20Hz,-25%",
+    "ja-m1-fast": "ja-JP-KeitaNeural@+20Hz,+5%",
+}
 # Pairs with a manifest beside the audio, and what their synthetic clips are: a stand-in until
 # someone records them, or good enough to learn from.
 MANIFEST_PAIRS = {
@@ -104,6 +112,7 @@ MANIFEST_PAIRS = {
     "he-fr": {"voices": HE_FR_VOICES, "source": "synthetic_voice"},
     "he-es": {"voices": HE_ES_VOICES, "source": "synthetic_voice"},
     "he-zh": {"voices": HE_ZH_VOICES, "source": "synthetic_voice"},
+    "he-ja": {"voices": HE_JA_VOICES, "source": "synthetic_voice"},
 }
 VOICES = {
     "us-m1": "en-US-GuyNeural",
@@ -136,7 +145,7 @@ PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
 # Requests at a time. The Russian voices answer slowly and refuse more than a few.
-CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6}
+CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6, "he-ja": 6}
 ATTEMPT_TIMEOUT_S = 20
 # An answer that comes at all starts within a few seconds, so a silent request is dropped early.
 FIRST_CHUNK_TIMEOUT_S = 7
@@ -148,7 +157,7 @@ VOICE_DOWN_AFTER = 4
 PROGRESS_EVERY = 25
 # Longer readings are recorded in parts, so that a dropped request costs little.
 MAX_PART_CHARS = 90
-# A Chinese character is a whole syllable.
+# A character of Chinese or Japanese is a whole syllable or more.
 MAX_PART_HAN = 40
 PAUSE_BETWEEN_PARTS_MS = 480
 CACHE_DIR = ROOT / ".cache/seed-audio"
@@ -200,13 +209,14 @@ def voice_of(group: str, job: dict, lock: dict) -> str:
     return PATTERN_VOICES[sum(job["path"].encode()) % len(PATTERN_VOICES)]
 
 
-def is_han(text: str) -> bool:
-    return any("\u4e00" <= c <= "\u9fff" for c in text)
+def is_unspaced(text: str) -> bool:
+    """Chinese or Japanese: Chinese characters, or the two syllable scripts."""
+    return any("\u3040" <= c <= "\u30ff" or "\u4e00" <= c <= "\u9fff" for c in text)
 
 
 def join(phrases: list[str]) -> str:
-    """Puts phrases together as they are printed: Chinese has no spaces."""
-    return ("" if is_han(phrases[0]) else " ").join(phrases)
+    """Puts phrases together as they are printed: Chinese and Japanese have no spaces."""
+    return ("" if is_unspaced(phrases[0]) else " ").join(phrases)
 
 
 def job_text(job: dict) -> str:
@@ -393,7 +403,7 @@ class Recorder:
                 try:
                     # A voice with a pitch of its own has no plain form, and without spaces the
                     # words could not be told apart.
-                    has_plain = "@" not in voice and not is_han(text)
+                    has_plain = "@" not in voice and not is_unspaced(text)
                     ask = self.request_plain if attempt and has_plain else self.request
                     audio, boundaries = await asyncio.wait_for(ask(text, voice), ATTEMPT_TIMEOUT_S)
                     break
@@ -482,10 +492,10 @@ def parts_of(job: dict) -> list[tuple[str, list[str]]]:
         voice = job["voices"][speaker]
         if parts and parts[-1][0] == voice:
             phrases = parts[-1][1]
-            is_chinese = is_han(phrase)
-            end = phrases[-1].rstrip("”" if is_chinese else "»\"")[-1]
-            is_sentence_over = end in ("。？！…" if is_chinese else ".?!")
-            limit = MAX_PART_HAN if is_chinese else MAX_PART_CHARS
+            unspaced = is_unspaced(phrase)
+            end = phrases[-1].rstrip("”」』" if unspaced else "»\"")[-1]
+            is_sentence_over = end in ("。？！…" if unspaced else ".?!")
+            limit = MAX_PART_HAN if unspaced else MAX_PART_CHARS
             if not is_sentence_over or len(join([*phrases, phrase])) <= limit:
                 phrases.append(phrase)
                 continue

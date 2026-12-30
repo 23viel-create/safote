@@ -17,8 +17,10 @@ export const wordGapEm = (aid: SpacingAid | undefined, pass: ReadingPass): numbe
   aid === 'fading_word_spaces' ? WORD_GAP_EM[pass] : 0
 
 /** What stands between two words or phrases when a text is put together. */
-export const wordSeparator = ({ spacingAid }: Pick<LanguagePack, 'spacingAid'>): '' | ' ' =>
-  spacingAid === 'fading_word_spaces' ? '' : ' '
+export const wordSeparator = ({
+  spacingAid,
+  isUnspaced = spacingAid === 'fading_word_spaces',
+}: Pick<LanguagePack, 'spacingAid' | 'isUnspaced'>): '' | ' ' => (isUnspaced ? '' : ' ')
 
 /** How well a word is known: its meetings so far, and its successful recalls. */
 export interface WordFamiliarity {

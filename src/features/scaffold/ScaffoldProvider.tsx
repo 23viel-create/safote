@@ -45,7 +45,11 @@ export function ScaffoldProvider({ children }: { children: ReactNode }) {
         (hasRuby &&
           seed
             .tokenizeText?.(text)
-            .map((token) => ({ surface: token.surface, ruby: rubyOf(token, moment) }))) ||
+            .map((token) => ({
+              surface: token.surface,
+              ruby: rubyOf(token, moment),
+              parts: token.rubyParts,
+            }))) ||
         null,
       transliterate: (text: string) => {
         if (!isOpen || !seed.transliterate) return null

@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { ReadingPass } from '../engine/cjkReading'
-import type { TextToken } from '../engine/types'
+import type { RubyPart, TextToken } from '../engine/types'
 
 /**
  * How much help a word gets: that of a reading pass, or `always` where its sound is the point
@@ -12,6 +12,8 @@ export type RubyMoment = ReadingPass | 'always'
 export interface AnnotatedWord {
   surface: string
   ruby: string | null
+  /** Which letters it belongs to, if not to the whole word. */
+  parts?: readonly RubyPart[]
 }
 
 /** The support that accompanies target text until the learner reads the script. */

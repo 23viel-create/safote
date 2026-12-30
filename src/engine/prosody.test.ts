@@ -48,6 +48,12 @@ describe('splitSentences', () => {
       [3500, 4200],
     ])
   })
+
+  it('knows the full stops and corner quotes of East Asian scripts', () => {
+    const texts = ['「大丈夫です。」', '『はい』と', '言いました。']
+    const sentences = splitSentences(texts.map((text, i) => phrase(text, i * 1000, i * 1000 + 800)))
+    expect(sentences.map((s) => s.phrases.length)).toEqual([1, 2])
+  })
 })
 
 it('carries stress over to a transliteration with the same words', () => {

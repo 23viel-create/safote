@@ -9,6 +9,7 @@ export interface HvptTrial {
   contrastId: string
   words: readonly [string, string]
   answer: 0 | 1
+  meaningsL1?: readonly [string, string]
   speakerId: string
   /** When the question is where the speaker is from: one voice and one label for each side. */
   regions?: readonly [TrialRegion, TrialRegion]
@@ -75,7 +76,8 @@ export function buildHvptTrials(
   for (const pair of pairs) {
     const previous = trials.at(-1)?.speakerId
     const answer = random() < 0.5 ? 0 : 1
-    const trial = { contrastId: pair.id, words: pair.words, answer } as const
+    const { id: contrastId, words, meaningsL1 } = pair
+    const trial = { contrastId, words, answer, ...(meaningsL1 && { meaningsL1 }) } as const
     if (pair.regions) {
       const [first, second] = pair.regions.map(({ labelL1, speakerIds }) => ({
         labelL1,
