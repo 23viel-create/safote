@@ -25,6 +25,8 @@ export interface UnitLearningMetadata {
   rootLetters?: readonly string[]
   /** Positions of letters in the unit's text that are not heard. */
   silentIndices?: readonly number[]
+  /** Positions of letters in the unit's text that are said long, though nothing shows it. */
+  geminateIndices?: readonly number[]
   /** How the unit sounds, in L1 letters, with what everyday speech makes of it. */
   heard?: SpokenForm
   /** What the unit is made of, with L2 parts in braces. */
@@ -164,11 +166,23 @@ export interface FoundationCard extends FoundationCardRef {
   drills: readonly FoundationDrillItem[]
 }
 
+export interface SpelledWord {
+  text: string
+  geminateIndices: readonly number[]
+}
+
 export interface HvptPair {
   id: string
   words: readonly [string, string]
   /** What each word means, where a beginner could not tell the two apart by how they are written. */
   meaningsL1?: readonly [string, string]
+  /**
+   * For words that are spelled alike: how each looks on screen, with the letters said long.
+   * `words` then only names the two, so that each has its own clip.
+   */
+  spelled?: readonly [SpelledWord, SpelledWord]
+  /** What to listen for or how the sound is made, in L1. It is there before the answer. */
+  noteL1?: string
   /** Who says these words, if not every voice of the pack. At least two, so that they change. */
   speakerIds?: readonly string[]
   /**

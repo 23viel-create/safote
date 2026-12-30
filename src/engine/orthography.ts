@@ -1,21 +1,24 @@
 import type { LexicalUnit, OrthographyAid } from './types'
 
 /**
- * Letters that are written but not heard. They look lighter at first and take on the ordinary
- * color step by step, so that in the end the page looks like any other.
+ * What the spelling hides: letters that are written but not heard look lighter at first, and
+ * letters that are said long carry a mark. Both fade step by step, so that in the end the page
+ * looks like any other.
  */
 
-/** How much lighter silent letters are: clearly, a little, or not at all. */
+/** How much the letters stand out: clearly, a little, or not at all. */
 export type SilentFade = 'light' | 'partial' | 'none'
+
+const hasFade = (aid: OrthographyAid | undefined) => aid !== undefined && aid !== 'none'
 
 /** @param step 1 is the first meeting. */
 export function fadeForExposure(aid: OrthographyAid | undefined, step: number): SilentFade {
-  if (aid !== 'silent_letter_fade' || step >= 5) return 'none'
+  if (!hasFade(aid) || step >= 5) return 'none'
   return step >= 3 ? 'partial' : 'light'
 }
 
 export function fadeForPass(aid: OrthographyAid | undefined, pass: 1 | 2 | 3): SilentFade {
-  if (aid !== 'silent_letter_fade' || pass === 3) return 'none'
+  if (!hasFade(aid) || pass === 3) return 'none'
   return pass === 2 ? 'partial' : 'light'
 }
 
@@ -72,3 +75,35 @@ export const silentWithin = (
   length: number,
 ): number[] =>
   silentIndices.filter((i) => i >= start && i < start + length).map((i) => i - start)
+
+/** The letters of a text that the aid of its language is about. */
+export const aidedIndices = ({
+  silentIndices,
+  geminateIndices,
+}: {
+  silentIndices?: readonly number[]
+  geminateIndices?: readonly number[]
+}): readonly number[] | undefined => silentIndices ?? geminateIndices
+
+/** Writes letters that sound the same in one way, for comparing answers. */
+export function foldLetters(text: string, equivalentLetters: readonly string[] = []): string {
+  if (equivalentLetters.length === 0) return text
+  return [...text]
+    .map((letter) => equivalentLetters.find((set) => set.includes(letter))?.[0] ?? letter)
+    .join('')
+}
+
+/** `variant`: another letter with the same sound, which is a slip of spelling and no mistake. */
+export type LetterMatch = 'same' | 'variant' | 'different'
+
+export function matchLetter(
+  typed: string | undefined,
+  expected: string,
+  equivalentLetters?: readonly string[],
+): LetterMatch {
+  if (typed === expected) return 'same'
+  if (typed === undefined || typed === '') return 'different'
+  return foldLetters(typed, equivalentLetters) === foldLetters(expected, equivalentLetters)
+    ? 'variant'
+    : 'different'
+}

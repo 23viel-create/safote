@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { AnnotatedText } from '../../components/AnnotatedText'
-import { SilentLetters } from '../../components/SilentLetters'
+import { AidedLetters } from '../../components/AidedLetters'
 import { heardRtMs, rateResponse } from '../../engine/drills'
 import { applyActiveReview } from '../../engine/fsrs'
 import { recordReadingRecall } from '../../engine/cjkReading'
 import { recallModeOf, scriptPhaseOf } from '../../engine/transliteration'
+import { aidedIndices } from '../../engine/orthography'
 import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
@@ -27,7 +28,7 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
   const pack = useActivePack()
   const { seed, letters, updateUnit } = useLearner()
   const fade = useSilentFade(unit)
-  const { semanticCategories, semanticAnswer, meaningL1, audioUrl, silentIndices } = seed.catalog[unit.id]!
+  const { semanticCategories, semanticAnswer, meaningL1, audioUrl } = seed.catalog[unit.id]!
   // Fixed for the item: the answer itself may move the word on to its next phase.
   const [mode] = useState(() =>
     recallModeOf(pack.scriptPolicy, unit, pack.scriptSystem, letters),
@@ -117,7 +118,7 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
         <WordStage
           word={
             (pack.rubyAid ?? 'none') === 'none' ? (
-              <SilentLetters text={unit.text} silentIndices={silentIndices} fade={fade} />
+              <AidedLetters text={unit.text} indices={aidedIndices(seed.catalog[unit.id]!)} fade={fade} />
             ) : (
               <AnnotatedText text={unit.text} moment={isAnswered ? 'always' : 2} />
             )

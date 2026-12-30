@@ -23,7 +23,7 @@ export interface CoverageOptions {
 }
 
 /** Points after which a capital letter is expected and so says nothing about names. */
-const CAPITALIZATION_POINT = /[.!?…。！？؟]+["'”’)\]]*\s+|["“”„«»:]|\n+/u
+const CAPITALIZATION_POINT = /[.!?…。！？؟\u1362\u1367]+["'”’)\]]*\s+|["“”„«»:]|\n+/u
 
 function startsWithCapital(token: string): boolean {
   const first = [...token][0] ?? ''

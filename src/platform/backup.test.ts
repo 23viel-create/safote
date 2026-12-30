@@ -156,6 +156,11 @@ describe('files with a fault', () => {
     ['no language', (f) => (f.tables.sessionLogs[0].pairId = ''), 'damaged (sessionLogs[0].pairId)'],
     ['audio from elsewhere', (f) => (f.tables.passages[0].audioUrl = 'https://x.test/a.mp3'), 'damaged (passages[0].audioUrl)'],
     [
+      'a long letter that is no position',
+      (f) => (f.tables.passages[0].phrases[0].geminateIndices = ['x']),
+      'damaged (passages[0].phrases[0].geminateIndices[0])',
+    ],
+    [
       'a bad setting',
       (f) => (f.tables.settings.find((s: any) => s.key === 'he-en:pacerSpeed').value = 'fast'),
       'damaged (he-en:pacerSpeed)',

@@ -54,6 +54,12 @@ describe('splitSentences', () => {
     const sentences = splitSentences(texts.map((text, i) => phrase(text, i * 1000, i * 1000 + 800)))
     expect(sentences.map((s) => s.phrases.length)).toEqual([1, 2])
   })
+
+  it('knows the Ethiopic full stop, but not the comma, as an end', () => {
+    const texts = ['a\u1363', 'b\u1362\u201d', 'c\u1362']
+    const sentences = splitSentences(texts.map((text, i) => phrase(text, i * 1000, i * 1000 + 800)))
+    expect(sentences.map((s) => s.phrases.length)).toEqual([2, 1])
+  })
 })
 
 it('carries stress over to a transliteration with the same words', () => {

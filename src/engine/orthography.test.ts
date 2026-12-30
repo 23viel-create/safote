@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  aidedIndices,
   exposureOf,
   fadeForExposure,
   fadeForPass,
+  foldLetters,
+  matchLetter,
   parseSilentMarkup,
   silentWithin,
   splitSilent,
@@ -19,6 +22,15 @@ describe('fading', () => {
 
   it('goes the same way over the three passes of a text', () => {
     expect(([1, 2, 3] as const).map((pass) => fadeForPass('silent_letter_fade', pass))).toEqual([
+      'light', 'partial', 'none',
+    ])
+  })
+
+  it('is the same for long letters as for silent ones', () => {
+    expect([1, 2, 3, 4, 5].map((step) => fadeForExposure('gemination_fade', step))).toEqual([
+      'light', 'light', 'partial', 'partial', 'none',
+    ])
+    expect(([1, 2, 3] as const).map((pass) => fadeForPass('gemination_fade', pass))).toEqual([
       'light', 'partial', 'none',
     ])
   })
@@ -74,5 +86,32 @@ describe('splitting', () => {
     const start = words.slice(0, petit).join('').length
     expect(silentWithin(silentIndices, start, 'petit'.length)).toEqual([4])
     expect(silentWithin(undefined, start, 5)).toEqual([])
+  })
+})
+
+describe('letters that sound alike', () => {
+  const alike = ['aàá', 'zs']
+
+  it('takes one for the other, and only within a set', () => {
+    expect(matchLetter('a', 'a', alike)).toBe('same')
+    expect(matchLetter('à', 'a', alike)).toBe('variant')
+    expect(matchLetter('à', 'á', alike)).toBe('variant')
+    expect(matchLetter('s', 'a', alike)).toBe('different')
+    expect(matchLetter('t', 'd', alike)).toBe('different')
+    expect(matchLetter(undefined, 'a', alike)).toBe('different')
+  })
+
+  it('changes nothing in a script without such letters', () => {
+    expect(matchLetter('à', 'a')).toBe('different')
+    expect(foldLetters('àsz')).toBe('àsz')
+    expect(foldLetters('àsz', alike)).toBe('azz')
+  })
+})
+
+describe('what the aid points at', () => {
+  it('is either the silent letters or the long ones', () => {
+    expect(aidedIndices({ silentIndices: [2] })).toEqual([2])
+    expect(aidedIndices({ geminateIndices: [1, 3] })).toEqual([1, 3])
+    expect(aidedIndices({})).toBeUndefined()
   })
 })

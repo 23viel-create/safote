@@ -50,7 +50,7 @@ export function isPlausibleReading(
   return unitCount / (elapsedMs / 60_000) <= pacerSpeed.max * MAX_PLAUSIBLE_FACTOR
 }
 
-const CLAUSE_END = /(?<=[.!?…。！？؟,;:،؛]["'”’)\]]*)\s+/u
+const CLAUSE_END = /(?<=[.!?…。！？؟\u1362\u1367,;:،؛\u1363-\u1366]["'”’)\]]*)\s+/u
 
 const UNSPACED_CLAUSE_END = /(?<=[。！？，；：…][”’」』）]*)(?![。！？，；：…”’」』）])/u
 

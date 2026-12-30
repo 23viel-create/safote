@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
+import { GeminateLetters } from '../../components/GeminateLetters'
 import { PlayingBars } from '../../components/PlayingBars'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { useActivePack } from '../../components/ActivePackContext'
+import { TargetText } from '../../components/TargetText'
 import { MixedText } from '../../components/MixedText'
 import { feedbackService } from '../../platform'
 import { useRefresher } from '../foundations/RefresherContext'
@@ -57,6 +59,12 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
         )}
       </h2>
 
+      {trial.noteL1 && (
+        <p data-sound-note className="rounded-2xl bg-tint px-4 py-3 text-sm leading-relaxed">
+          <MixedText isPlain>{trial.noteL1}</MixedText>
+        </p>
+      )}
+
       <div className="flex flex-1 flex-col items-center justify-center gap-4">
         <button
           type="button"
@@ -75,7 +83,9 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
                 <MixedText isPlain>
                   {answerRegion
                     ? `הפעם זה היה ${answerRegion}`
-                    : `הפעם זו הייתה {${trial.words[trial.answer]}}`}
+                    : trial.spelled && trial.meaningsL1
+                      ? `הפעם זה היה ״${trial.meaningsL1[trial.answer]}״`
+                      : `הפעם זו הייתה {${trial.words[trial.answer]}}`}
                 </MixedText>
               )}
             </span>
@@ -102,12 +112,22 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
                   : 'incorrect'
             }
           >
-            <ScaffoldedText
-              text={word}
-              soundClassName="text-base"
-              isRecall={!isAnswered && trial.words.every(canRead)}
-              rubyMoment="always"
-            />
+            {trial.spelled ? (
+              <TargetText>
+                <GeminateLetters
+                  text={trial.spelled[i]!.text}
+                  indices={trial.spelled[i]!.geminateIndices}
+                  fade="light"
+                />
+              </TargetText>
+            ) : (
+              <ScaffoldedText
+                text={word}
+                soundClassName="text-base"
+                isRecall={!isAnswered && trial.words.every(canRead)}
+                rubyMoment="always"
+              />
+            )}
             {trial.meaningsL1 && (
               <bdi dir={l1Dir} data-meaning className="font-l1 text-sm text-muted">
                 {trial.meaningsL1[i]}

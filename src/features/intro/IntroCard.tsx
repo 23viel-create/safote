@@ -7,6 +7,7 @@ import { MixedText } from '../../components/MixedText'
 import { Transliteration } from '../../components/Transliteration'
 import { TargetText } from '../../components/TargetText'
 import { markUnitIntroduced } from '../../engine/fsrs'
+import { aidedIndices } from '../../engine/orthography'
 import type { LexicalUnit } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { UnitText, useUnitScript } from '../scaffold/UnitText'
@@ -78,7 +79,7 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
               <LetterTiles
                 words={words}
                 emphasis="slots"
-                silent={{ indices: metadata.silentIndices, fade }}
+                aided={{ indices: aidedIndices(metadata), fade }}
               />
             </span>
           </>

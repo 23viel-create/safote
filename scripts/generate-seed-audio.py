@@ -6,7 +6,7 @@
     npm run generate:audio -- --only letters  # the same for one group
     npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders (he-en only)
-    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es, he-zh or he-ja
+    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es, he-zh, he-ja or he-am
     npm run generate:audio -- --concurrency 2 # requests at a time; the default depends on the pair
 
 Every recording is saved in .cache/seed-audio as soon as it arrives, so a run that stops or fails
@@ -105,6 +105,15 @@ HE_JA_VOICES = {
     "ja-f1-slow": "ja-JP-NanamiNeural@-20Hz,-25%",
     "ja-m1-fast": "ja-JP-KeitaNeural@+20Hz,+5%",
 }
+# The only two Amharic voices, each also at another pitch and pace. They read every spelling in one
+# way and ignore the sign for a long consonant, so their clips are drafts: see `RESPELLED` in
+# src/languages/he-am/seed/audioJobs.ts for the pairs in which that length is the point.
+HE_AM_VOICES = {
+    "am-f1": "am-ET-MekdesNeural",
+    "am-m1": "am-ET-AmehaNeural",
+    "am-f1-low": "am-ET-MekdesNeural@-25Hz,-15%",
+    "am-m1-high": "am-ET-AmehaNeural@+20Hz,-5%",
+}
 # Pairs with a manifest beside the audio, and what their synthetic clips are: a stand-in until
 # someone records them, or good enough to learn from.
 MANIFEST_PAIRS = {
@@ -114,6 +123,7 @@ MANIFEST_PAIRS = {
     "he-es": {"voices": HE_ES_VOICES, "source": "synthetic_voice"},
     "he-zh": {"voices": HE_ZH_VOICES, "source": "synthetic_voice"},
     "he-ja": {"voices": HE_JA_VOICES, "source": "synthetic_voice"},
+    "he-am": {"voices": HE_AM_VOICES, "source": "synthetic_placeholder"},
 }
 VOICES = {
     "us-m1": "en-US-GuyNeural",
@@ -146,7 +156,7 @@ PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
 # Requests at a time. The Russian voices answer slowly and refuse more than a few.
-CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6, "he-ja": 6}
+CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6, "he-ja": 6, "he-am": 4}
 ATTEMPT_TIMEOUT_S = 20
 # An answer that comes at all starts within a few seconds, so a silent request is dropped early.
 FIRST_CHUNK_TIMEOUT_S = 7
@@ -509,8 +519,8 @@ def parts_of(job: dict) -> list[tuple[str, list[str]]]:
         if parts and parts[-1][0] == voice:
             phrases = parts[-1][1]
             unspaced = is_unspaced(phrase)
-            end = phrases[-1].rstrip("”」』" if unspaced else "»\"")[-1]
-            is_sentence_over = end in ("。？！…" if unspaced else ".?!")
+            end = phrases[-1].rstrip("”」』" if unspaced else "»\"”’")[-1]
+            is_sentence_over = end in ("。？！…" if unspaced else ".?!።")
             limit = MAX_PART_HAN if unspaced else MAX_PART_CHARS
             if not is_sentence_over or len(join([*phrases, phrase])) <= limit:
                 phrases.append(phrase)

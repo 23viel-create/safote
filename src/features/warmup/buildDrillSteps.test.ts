@@ -99,4 +99,15 @@ describe('buildHvptTrials', () => {
     // Ordinary pairs never carry a label that would give the answer away.
     expect(buildHvptTrials(seed.hvpt, {}, 6, seeded()).every(({ regions }) => regions === undefined)).toBe(true)
   })
+
+  it('spells two words that look the same, and says what to listen for', () => {
+    const { hvpt } = getSeedPack('he-am')
+    const pairs = hvpt.pairs.filter(({ spelled }) => spelled)
+    expect(pairs).toHaveLength(7)
+    for (const { contrastId, spelled, noteL1 } of buildHvptTrials({ ...hvpt, pairs }, {}, 14, seeded())) {
+      const pair = pairs.find(({ id }) => id === contrastId)!
+      expect(spelled).toEqual(pair.spelled)
+      expect(noteL1).toBe(pair.noteL1)
+    }
+  })
 })

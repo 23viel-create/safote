@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { AnnotatedText } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
-import { SilentLetters } from '../../components/SilentLetters'
+import { AidedLetters } from '../../components/AidedLetters'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
 import { type ScriptMoment, scriptPhaseOf, scriptView } from '../../engine/transliteration'
+import { aidedIndices } from '../../engine/orthography'
 import type { LexicalUnit } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { useSilentFade } from '../shared/useSilentFade'
@@ -71,9 +72,9 @@ export function UnitText({ unit, moment, className = '', onOpenSound }: UnitText
           />
         ) : (
           <TargetText className={className}>
-            <SilentLetters
+            <AidedLetters
               text={unit.text}
-              silentIndices={seed.catalog[unit.id]?.silentIndices}
+              indices={aidedIndices(seed.catalog[unit.id] ?? {})}
               fade={fade}
             />
           </TargetText>

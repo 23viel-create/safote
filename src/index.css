@@ -136,6 +136,44 @@
   line-height: 1.5;
 }
 
+/* Every current system has a face for Ethiopic. `lang` alone does not always find it. */
+.target-ethiopic,
+.target-ethiopic .font-reading {
+  font-family:
+    system-ui, -apple-system, 'Noto Sans Ethiopic', 'Noto Serif Ethiopic', Kefa, Ebrima, Nyala,
+    'Abyssinica SIL', sans-serif;
+  /* No device has a slanted Fidel, and a slanted one is none. */
+  font-synthesis: weight;
+}
+
+/* Fidel is as tall as its line, and needs room for the marks above it. */
+.target-ethiopic.leading-none {
+  line-height: 1.4;
+}
+
+/* Two dots above a letter that is said long, where the character for them would stand. */
+.geminate {
+  position: relative;
+}
+
+.geminate::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: -0.02em;
+  height: 0.17em;
+  margin-inline: auto;
+  width: 0.5em;
+  background: radial-gradient(circle, var(--color-accent) 0.075em, transparent 0.085em) 0 0 / 0.25em
+    100%;
+  pointer-events: none;
+  transition: opacity 160ms;
+}
+
+.geminate[data-geminate='partial']::before {
+  opacity: 0.45;
+}
+
 /* The pronunciation above a word. It is help, so it stays quiet, and is not copied along. */
 rt {
   font-size: max(0.48em, 0.6875rem);
@@ -155,6 +193,7 @@ rt {
 .font-l1,
 .target-cjk .font-l1,
 .target-ja .font-l1,
+.target-ethiopic .font-l1,
 .target-arabic .font-l1 {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Hebrew', Arial, sans-serif;
 }

@@ -1,12 +1,12 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`).
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`).
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
-Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, `-- --pack he-es` for Spanish, `-- --pack he-zh` for Mandarin, or `-- --pack he-ja` for Japanese; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
+Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, `-- --pack he-es` for Spanish, `-- --pack he-zh` for Mandarin, `-- --pack he-ja` for Japanese, or `-- --pack he-am` for Amharic; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
 
 ## 4-layer architecture boundaries
 
@@ -69,7 +69,11 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Word spaces in a script without spaces are margins (`wordGapEm`), never characters in the text; pinyin is drawn only by `<AnnotatedText>` or `<RubyWord>`. Both follow the pass and the word's record through `engine/cjkReading.ts`, and neither appears in a probe.
 - Chinese sources mark words with spaces; `print()` removes them. Every word needs a row in `he-zh/seed/wordTable.ts` or the lexicon. Pinyin is stored numbered and as in the dictionary; `he-zh/sounds.ts` works out tone changes and the Hebrew sound. Never type those by hand.
 - Japanese sources mark words with spaces too. A reading is kana with `'` where the voice drops, and `he-ja/sounds.ts` works out furigana, Hebrew sound, beats and melody from it. No Latin letters anywhere in the pack. Corrections for the voices go to `RESPELLED` in `audioJobs.ts`, never into the text.
-- Text in Chinese or Japanese characters uses the device's fonts with an exact `lang` (`zh-CN`, `ja`). Never bundle a CJK font.
+- Text in Chinese or Japanese characters or in Fidel uses the device's fonts with an exact `lang` (`zh-CN`, `ja`, `am`). Never bundle a CJK or Ethiopic font.
+- Long consonants are positions (`geminateIndices`), never `U+135F` or other changes to the text, and are drawn only by `<AidedLetters>`: full in pass 1 and exposures 1–2, partial in pass 2 and exposures 3–4, nothing afterwards or in probes.
+- Amharic sources mark the sound with `+` (long), `~` / `_` (short vowel said or not) and `#` (second reading of a homograph); the app gets plain Fidel. Every word form needs an entry in `he-am/seed/wordForms.ts`, and `he-am/sounds.ts` writes the Hebrew sound from it. Never type that sound by hand.
+- Letters that are written differently and sound the same are listed in `ScriptSystem.equivalentLetters`: a learner who picks the other one is right and gets a gentle note. Never list letters that change the meaning there.
+- An acoustic claim about `he-am` clips comes from measuring them. Never cite speech recognition for Amharic.
 - Reading speed is shown with `speedUnitText`; never write "words per minute" in a shared screen.
 - A clip in a dialect the learner does not speak gets a label through `<DialectNote>`, except where the region is the question. Production tasks stay in the pack's own variety.
 - French punctuation takes a no-break space for display (`keepSigns`); voices get plain spaces.

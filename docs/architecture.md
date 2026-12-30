@@ -82,6 +82,13 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 - A symbol of the lab can have `rivals`, look-alikes that come first among the wrong answers, and `ScriptSystem.copyL1` renames "letters" where a script has none.
 - Fonts are those of the device (`.target-cjk`), with `lang="zh-CN"` so that the Chinese shapes are used. No font file is bundled.
 
+**Fidel (`he-am`).** Each sign is a consonant with one of seven vowels, so the lab teaches rows, not signs.
+
+- `scriptLayout: 'abugida_matrix'` makes the letters screen draw `<SymbolMatrix>`: one row of seven per symbol, grouped by `ScriptSymbol.rowFamilyId` under the families in `ScriptSystem.rowFamilies` (how many legs a letter has), with `rowHeadsL1` above the columns. Other packs keep the cards.
+- `orthographyAid: 'gemination_fade'` uses `PhraseChunk.geminateIndices` and fades like silent letters: full, partial, nothing. `<AidedLetters>` picks between the two aids. The dots are a CSS pseudo-element, so copied text and the text in the database stay plain.
+- `ScriptSystem.equivalentLetters` holds groups that sound the same (`ሀ ሐ ኀ`, `ሰ ሠ`, `አ ዐ`, `ጸ ፀ`, by vowel). `matchLetter` in `engine/orthography.ts` answers "same", "sounds the same" or "wrong"; the second is right and shows a spelling note.
+- Sources mark what Fidel does not write: `+` for a long consonant, `~` or `_` for a short vowel that is said or not, and `#` for the second reading of a homograph. `seed/wordForms.ts` has every word form with its marks and meaning, and `sounds.ts` turns that into pointed Hebrew (`ט!`, `ל-ל`). A homograph has two readings there, and both appear when it is tapped.
+
 **Lazy packs.** `manifest.ts` is all the app knows on start: per language its name, direction, content per tier and audio size. `loadPack(pairId)` imports rules and content as one chunk when the workspace opens, and keeps the promise. The service worker precaches every chunk with the app shell, so switching languages works offline from the first visit. `allPacks.ts` loads all of them at once and is for tests and scripts only; `manifest.test.ts` fails if the app imports it, or if a number in the manifest is wrong.
 
 **Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then add its row to `manifest.ts` and its loader to `index.ts` (`manifest.test.ts` gives the numbers), and list it in `allPacks.ts`. No DB migration or engine change is needed.
@@ -144,6 +151,8 @@ The script is incremental: `scripts/seed-audio-lock.json` records the voice and 
 `-- --pack he-zh` has five people. `zh-f1`, `zh-m1`, `zh-f2` and `zh-m3` say single words; `zh-m2` reads sentences and stories only, because alone he cuts a word so short that its tone is lost. Texts go to the voices without spaces, and a story is divided at sentence ends or after 40 characters. A new voice or pair should be checked by its pitch, not by speech recognition, which guesses tones from context.
 
 `-- --pack he-ja` has two people in four voicings (`ja-f1`, `ja-m1`, `ja-f1-slow`, `ja-m1-fast`), so a vowel's length can only be judged within its word. Kana hides the melody and a lone kanji may get the wrong reading, so `RESPELLED` in `audioJobs.ts` gives the voices the spelling that they say correctly, and `SAID_ONLY_BY` names the one who does. A new lone kanji should be compared with its kana, and a new melody pair checked by its pitch.
+
+`-- --pack he-am` has two people in four voicings (`am-f1`, `am-m1`, `am-f1-low`, `am-m1-high`), all `synthetic_placeholder`. The voices read a homograph one way and ignore `U+135F`, so `RESPELLED` doubles the long consonant in the sound pairs. A new pair must be measured (length of the word, burst of an ejective); speech recognition does not work for Amharic.
 
 A clip whose name Windows reserves (`con`, `aux`, `nul` and the like) gets the prefix `word-` in its file name only.
 

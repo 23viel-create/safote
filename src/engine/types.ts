@@ -187,6 +187,10 @@ export interface ScriptSymbol {
     /** An italic that looks like another letter. It is matched with the upright form in drills. */
     readonly isTrap?: boolean
   }[]
+  /** Which of `rowFamilies` it belongs to. A symbol without one is a tile. */
+  readonly rowFamilyId?: string
+  /** The sound of the whole row, in one or two L1 letters. */
+  readonly rowLabelL1?: string
   /** Characters that readers treat as this symbol, such as the same letter with a mark. */
   readonly variants?: readonly string[]
   readonly nameL1: string
@@ -239,6 +243,19 @@ export interface ScriptSystem {
   readonly nonJoiningLetters?: string
   /** Marks that writers usually leave out, so that a typed answer is right without them. */
   readonly optionalMarks?: string
+  /**
+   * Letters that sound the same, so that writers mix them up: each string is one such set, with
+   * the usual spelling first. In answers they count as one letter.
+   */
+  readonly equivalentLetters?: readonly string[]
+  /** For `abugida_matrix`: what heads each column, in the order of the `forms` of a symbol. */
+  readonly rowHeadsL1?: readonly string[]
+  /** For `abugida_matrix`: symbols built alike, whose forms change in the same way. */
+  readonly rowFamilies?: readonly {
+    readonly id: string
+    readonly titleL1: string
+    readonly noteL1: string
+  }[]
   /** What the symbols are called on screen, for a script without letters. */
   readonly copyL1?: ScriptCopy
 }
@@ -392,8 +409,17 @@ export interface PackUiCopy {
   readonly draftAudioBadgeL1?: string
 }
 
-/** `silent_letter_fade`: silent letters start lighter and end like all the others. */
-export type OrthographyAid = 'none' | 'silent_letter_fade'
+/**
+ * `silent_letter_fade`: silent letters start lighter and end like all the others.
+ * `gemination_fade`: letters said long, which print does not show, start with a mark that fades.
+ */
+export type OrthographyAid = 'none' | 'silent_letter_fade' | 'gemination_fade'
+
+/**
+ * `cards`: every symbol is a tile. `abugida_matrix`: a symbol is a row, with one of its `forms`
+ * for each vowel, and rows of the same build stand together.
+ */
+export type ScriptLayout = 'cards' | 'abugida_matrix'
 
 /**
  * `fading_word_spaces`: the script is printed without spaces, and the words of a text stand
@@ -472,6 +498,8 @@ export interface LanguagePack {
   readonly stressPolicy?: StressPolicy
   /** How written letters without a sound are shown while they are new. Absent means `none`. */
   readonly orthographyAid?: OrthographyAid
+  /** How the script screen arranges the symbols. Absent means `cards`. */
+  readonly scriptLayout?: ScriptLayout
   /** Support for a script without spaces between words. Absent means `none`. */
   readonly spacingAid?: SpacingAid
   /** Printed without spaces, also if the pack adds none for beginners. */
@@ -593,6 +621,8 @@ export interface PhraseChunk {
   unitIds: string[]
   /** Positions of letters in `text` that are not heard. */
   silentIndices?: number[]
+  /** Positions of letters in `text` that are said long, where the spelling does not show it. */
+  geminateIndices?: number[]
   /** Only where speech and spelling part ways. */
   heard?: SpokenForm
   /** The same text word by word, for a script without spaces. */

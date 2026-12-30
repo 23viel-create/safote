@@ -8,16 +8,16 @@ import {
   useState,
 } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { AidedLetters } from '../../components/AidedLetters'
 import { HeardToggle } from '../../components/HeardToggle'
 import { MixedText } from '../../components/MixedText'
 import { RubyWord } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
-import { SilentLetters } from '../../components/SilentLetters'
 import { SpokenLine } from '../../components/SpokenLine'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
 import { countCharacters, isBeforeWord, wordGapEm, wordSeparator } from '../../engine/cjkReading'
-import { fadeForPass, silentWithin } from '../../engine/orthography'
+import { aidedIndices, fadeForPass, silentWithin } from '../../engine/orthography'
 import { isDialogue } from '../../engine/passageOrder'
 import { splitWords } from '../../engine/stress'
 import type { PhraseChunk, ReadingPassage } from '../../engine/types'
@@ -129,7 +129,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
     peekedWord === undefined
       ? []
       : silentWithin(
-          selectedPhrase!.silentIndices,
+          aidedIndices(selectedPhrase!),
           peekedParts.slice(0, selected!.word).join('').length,
           peekedWord.length,
         )
@@ -229,10 +229,10 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                       data-word={at}
                       className={wordLook(i, at)}
                     >
-                      <SilentLetters
+                      <AidedLetters
                         text={part}
-                        silentIndices={silentWithin(
-                          phrase.silentIndices,
+                        indices={silentWithin(
+                          aidedIndices(phrase),
                           parts.slice(0, at).join('').length,
                           part.length,
                         )}
@@ -270,9 +270,9 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
             {explanation ? (
               <p data-peek>
                 <TargetText className="font-reading text-2xl leading-snug font-bold">
-                  <SilentLetters
+                  <AidedLetters
                     text={peekedWord!}
-                    silentIndices={peekedSilent}
+                    indices={peekedSilent}
                     fade="light"
                     isExplained
                   />
@@ -293,11 +293,11 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               סגירה
             </button>
           </div>
-          {peekedToken && explanation?.heard && (
+          {explanation?.heard && (
             <div className="mt-1">
               {/* The pronunciation already stands beside the word, unless there is more to say. */}
               {explanation.heard.standard === undefined &&
-              explanation.heard.spoken === peekedToken.ruby ? (
+              explanation.heard.spoken === (peekedToken ? peekedToken.ruby : peekedWord) ? (
                 <Transliteration as="p" className="text-muted">
                   {explanation.heard.soundL1}
                 </Transliteration>

@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.7b complete: the app updates itself and shows its version. Milestone 5.7: Japanese (`he-ja`) with furigana that fades, a listening layer with beats and melody, and no Latin letters. Seven languages reach stage 12 of 12 offline. **Next:** two more languages (5.8–5.9). Then Capacitor (Milestone 6.0).
+**Current:** Milestone 5.8 complete: Amharic (`he-am`) with the Fidel as rows of seven, long consonants marked by dots that fade, and draft audio. Eight languages reach stage 12 of 12 offline. **Next:** Yiddish (`he-yi`, 5.9). Then Capacitor (Milestone 6.0).
 
 ## Milestones
 
@@ -29,7 +29,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.6** — Full `he-zh` pack to stage 12, and shared support for unspaced scripts: fading word spaces, fading pinyin, characters a minute
 - [x] **Milestone 5.7** — Full `he-ja` pack to stage 12: furigana over kanji only, beats, held breaths and the voice's drop in the listening layer
 - [x] **Milestone 5.7b** — Reliable app updates: automatic checks, an update banner, a check button and the build version in Settings
-- [ ] **Milestones 5.8–5.9** — Two more languages, each to stage 12 offline
+- [x] **Milestone 5.8** — Full `he-am` pack to stage 12: rows of seven in the script lab, dots over long consonants that fade, twin letters accepted
+- [ ] **Milestone 5.9** — Yiddish (`he-yi`), to stage 12 offline
 - [ ] **Milestone 6.0** — Capacitor wrap & native plugins
 
 ## Milestone 0 notes
@@ -228,7 +229,23 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Checked in Chromium from the real `73790da` build through two newer ones: takeover from the old build, banner on return and on reconnecting, one reload, practice in a second tab untouched, applying offline, and every answer of the check button. IndexedDB and 651 saved clips were identical after each change, and no clip was requested again.
 - Not checked on a real phone, above all an iPhone with the app on the Home Screen.
 
+## Milestone 5.8 notes
+
+- `he-am`: 36 families and rules in four groups, 16 sound pairs in four voicings by two people, 260 words, 37 patterns (11 of them exchanges), 13 cards, 10 stories of 151–158 words, 8 probes, 723 clips (12.9 MB). Tests prove stage 12 with the pack's own content only. The speed gates run from 25 to 120 words a minute.
+- Shared additions: `scriptLayout`, `orthographyAid: 'gemination_fade'`, `ScriptSystem.equivalentLetters`. The other packs do not use them.
+- Long consonants are shown by two dots drawn in CSS, not by `U+135F`, which depends on the device's font. The text stays plain Fidel.
+- Every clip is `synthetic_placeholder`, so the app shows the draft notice.
+- **The voices cannot tell homographs apart.** They read `አለ`, `ገና`, `ለጋ`, `ሰፊ`, `ዋና`, `ሽፍታ` and `ይሰማል` in one way only and ignore `U+135F`. In the sound pairs the long word is recorded from a respelling with the consonant doubled. That made it 1.13–1.41 times as long as the short one in all four voicings, but nobody has confirmed that it sounds natural. In a sentence the voice picks a reading by itself.
+- Ejectives, measured on the two basic voicings: `ሰ`/`ጸ` differ clearly (hiss of about 120 ms against 45–70 ms). `ተ`/`ጠ`, `ከ`/`ቀ` and `ቸ`/`ጨ` show no difference that both voices share. The `ፐ`/`ጰ` pair uses two unrelated words, so it says nothing about the sound itself.
+- All 723 clips decode, none is silent. Speech recognition was not used, because it fails on Amharic.
+- Peeking at a word now shows the sound also in packs without `tokens`.
+- Existing packs, clips and records are unchanged. No database change.
+
 ## Open items
+
+- **`he-am` needs an Amharic speaker before learners rely on it.** Nobody has checked the wording, the sounds, the marked long consonants or the clips by ear.
+- **Human recordings for `he-am`,** in this order: the seven homograph pairs (`gem-*`), the pairs `ተ`/`ጠ`, `ከ`/`ቀ`, `ቸ`/`ጨ` and `ፐ`/`ጰ`, then sentences that contain a homograph. Replace a clip as described for `he-ar` below.
+- **Fidel on real phones:** checked with the fonts of this Linux machine only, not with those of Android, iOS or Windows.
 
 - **`he-ja` needs a Japanese speaker's review.** Nobody has checked the wording, the accents or the clips by ear. Listen first to the melody pairs, then to single kanji and dates.
 
@@ -246,7 +263,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh` and `he-ja`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh`, `he-ja` and `he-am`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.

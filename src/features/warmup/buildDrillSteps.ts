@@ -2,7 +2,7 @@ import { type SessionPlan, planUnits, soundReason } from '../../engine/conductor
 import { type HvptAccuracy, selectContrasts } from '../../engine/hvpt'
 import { recallModeOf } from '../../engine/transliteration'
 import type { LanguagePack, LetterProgress, LexicalUnit } from '../../engine/types'
-import type { HvptPack } from '../../languages'
+import type { HvptPack, SpelledWord } from '../../languages'
 
 export interface HvptTrial {
   /** Id of the sound pair, under which accuracy is stored. */
@@ -10,6 +10,8 @@ export interface HvptTrial {
   words: readonly [string, string]
   answer: 0 | 1
   meaningsL1?: readonly [string, string]
+  spelled?: readonly [SpelledWord, SpelledWord]
+  noteL1?: string
   speakerId: string
   /** When the question is where the speaker is from: one voice and one label for each side. */
   regions?: readonly [TrialRegion, TrialRegion]
@@ -76,8 +78,15 @@ export function buildHvptTrials(
   for (const pair of pairs) {
     const previous = trials.at(-1)?.speakerId
     const answer = random() < 0.5 ? 0 : 1
-    const { id: contrastId, words, meaningsL1 } = pair
-    const trial = { contrastId, words, answer, ...(meaningsL1 && { meaningsL1 }) } as const
+    const { id: contrastId, words, meaningsL1, spelled, noteL1 } = pair
+    const trial = {
+      contrastId,
+      words,
+      answer,
+      ...(meaningsL1 && { meaningsL1 }),
+      ...(spelled && { spelled }),
+      ...(noteL1 && { noteL1 }),
+    } as const
     if (pair.regions) {
       const [first, second] = pair.regions.map(({ labelL1, speakerIds }) => ({
         labelL1,

@@ -9,6 +9,7 @@ import { useLearner } from '../learner/LearnerContext'
 import { SoundToggle } from '../settings/toggles'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { GlyphPair } from './GlyphPair'
+import { SymbolMatrix } from './SymbolMatrix'
 import { statusText } from './symbolText'
 
 interface LettersScreenProps {
@@ -21,7 +22,8 @@ interface LettersScreenProps {
 
 /** The whole script at a glance, by group, with how far each symbol has come. */
 export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScreenProps) {
-  const { groups, symbols, copyL1 } = useActivePack().scriptSystem
+  const { scriptSystem, scriptLayout = 'cards' } = useActivePack()
+  const { groups, symbols, copyL1 } = scriptSystem
   const { letters } = useLearner()
   useScrollToTop('letters')
   const progressOf = (id: string) => letters.find((entry) => entry.id === id)
@@ -38,6 +40,10 @@ export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScre
         </p>
         {groups.map(({ id, titleL1, descriptionL1 }) => {
           const members = symbols.filter(({ groupId }) => groupId === id)
+          const tiles =
+            scriptLayout === 'abugida_matrix'
+              ? members.filter(({ rowFamilyId }) => rowFamilyId === undefined)
+              : members
           return (
             <section key={id} aria-labelledby={`group-${id}`}>
               <div className="flex items-center justify-between gap-3">
@@ -59,11 +65,14 @@ export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScre
               <p className="text-sm text-muted">
                 <MixedText>{descriptionL1}</MixedText>
               </p>
+              {scriptLayout === 'abugida_matrix' && (
+                <SymbolMatrix symbols={members} progressOf={progressOf} onOpen={onOpenSymbol} />
+              )}
               <TargetText
                 as="div"
                 className="mt-3 grid grid-cols-5 gap-2 max-[359px]:grid-cols-4"
               >
-                {members.map((symbol) => (
+                {tiles.map((symbol) => (
                   <SymbolTile
                     key={symbol.id}
                     symbol={symbol}

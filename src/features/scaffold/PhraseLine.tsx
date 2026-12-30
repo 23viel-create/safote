@@ -1,9 +1,9 @@
 import { useActivePack } from '../../components/ActivePackContext'
+import { AidedLetters } from '../../components/AidedLetters'
 import { useScaffold } from '../../components/ScaffoldContext'
-import { SilentLetters } from '../../components/SilentLetters'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
-import type { SilentFade } from '../../engine/orthography'
+import { type SilentFade, aidedIndices } from '../../engine/orthography'
 import { phraseScriptPhase } from '../../engine/transliteration'
 import type { PhraseChunk } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
@@ -33,7 +33,7 @@ export function PhraseLine({
   className = '',
 }: {
   phrase: PhraseChunk
-  /** Of letters that are not heard. */
+  /** Of the letters whose sound the spelling hides. */
   fade?: SilentFade
   className?: string
 }) {
@@ -42,7 +42,7 @@ export function PhraseLine({
     <span className={`flex flex-col ${className}`}>
       {view !== 'sound_only' && (
         <TargetText className="font-reading">
-          <SilentLetters text={phrase.text} silentIndices={phrase.silentIndices} fade={fade} />
+          <AidedLetters text={phrase.text} indices={aidedIndices(phrase)} fade={fade} />
         </TargetText>
       )}
       {view !== 'script' && (

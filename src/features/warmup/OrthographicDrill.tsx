@@ -2,8 +2,10 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { IconButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { Icon } from '../../components/icons'
+import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
 import { applyActiveReview } from '../../engine/fsrs'
+import { aidedIndices, matchLetter } from '../../engine/orthography'
 import { recordReadingRecall } from '../../engine/cjkReading'
 import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
@@ -65,7 +67,7 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
   const { scriptPolicy, scriptSystem, usesLetterBank = false } = useActivePack()
   const { seed } = useLearner()
   const { play, hasFailed } = useClipPlayer()
-  const { meaningL1, vowelSlots, audioUrl, silentIndices, slotRivals } = seed.catalog[unit.id]!
+  const { meaningL1, vowelSlots, audioUrl, slotRivals } = seed.catalog[unit.id]!
   const fade = useSilentFade(unit)
   const hidden = hiddenLetters(vowelSlots, useTaughtText()(unit))
   const [bank] = useState(() =>
@@ -79,7 +81,13 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
 
   const blankCount = hidden.length
   const isComplete = typed.length === blankCount
-  const isSlotRight = (slot: number) => typed[slot] === baseLetter(hidden[slot]!)
+  const matchOf = (slot: number) =>
+    matchLetter(typed[slot], baseLetter(hidden[slot]!), scriptSystem.equivalentLetters)
+  const isSlotRight = (slot: number) => matchOf(slot) !== 'different'
+  /** Another letter with the same sound: right, with a word on how it is usually spelled. */
+  const variants = hidden.flatMap((letter, slot) =>
+    matchOf(slot) === 'variant' ? [`{${typed[slot]}} נשמעת אותו דבר. בכתיב המקובל: {${baseLetter(letter)}}`] : [],
+  )
 
   // Timed from the moment the word is audible, or from display if audio is blocked.
   const playWord = useCallback(
@@ -123,7 +131,7 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
   const tiles = (
     <LetterTiles
       words={buildTiles(vowelSlots, answer ? hidden : typed)}
-      silent={{ indices: silentIndices, fade }}
+      aided={{ indices: aidedIndices(seed.catalog[unit.id]!), fade }}
       emphasis={answer ? undefined : 'next'}
       marks={answer ? letters.map(({ isRight }) => isRight) : undefined}
     />
@@ -169,6 +177,11 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
               <p className={`font-semibold ${answer.isCorrect ? 'text-success' : 'text-warn'}`}>
                 {answer.isCorrect ? 'נכון' : 'כך כותבים את המילה'}
               </p>
+              {answer.isCorrect && variants.length > 0 && (
+                <p data-spelling-hint className="text-sm text-muted">
+                  <MixedText isPlain>{variants.join('. ')}</MixedText>
+                </p>
+              )}
               {!answer.isCorrect && (
                 <p className="text-sm text-muted">
                   כתבתם:{' '}
