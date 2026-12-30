@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
 import { PrimaryButton } from '../../components/buttons'
@@ -20,12 +21,14 @@ interface SymbolSheetProps {
 /** One symbol: what it does, where the L1 gets in the way, and a way to practice it. */
 export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
   const { letters } = useLearner()
+  const { scriptSystem } = useActivePack()
   const { advancedMetricsMode } = usePreferences()
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const progress = letters.find(({ id }) => id === symbol.id)
   // A combination is written with several letters, so it is not called one.
-  const noun = symbol.glyph.length > 1 ? 'הצירוף הזה' : 'האות הזו'
+  const isNumeral = scriptSystem.groups.find(({ id }) => id === symbol.groupId)?.isNumerals
+  const noun = isNumeral ? 'הספרה הזו' : symbol.glyph.length > 1 ? 'הצירוף הזה' : 'האות הזו'
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -80,7 +83,7 @@ export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
         )}
         <section>
           <h3 className="mb-2 font-bold">
-            מה {noun} עושה בדיוק
+            {isNumeral ? 'באיזה מספר היא מופיעה' : `מה ${noun} עושה בדיוק`}
           </h3>
           <RoleList
             roles={symbol.roles}

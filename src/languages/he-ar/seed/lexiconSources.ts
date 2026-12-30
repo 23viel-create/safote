@@ -1,7 +1,8 @@
 import { advancedLexicon } from './lexiconSourcesAdvanced'
+import { numberWords } from './numberSources'
 
 /**
- * The 180 words of the he-ar pack, in urban (Madani) spelling. `root` lists the root
+ * The 215 words of the he-ar pack, in urban (Madani) spelling. `root` lists the root
  * letters as the word shows them; a weak letter may be missing from it.
  */
 export interface LexiconEntry {
@@ -16,6 +17,7 @@ export interface LexiconEntry {
   answer: 0 | 1
   /** Looks or sounds like a Hebrew word with another meaning. */
   isFalseFriend?: boolean
+  isNumber?: boolean
   /** Learning order: 1 before 2 before 3. */
   tier: 1 | 2 | 3
 }
@@ -119,4 +121,5 @@ export const lexiconSources: readonly LexiconEntry[] = [
   falseFriend(3, 'yirtah', 'يرتاح', 'روح', 'לנוח', 'לא להרתיח ולא לרתוח, אלא להירגע ולנוח.', 'بدّه يرتاح شويّ.', ['מנוחה', 'בישול'], 0),
   falseFriend(3, 'abad', 'عبد', 'عبد', 'סגד, עבד את האל', 'שייכת לאמונה. עבודה בשביל פרנסה היא {اشتغل}.', 'زمان الناس عبدوا الشمس.', ['אמונה', 'פרנסה'], 0),
   ...advancedLexicon,
+  ...numberWords,
 ]

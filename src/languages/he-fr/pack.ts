@@ -41,6 +41,7 @@ export const heFrPack: LanguagePack = {
     'spoken_reduction',
     'verb_aspect',
     'social_formula',
+    'number',
   ],
   spokenTrapTags: ['nasal_vowel', 'rounded_vowel', 'spoken_reduction', 'false_friend'],
   // French spends many short words on what Hebrew says in one, so more of them pass in a minute.

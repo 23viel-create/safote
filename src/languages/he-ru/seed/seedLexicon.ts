@@ -1,3 +1,5 @@
+import { numberClips, numberWords } from './numberSources'
+import { hvptPath } from './seedHvpt'
 import { createFsrsState } from '../../../engine/fsrs'
 import { STRESS_MARK, hasStressMark } from '../../../engine/stress'
 import type { LexicalUnit } from '../../../engine/types'
@@ -5,7 +7,11 @@ import type { UnitLearningMetadata } from '../../types'
 import { audioUrl } from './audioPaths'
 import { type LexiconEntry, lexiconSources, plainText } from './lexiconSources'
 
-export const wordPath = (id: string) => `words/${id}`
+const shared = numberClips(hvptPath)
+const numberPaths = new Map(numberWords.map(({ id, stressed }) => [id, shared.get(stressed)!]))
+
+/** A few numbers share the recording of the ear training. */
+export const wordPath = (id: string) => numberPaths.get(id) ?? `words/${id}`
 
 /** Nothing is presumed known: even a word from Hebrew is new in these letters. */
 export const createSeedUnits = (): LexicalUnit[] =>

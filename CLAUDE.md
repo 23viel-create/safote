@@ -67,6 +67,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Spanish joins words with `‿` in the sources only (`los‿amigos`); `he-es/sounds.ts` writes the Hebrew sound from it. Never type that sound by hand, and never show the arc outside the folded layer and the card about it.
 - A clip in a dialect the learner does not speak gets a label through `<DialectNote>`, except where the region is the question. Production tasks stay in the pack's own variety.
 - French punctuation takes a no-break space for display (`keepSigns`); voices get plain spaces.
+- Digits of another script are a group with `isNumerals`, never basic symbols. In Hebrew text write number ranges and phone numbers so that they do not flip (`2 עד 4`, `06-12-34`).
 - Italic letters come only from a real italic font file, never from slanting an upright one. Only forms marked `isTrap` are drilled.
 - Replies in `call_and_response` are timed, never judged; whether they were right is the learner's own call.
 - Every clip of a pack with a manifest needs an honest `source` and `dialect` (`synthetic_placeholder` is a draft and shows a notice; `synthetic_voice` is not). Another dialect's clip gets its own transliteration (`exampleSoundL1`, `soundL1`).

@@ -162,6 +162,8 @@ export interface FoundationCard extends FoundationCardRef {
 export interface HvptPair {
   id: string
   words: readonly [string, string]
+  /** Who says these words, if not every voice of the pack. At least two, so that they change. */
+  speakerIds?: readonly string[]
   /**
    * For telling two varieties of the language apart instead of two words, which may then be the
    * same: who says each of `words`, and where that is spoken.

@@ -1,3 +1,4 @@
+import { numberPatterns } from './numberSources'
 import { type ExchangeSource, type PatternSource, drill, imitate } from './patternSourceTypes'
 import { advancedPatterns } from './patternSourcesAdvanced'
 
@@ -237,6 +238,7 @@ export const patternSources: readonly PatternSource[] = [
       imitate('بدّك ترتاح شويّ؟', 'מה מציעים?', ['לעבוד', 'לנוח'], 1),
     ],
   },
+  ...numberPatterns,
   {
     id: 'andi-construct',
     frame: 'عندي [موعد]',

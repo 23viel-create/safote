@@ -45,6 +45,7 @@ export const heRuPack: LanguagePack = {
     'consonant_cluster',
     'aspect',
     'motion_prefix',
+    'number',
   ],
   spokenTrapTags: ['case_ending', 'false_friend', 'vowel_reduction', 'soft_consonant'],
   // Russian words are longer than English ones, so fewer of them pass in a minute.

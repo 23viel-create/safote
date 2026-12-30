@@ -33,7 +33,7 @@ export const heArPack: LanguagePack = {
     draftAudioBadgeL1: 'קול ממוחשב, טיוטה',
   },
   readingSpeedUnit: 'wpm',
-  trapTags: ['false_friend', 'emphatic', 'pharyngeal', 'qaf'],
+  trapTags: ['false_friend', 'emphatic', 'pharyngeal', 'qaf', 'number'],
   spokenTrapTags: ['false_friend'],
   pacerSpeed: { min: 40, max: 160, step: 10, initial: 80 },
   thresholds: {

@@ -509,7 +509,7 @@ describe('switching between he-en, he-ar, he-ru, he-fr and he-es', () => {
     for (const pairId of PAIRS) {
       expect(before.get(pairId)!.progression).toMatchObject({ pairId, currentStage: 1 })
     }
-    expect(PAIRS.map((pairId) => before.get(pairId)!.rows.units.length)).toEqual([210, 180, 190, 200, 222])
+    expect(PAIRS.map((pairId) => before.get(pairId)!.rows.units.length)).toEqual([221, 215, 216, 215, 222])
 
     // One language after the other, each time with all the rest compared row by row.
     const LEVELS = [['he-ar', 5], ['he-ru', 4], ['he-fr', 4], ['he-es', 4], ['he-en', 3]] as const

@@ -253,11 +253,11 @@ describe('letters', () => {
 describe('lexicon', () => {
   const texts = units.map(({ text }) => text)
 
-  it('has 200 different words in three tiers', () => {
-    expect(units).toHaveLength(200)
-    expect(new Set(units.map(({ id }) => id)).size).toBe(200)
-    expect(new Set(texts).size).toBe(200)
-    expect([1, 2, 3].map((tier) => units.filter((unit) => unit.tier === tier).length)).toEqual([86, 63, 51])
+  it('has 215 different words in three tiers', () => {
+    expect(units).toHaveLength(215)
+    expect(new Set(units.map(({ id }) => id)).size).toBe(215)
+    expect(new Set(texts).size).toBe(215)
+    expect([1, 2, 3].map((tier) => units.filter((unit) => unit.tier === tier).length)).toEqual([95, 69, 51])
     expect(units.every(({ introducedAtIso, pairId }) => introducedAtIso === null && pairId === 'he-fr')).toBe(true)
   })
 
@@ -295,24 +295,26 @@ describe('lexicon', () => {
 })
 
 describe('sound pairs', () => {
-  it('has 12 pairs in four voicings by two people', () => {
+  it('has 12 pairs in four voicings by two people, and six of numbers in two', () => {
     const { pairs, speakerIds, audioUrl } = seed.hvpt
     expect(pairs.map(({ words }) => words.join('/'))).toEqual([
       'tu/tout', 'rue/roue', 'vu/vous', 'beau/bon', 'vin/vent', 'sans/son', 'bon/bonne', 'un/une',
-      'deux/doux', 'allé/allait', 'ils ont/ils sont', 'les héros/les zéros',
+      'deux/doux', 'allé/allait', 'ils ont/ils sont', 'les héros/les zéros', 'deux euros/douze euros',
+      'deux/deux euros', 'six euros/dix euros', 'six euros/six livres', 'neuf euros/neuf heures',
+      'vingt/vingt-deux',
     ])
     expect(new Set(speakerIds.map((id) => id.slice(0, 5))).size).toBe(2)
-    const urls = pairs.flatMap(({ words }) =>
-      words.flatMap((word) => speakerIds.map((speaker) => audioUrl(word, speaker))),
+    const urls = pairs.flatMap(({ words, speakerIds: own = speakerIds }) =>
+      words.flatMap((word) => own.map((speaker) => audioUrl(word, speaker))),
     )
-    expect(new Set(urls).size).toBe(96 - 4)
+    expect(new Set(urls).size).toBe(96 - 4 + 18)
     urls.forEach(expectClip)
   })
 })
 
 describe('patterns', () => {
-  it('has 28 topics: 20 sentence patterns and eight exchanges, the visit to a shop first', () => {
-    expect(frames).toHaveLength(20)
+  it('has 30 topics: 22 sentence patterns and eight exchanges, the visit to a shop first', () => {
+    expect(frames).toHaveLength(22)
     expect(exchanges).toHaveLength(8)
     expect(seed.patterns.slice(0, 4).map(({ id }) => id)).toEqual([
       'call-bonjour', 'call-je-voudrais', 'call-merci', 'call-bonne-journee',
@@ -479,9 +481,9 @@ describe('beats', () => {
 describe('foundation cards', () => {
   const cards = seed.foundations
 
-  it('has 12 in order, linked from every sound pair, trap and pattern', () => {
-    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1))
-    expect(cards.filter(({ trackId }) => trackId === 'patterns')).toHaveLength(6)
+  it('has 13 in order, linked from every sound pair, trap and pattern', () => {
+    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1))
+    expect(cards.filter(({ trackId }) => trackId === 'patterns')).toHaveLength(7)
     const missing = [
       ...seed.hvpt.pairs
         .filter(({ id }) => id !== 'e-closed-open')

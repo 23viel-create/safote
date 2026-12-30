@@ -1,3 +1,4 @@
+import { numberCard } from './numberSources'
 import { type FoundationSource, build, example } from './foundationSourceTypes'
 
 /** Cards on sentences and on how people speak. */
@@ -38,6 +39,7 @@ export const sentenceCards: readonly FoundationSource[] = [
       build('יום טוב!', 'Bonne ___ !', ['jour', 'journée', 'matin'], 'journée'),
     ],
   },
+  numberCard,
   {
     id: 'spoken-french',
     trackId: 'patterns',

@@ -72,8 +72,14 @@ describe('buildHvptTrials', () => {
   })
 
   it('covers all pairs before repeating and changes voice every time', () => {
-    const trials = buildHvptTrials(seed.hvpt, {}, 12, seeded())
-    expect(new Set(trials.slice(0, 6).map((t) => t.words[0])).size).toBe(6)
+    const { pairs, speakerIds } = seed.hvpt
+    const trials = buildHvptTrials(seed.hvpt, {}, pairs.length * 3, seeded())
+    expect(new Set(trials.slice(0, pairs.length).map((t) => t.words[0])).size).toBe(pairs.length)
+    // A pair with voices of its own is never asked for in another one: there is no such clip.
+    for (const { contrastId, speakerId } of trials) {
+      const pair = pairs.find(({ id }) => id === contrastId)!
+      expect(pair.speakerIds ?? speakerIds).toContain(speakerId)
+    }
     trials.slice(1).forEach((trial, i) => expect(trial.speakerId).not.toBe(trials[i]!.speakerId))
   })
 

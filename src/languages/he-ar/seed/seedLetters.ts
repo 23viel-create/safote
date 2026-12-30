@@ -1,5 +1,6 @@
 import type { ScriptGroup, ScriptSymbol, ScriptSystem, SymbolRole } from '../../../engine/types'
 import { audioUrl, textSlug } from './audioPaths'
+import { easternDigits } from './numberSources'
 
 const plain = (word: string) => word.replace(/[[\]]/g, '')
 export const letterAudioPath = (word: string) => `letters/${textSlug(plain(word))}`
@@ -213,7 +214,7 @@ const endings: SymbolSource[] = [
 
 const FORM_PROMPT = 'מצאו את אותה אות בצורה אחרת'
 
-const families: readonly (Pick<ScriptGroup, 'id' | 'titleL1' | 'descriptionL1'> & {
+const families: readonly (Pick<ScriptGroup, 'id' | 'titleL1' | 'descriptionL1' | 'isNumerals'> & {
   symbols: SymbolSource[]
 })[] = [
   {
@@ -252,16 +253,24 @@ const families: readonly (Pick<ScriptGroup, 'id' | 'titleL1' | 'descriptionL1'> 
     descriptionL1: 'שתי אותיות גבוהות, ושלושה סימנים מיוחדים שנוספים ל-28 האותיות.',
     symbols: endings,
   },
+  {
+    id: 'digits',
+    titleL1: 'הספרות שעל השלט',
+    descriptionL1: 'בכתב ערבי יש ספרות אחרות. הן נקראות משמאל לימין, כמו שלנו.',
+    isNumerals: true,
+    symbols: easternDigits(audioUrl),
+  },
 ]
 
 export const seedScriptSystem: ScriptSystem = {
-  groups: families.map(({ id, titleL1, descriptionL1 }, i) => ({
+  groups: families.map(({ id, titleL1, descriptionL1, isNumerals = false }, i) => ({
     id,
     titleL1,
     descriptionL1,
     order: i + 1,
-    formPromptL1: FORM_PROMPT,
-    isBasic: true,
+    formPromptL1: isNumerals ? 'מצאו את אותה ספרה בכתב השני' : FORM_PROMPT,
+    isBasic: !isNumerals,
+    isNumerals,
   })),
   symbols: families
     .flatMap(({ id: groupId, symbols }) => symbols.map((symbol) => ({ ...symbol, groupId })))
@@ -281,6 +290,8 @@ export const seedScriptSystem: ScriptSystem = {
 export const letterAudioWords: readonly { word: string; symbolId: string; roleIndex: number }[] = [
   ...new Map(
     seedScriptSystem.symbols
+      // The digits use the recordings of the number words.
+      .filter(({ groupId }) => groupId !== 'digits')
       .flatMap(({ id: symbolId, roles }) =>
         roles.flatMap(({ exampleWord, moreWords = [] }, roleIndex) =>
           [exampleWord, ...moreWords.map(({ word }) => word)].map((word) => ({

@@ -1,22 +1,5 @@
 import type { PatternSource } from './patternSources'
-
-type Drill = PatternSource['drills'][number]
-type Imitation = PatternSource['imitations'][number]
-
-/** `answers`: accepted fillings, the model first, with a bar between the slots of one filling. */
-const drill = (cueL1: string, frame: string, tiles: string[], ...answers: string[]): Drill => ({
-  cueL1,
-  frame,
-  tiles,
-  acceptedVariants: answers.map((answer) => answer.split('|')),
-})
-
-const imitation = (
-  sentence: string,
-  questionL1: string,
-  options: [string, string],
-  answer: 0 | 1,
-): Imitation => ({ sentence, questionL1, options, answer })
+import { drill, imitation } from './patternSourceHelpers'
 
 /** The second dozen, added in Milestone 5.2 and taught after the first. */
 export const advancedPatternSources: readonly PatternSource[] = [

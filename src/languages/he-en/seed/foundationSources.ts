@@ -1,3 +1,4 @@
+import { numberCard, numberClips } from './numberSources'
 import type {
   FoundationBlock,
   FoundationBuildItem,
@@ -7,7 +8,7 @@ import type {
 } from '../../types'
 
 /** Card content without audio URLs, so that the audio generator can read it. */
-interface FoundationSource extends Omit<FoundationCard, 'order' | 'explanationBlocks' | 'drills'> {
+export interface FoundationSource extends Omit<FoundationCard, 'order' | 'explanationBlocks' | 'drills'> {
   explanationBlocks: readonly (Omit<FoundationBlock, 'examples'> & {
     examples: readonly Omit<FoundationExample, 'audioUrl'>[]
   })[]
@@ -15,7 +16,7 @@ interface FoundationSource extends Omit<FoundationCard, 'order' | 'explanationBl
 }
 
 /**
- * The 12 foundation cards in teaching order: from letters to tenses.
+ * The 13 foundation cards in teaching order: from letters to tenses.
  *
  * `targetTrackLevel` places a card on its track. The levels between cards come from telling
  * sounds apart, or from using sentence patterns.
@@ -607,6 +608,7 @@ export const foundationSources: readonly FoundationSource[] = [
       },
     ],
   },
+  numberCard,
   {
     id: 'do-does',
     trackId: 'patterns',
@@ -1008,13 +1010,14 @@ export const spokenText = (target: string) => target.replace(/[[\]]/g, '')
 
 /** The same word or sentence shares one clip wherever it appears. */
 export const foundationAudioPath = (text: string) =>
+  numberClips.get(text) ??
   `foundations/${text
     .toLowerCase()
     .replace(/'/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')}`
 
-/** Every text that needs a clip, once. */
+/** Every text that needs a clip of its own, once. */
 export const foundationAudioTexts: readonly string[] = [
   ...new Set(
     foundationSources.flatMap(({ explanationBlocks, drills }) => [
@@ -1022,4 +1025,6 @@ export const foundationAudioTexts: readonly string[] = [
       ...drills.flatMap((drill) => (drill.type === 'sound_pick' ? drill.word : [])),
     ]),
   ),
-].map(spokenText).filter((text, i, all) => all.indexOf(text) === i)
+]
+  .map(spokenText)
+  .filter((text, i, all) => all.indexOf(text) === i && !numberClips.has(text))

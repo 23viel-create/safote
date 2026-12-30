@@ -78,7 +78,9 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
     <section className="flex flex-1 flex-col gap-4">
       <h2 className="min-h-12 text-muted">
         {drill.kind === 'sound_to_letter'
-          ? 'הקשיבו למילה. מה חסר בה?'
+          ? group.isNumerals
+            ? 'הקשיבו למספר. איזו ספרה חסרה בו?'
+            : 'הקשיבו למילה. מה חסר בה?'
           : drill.kind === 'letter_role_spot'
             ? 'הקשיבו למילה. מה החלק המסומן עושה בה?'
             : group.formPromptL1}
@@ -102,6 +104,7 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
             </button>
             <Word
               word={drill.word}
+              isNumber={group.isNumerals}
               isHidden={drill.kind === 'sound_to_letter' && (isCheck || !isAnswered)}
               isRight={drill.kind === 'sound_to_letter' && isAnswered ? isCorrect : null}
             />
@@ -165,14 +168,16 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
 /** The word around the symbol. The gap keeps its width when the symbol appears in it. */
 function Word({
   word: { before, symbol, after },
+  isNumber,
   isHidden,
   isRight,
 }: {
   word: MarkedWord
+  isNumber?: boolean
   isHidden: boolean
   isRight: boolean | null
 }) {
-  const { scriptSystem } = useActivePack()
+  const { scriptSystem, targetDir } = useActivePack()
   // Each part keeps the shape it has inside the word.
   const shapes = joinParts([before, symbol, after], scriptSystem)
   const look =
@@ -184,7 +189,10 @@ function Word({
         ? 'border-success text-success'
         : 'border-warn text-warn'
   return (
-    <TargetText className="flex items-center font-reading text-4xl font-semibold">
+    <TargetText
+      // The digits of a number go from left to right in every script.
+      className={`flex items-center font-reading text-4xl font-semibold ${isNumber && targetDir === 'rtl' ? 'flex-row-reverse' : ''}`}
+    >
       {shapes[0]}
       <span className={`mx-0.5 grid h-12 min-w-11 place-items-center rounded-lg border-2 px-1 ${look}`}>
         {isHidden ? <span aria-label="___">{'\u00a0'}</span> : shapes[1]}

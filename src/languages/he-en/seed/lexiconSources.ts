@@ -1,3 +1,5 @@
+import { datesAndCodes, everydayNumbers } from './numberSources'
+
 /**
  * Units added in Milestone 5.2, in a compact form. The first 75 keep their own entries in
  * `seedLexicon.ts` and `seedCatalog.ts`.
@@ -6,7 +8,7 @@ export interface LexiconEntry {
   id: string
   text: string
   tier: 1 | 2 | 3
-  trap: 'vowel_choice' | 'silent_e' | 'preposition' | 'calque'
+  trap: 'vowel_choice' | 'silent_e' | 'preposition' | 'calque' | 'number'
   meaningL1: string
   tipL1: string
   example: string
@@ -15,7 +17,7 @@ export interface LexiconEntry {
   other: string
 }
 
-type Row = readonly [
+export type LexiconRow = readonly [
   text: string,
   meaningL1: string,
   tipL1: string,
@@ -24,7 +26,7 @@ type Row = readonly [
   other: string,
 ]
 
-const rows = (tier: LexiconEntry['tier'], trap: LexiconEntry['trap'], list: readonly Row[]) =>
+const rows = (tier: LexiconEntry['tier'], trap: LexiconEntry['trap'], list: readonly LexiconRow[]) =>
   list.map(
     ([text, meaningL1, tipL1, example, fits, other]): LexiconEntry => ({
       id: text.replaceAll(' ', '-'),
@@ -208,4 +210,10 @@ const nuanced = [
   ]),
 ]
 
-export const lexiconSources: readonly LexiconEntry[] = [...everyday, ...workplace, ...nuanced]
+export const lexiconSources: readonly LexiconEntry[] = [
+  ...everyday,
+  ...workplace,
+  ...nuanced,
+  ...rows(1, 'number', everydayNumbers),
+  ...rows(2, 'number', datesAndCodes),
+]

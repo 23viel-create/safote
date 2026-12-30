@@ -87,7 +87,10 @@ export function buildHvptTrials(
     }
     trials.push({
       ...trial,
-      speakerId: pick(hvpt.speakerIds.filter((id) => id !== previous), random),
+      speakerId: pick(
+        (pair.speakerIds ?? hvpt.speakerIds).filter((id) => id !== previous),
+        random,
+      ),
     })
   }
   return trials

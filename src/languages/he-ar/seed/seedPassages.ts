@@ -30,7 +30,12 @@ function build(
       `Audio for "${source.id}" is out of date: run "npm run generate:audio -- --pack he-ar"`,
     )
   }
-  const units = lexiconSources.map(({ id, text }) => ({ id, lemmas: toLemmas(text, pack) }))
+  const units = lexiconSources.map(({ id, text, isNumber }) => {
+    const lemmas = toLemmas(text, pack)
+    // A dual shares its lemma with the singular, but reading "day" is not reading "two days".
+    const isExact = isNumber && lemmas.length === 1 && lemmas[0] !== text
+    return { id, isExact, words: isExact ? [text] : lemmas }
+  })
   const fullText = phrases.map(({ prosodyMarkup }) => phraseText(prosodyMarkup!)).join(' ')
   return {
     id: source.id,
@@ -43,13 +48,16 @@ function build(
     phrases: phrases.map(({ sayL1, ...phrase }, i) => {
       const text = phraseText(phrase.prosodyMarkup!)
       const lemmas = toLemmas(text, pack)
+      const words = pack.tokenize(text)
       return {
         ...phrase,
         text,
         transliterationL1: transliterate(text, sayL1) ?? undefined,
         startMs: timings[i]![0]!,
         endMs: timings[i]![1]!,
-        unitIds: units.filter((unit) => containsLemmaRun(lemmas, unit.lemmas)).map(({ id }) => id),
+        unitIds: units
+          .filter((unit) => containsLemmaRun(unit.isExact ? words : lemmas, unit.words))
+          .map(({ id }) => id),
       }
     }),
     shadowingSentenceIndices: source.shadowingSentenceIndices,

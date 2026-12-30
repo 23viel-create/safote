@@ -1,3 +1,5 @@
+import { numberCard, numberClips } from './numberSources'
+import { hvptPath } from './seedHvpt'
 import type {
   FoundationBlock,
   FoundationBuildItem,
@@ -7,7 +9,7 @@ import type {
 } from '../../types'
 import { textSlug } from './audioPaths'
 
-interface FoundationSource extends Omit<FoundationCard, 'order' | 'explanationBlocks' | 'drills'> {
+export interface FoundationSource extends Omit<FoundationCard, 'order' | 'explanationBlocks' | 'drills'> {
   explanationBlocks: readonly (Omit<FoundationBlock, 'examples'> & {
     examples: readonly Omit<FoundationExample, 'audioUrl'>[]
   })[]
@@ -50,7 +52,7 @@ const change = (
 
 const italic = (target: string, glossL1: string) => ({ target, glossL1, isItalic: true })
 
-/** The 12 cards in teaching order: reading and sound first, then sentences. */
+/** The 13 cards in teaching order: reading and sound first, then sentences. */
 export const foundationSources: readonly FoundationSource[] = [
   {
     id: 'latin-lookalikes',
@@ -382,6 +384,7 @@ export const foundationSources: readonly FoundationSource[] = [
       build('תה בלי סוכר', 'чай без ___', ['са́хара', 'са́хар', 'са́харом'], 'са́хара'),
     ],
   },
+  numberCard,
   {
     id: 'aspect-camera',
     trackId: 'patterns',
@@ -552,9 +555,11 @@ export const foundationSources: readonly FoundationSource[] = [
 ]
 
 const plain = (target: string) => target.replace(/[[\]]/g, '')
-export const foundationAudioPath = (target: string) => `foundations/${textSlug(plain(target))}`
+const shared = numberClips(hvptPath)
+export const foundationAudioPath = (target: string) =>
+  shared.get(plain(target)) ?? `foundations/${textSlug(plain(target))}`
 
-/** Every text of the cards that needs a clip, once. */
+/** Every text of the cards that needs a clip of its own, once. */
 export const foundationAudioTexts: readonly string[] = [
   ...new Map(
     foundationSources
@@ -562,6 +567,7 @@ export const foundationAudioTexts: readonly string[] = [
         ...explanationBlocks.flatMap(({ examples }) => examples.map(({ target }) => plain(target))),
         ...drills.flatMap((drill) => (drill.type === 'sound_pick' ? [drill.word] : [])),
       ])
+      .filter((text) => !shared.has(text))
       .map((text) => [foundationAudioPath(text), text] as const),
   ).values(),
 ]

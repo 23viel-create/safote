@@ -1,3 +1,4 @@
+import { NUMBER_RESPELLINGS } from './numberSources'
 import { normalizeArabic } from './wordForms'
 
 /**
@@ -27,7 +28,7 @@ const RESPELLINGS: Readonly<Record<string, string>> = Object.fromEntries(
 غلط=غَلَط الغلط=الغَلَط سكتوا=سِكتوا معلم=مْعَلِّم المعلم=المْعَلِّم تعلم=تْعَلَّم سمك=سَمَك السمك=السَّمَك رز=رُزّ الرز=الرُّزّ
 بحط=بَحُطّ نغير=نغَيِّر ركبت=رْكِبت عملنا=عْمِلنا غلطنا=غْلِطنا زي=زَيّ اسمه=إسمو بنعمله=بنِعمَلو منه=مِنّو نيته=نِيِّتو
 موظف=مُوَظَّف الموظف=المُوَظَّف خبرة=خِبرة فرصة=فُرصة كنا=كُنّا لحد=لَحَدّ مرته=مَرتو مرتي=مَرتي
-  `
+  ${NUMBER_RESPELLINGS}`
     .trim()
     .split(/\s+/)
     .map((entry) => entry.split('=')),

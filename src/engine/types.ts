@@ -199,6 +199,8 @@ export interface ScriptGroup {
   readonly formPromptL1?: string
   /** Everything else rests on this group, so a strong spelling check passes it as a whole. */
   readonly isBasic?: boolean
+  /** Digits: called so in L1, written from left to right, and not part of a check of letters. */
+  readonly isNumerals?: boolean
 }
 
 /** How the target language is written, whatever the script. */

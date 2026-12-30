@@ -50,11 +50,14 @@ const clip = (path: string, text: string, speakerId = eitherVoice(path)) => ({
 })
 
 export const audioJobs = {
-  words: lexiconSources.map(({ id, stressed }) => clip(wordPath(id), stressed)),
+  words: lexiconSources
+    .map(({ id, stressed }) => clip(wordPath(id), stressed))
+    // A few numbers share the recording of the ear training.
+    .filter(({ path }) => path.startsWith('words/')),
   probe: semanticProbeSources.map(({ id, stressed }) => clip(probeWordPath(id), stressed, FEMALE)),
-  hvpt: seedHvpt.pairs.flatMap(({ words }) =>
+  hvpt: seedHvpt.pairs.flatMap(({ words, speakerIds = seedHvpt.speakerIds }) =>
     words.flatMap((word) =>
-      seedHvpt.speakerIds.map((speakerId) => clip(hvptPath(word, speakerId), word, speakerId)),
+      speakerIds.map((speakerId) => clip(hvptPath(word, speakerId), word, speakerId)),
     ),
   ),
   patterns: [

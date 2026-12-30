@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.5 complete: Spanish (`he-es`) is the fifth language that reaches stage 12 of 12 offline, with neutral Latin American speech to use and Argentina and Spain to understand. **Next:** four more languages, one per milestone (5.6–5.9), up to nine. Then Capacitor (Milestone 6.0).
+**Current:** Milestone 5.5b complete: numbers, prices, times and dates in `he-en`, `he-ar`, `he-ru` and `he-fr`, as `he-es` has had from the start. All five languages reach stage 12 of 12 offline. **Next:** four more languages, one per milestone (5.6–5.9), up to nine. Then Capacitor (Milestone 6.0).
 
 ## Milestones
 
@@ -24,6 +24,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.3** — `he-ru` and `he-ar` expanded to stage 12, word goal on the Dashboard that follows the next stage
 - [x] **Milestone 5.4** — Lazy language packs, "download all languages", silent letters that fade, "מה נשמע בפועל", and the full `he-fr` pack to stage 12
 - [x] **Milestone 5.5** — Full `he-es` pack to stage 12: words that run together, numbers, prices, times and dates from day one, regional labels and region listening pairs
+- [x] **Milestone 5.5b** — Numbers, prices, times and dates added to the first four languages, and the digits `٠–٩` in `he-ar`
 - [ ] **Milestones 5.6–5.9** — Four more languages, each to stage 12 offline
 - [ ] **Milestone 6.0** — Capacitor wrap & native plugins
 
@@ -162,6 +163,23 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - **Fixed on the way:** foundation cards in `he-fr` never showed the Hebrew sound of their examples.
 - `he-en`, `he-ar`, `he-ru` and `he-fr`: no id, text, clip or stored record changed.
 - **Checked in Chromium** at 390 light and 320 dark, with the web server switched off.
+
+## Milestone 5.5b notes
+
+- **Added to each pack:** words in tiers 1 and 2 (trap `number`), two sentence patterns and one card. Listening pairs: 7 in `he-en` (thirteen / thirty and so on), 3 in `he-ru`, 6 in `he-fr`; none were asked for in `he-ar`. `he-ar` also has the ten digits as a letters group.
+
+| Pack | New words | New clips | Added | Pack now |
+| --- | --- | --- | --- | --- |
+| `he-en` | 11 | 45 | 0.59 MB | 221 words, 651 clips, 13.8 MB |
+| `he-ar` | 35 | 44 | 0.65 MB | 215 words, 593 clips, 11.2 MB |
+| `he-ru` | 26 | 43 | 0.59 MB | 216 words, 648 clips, 12.7 MB |
+| `he-fr` | 15 | 42 | 0.55 MB | 215 words, 701 clips, 13.1 MB |
+
+- **Audio:** 174 new clips, 2.4 MB. All five languages together: 3,307 clips, 64.7 MB. A checksum of every earlier clip matches.
+- **Nothing earned changes:** levels count what was done, not a share of the pack. `numbers.test.ts` computes the levels with and without the new content for a learner who has done 30%, 60% or all of the older content.
+- Number words that were already written in the older stories of `he-ar`, `he-ru` and `he-fr` now get reading credit there. An Arabic dual (`يومين`) counts only where the dual itself appears, not for `يوم`.
+- The digits are not basic symbols: a word can be tested in its script before they are known, and the letter check leaves them out. The letters screen of an existing `he-ar` learner now counts out of 41 instead of 31.
+- **Speech recognition:** every English, Russian and French clip was heard as written, pairs included. In `he-ar` the recognizer (trained mostly on standard Arabic) is unsure of a few spoken teens, mainly تِسَعْتَعْش (19) and خَمِسْتَعْش (15), and it hears `شيكل` as شكل. All new Arabic clips are `synthetic_placeholder`; the teens should come first when a native speaker records.
 
 ## Open items
 

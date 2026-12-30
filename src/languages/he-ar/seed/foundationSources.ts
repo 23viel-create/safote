@@ -1,3 +1,4 @@
+import { numberCard } from './numberSources'
 import { textSlug } from './audioPaths'
 import { type FoundationSource, build, change, hear, qalb } from './foundationSourceTypes'
 import { advancedFoundations } from './foundationSourcesAdvanced'
@@ -233,6 +234,7 @@ export const foundationSources: readonly FoundationSource[] = [
       build('באמת הלוואי, אבל אני עייף', 'والله يا ريت، ___ أنا تعبان', ['كمان', 'بس', 'يلّا'], 'بس'),
     ],
   },
+  numberCard,
   {
     id: 'false-friends',
     trackId: 'patterns',

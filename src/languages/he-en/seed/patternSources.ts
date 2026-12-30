@@ -1,4 +1,5 @@
 import type { ChunkSlotDrill, ImitationSentence, SentencePatternItem } from '../../types'
+import { numberPatterns } from './numberSources'
 import { advancedPatternSources } from './patternSourcesAdvanced'
 
 /** Pattern content without audio URLs, so that the audio generator can read it. */
@@ -743,4 +744,4 @@ const firstPatternSources: readonly PatternSource[] = [
   },
 ]
 
-export const patternSources = [...firstPatternSources, ...advancedPatternSources]
+export const patternSources = [...firstPatternSources, ...numberPatterns, ...advancedPatternSources]

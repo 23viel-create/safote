@@ -51,9 +51,17 @@ export const audioJobs = {
   words: lexiconSources.map(({ id, heard }) => clip(wordPath(id), heard.spoken)),
   probe: semanticProbeSources.map(({ id, text }) => clip(probeWordPath(id), text, FEMALE)),
   // Some words are in two pairs.
-  hvpt: [...new Set(seedHvpt.pairs.flatMap(({ words }) => words))].flatMap((word) =>
-    seedHvpt.speakerIds.map((speakerId) => clip(hvptPath(word, speakerId), word, speakerId)),
-  ),
+  hvpt: [
+    ...new Map(
+      seedHvpt.pairs
+        .flatMap(({ words, speakerIds = seedHvpt.speakerIds }) =>
+          words.flatMap((word) =>
+            speakerIds.map((speakerId) => clip(hvptPath(word, speakerId), word, speakerId)),
+          ),
+        )
+        .map((job) => [job.path, job] as const),
+    ).values(),
+  ],
   patterns: [
     ...exchangeSources.flatMap(({ id, call, callHeard, reply, replyHeard }) => [
       clip(callPath(id), callHeard?.[0] ?? call, MALE),

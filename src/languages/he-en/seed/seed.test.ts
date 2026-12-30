@@ -29,8 +29,8 @@ const units = seed.createUnits(new Date('2026-01-01T08:00:00.000Z'))
 const assetExists = (url: string) => existsSync(`public${url}`)
 
 describe('seed lexicon', () => {
-  it('has 210 units, and the first 75 exactly as they were', () => {
-    expect(units).toHaveLength(210)
+  it('has 221 units, and the first 75 exactly as they were', () => {
+    expect(units).toHaveLength(221)
     const original =
       'quite quiet live leave through though desert dessert effect affect bit bite lose loose hope whole ' +
       'listen-to wait-for look-for interested-in good-at think-about depend-on pay-attention-to ' +
@@ -53,7 +53,7 @@ describe('seed lexicon', () => {
   it('splits into ready-to-drill words and targets awaiting Errorless Intro', () => {
     const targets = units.filter((unit) => unit.stage === 'target_i_plus_1')
     const known = units.filter((unit) => unit.stage === 'declarative')
-    expect(targets.length).toBe(169)
+    expect(targets.length).toBe(180)
     expect(known.length).toBe(41)
     expect(targets.every((unit) => unit.introducedAtIso === null)).toBe(true)
     expect(known.every((unit) => unit.introducedAtIso !== null)).toBe(true)
@@ -249,14 +249,21 @@ describe('seed passages', () => {
 })
 
 describe('HVPT pack', () => {
-  it('has all six voices for every word', () => {
+  it('has all six voices for every word, and at least two for every number', () => {
     const { pairs, speakerIds, audioUrl } = seed.hvpt
-    expect(pairs).toHaveLength(6)
     expect(speakerIds).toHaveLength(6)
-    const urls = pairs.flatMap(({ words }) =>
-      words.flatMap((word) => speakerIds.map((speaker) => audioUrl(word, speaker))),
+    const numbers = pairs.filter((pair) => pair.speakerIds)
+    expect(pairs.length - numbers.length).toBe(6)
+    expect(numbers.map(({ words }) => words.join('/'))).toEqual([
+      'thirteen/thirty', 'fourteen/forty', 'fifteen/fifty', 'sixteen/sixty', 'seventeen/seventy',
+      'eighteen/eighty', 'nineteen/ninety',
+    ])
+    expect(numbers.every((pair) => pair.speakerIds!.length >= 2)).toBe(true)
+    expect(new Set(numbers.flatMap((pair) => pair.speakerIds))).toEqual(new Set(speakerIds))
+    const urls = pairs.flatMap(({ words, speakerIds: own = speakerIds }) =>
+      words.flatMap((word) => own.map((speaker) => audioUrl(word, speaker))),
     )
-    expect(new Set(urls).size).toBe(72)
+    expect(new Set(urls).size).toBe(72 + 28)
     expect(urls.filter((url) => !assetExists(url))).toEqual([])
   })
 })
@@ -268,8 +275,8 @@ it('generates audio for the current phrases', () => {
 })
 
 describe('seed patterns', () => {
-  it('has 24 patterns with unique ids, and the first twelve as they were', () => {
-    expect(seed.patterns).toHaveLength(24)
+  it('has 26 patterns with unique ids, and the first twelve as they were', () => {
+    expect(seed.patterns).toHaveLength(26)
     expect(seed.patterns.slice(0, 12).map(({ id }) => id)).toEqual([
       'it-depends-on', 'there-is-are', 'its-a-adj-noun', 'did-you', 'make-a', 'going-to-will',
       'should-could-might', 'have-been-for', 'since-for', 'comparatives', 'tell-say', 'used-to',
@@ -327,7 +334,7 @@ describe('seed patterns', () => {
 
   it('puts the right meaning in both positions', () => {
     const answers = seed.patterns.flatMap(({ imitations }) => imitations.map((i) => i.answer))
-    expect(answers.filter((answer) => answer === 0)).toHaveLength(24)
+    expect(answers.filter((answer) => answer === 0)).toHaveLength(26)
   })
 })
 
@@ -579,11 +586,11 @@ describe('script system', () => {
 describe('foundation cards', () => {
   const cards = seed.foundations
 
-  it('has 12 in order: five on letters, seven on structure', () => {
-    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1))
+  it('has 13 in order: five on letters, eight on structure', () => {
+    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1))
     expect(cards.map(({ trackId }) => trackId)).toEqual([
       ...Array(5).fill('letters_sounds'),
-      ...Array(7).fill('patterns'),
+      ...Array(8).fill('patterns'),
     ])
     const ids = cards.flatMap(({ id, drills }) => [id, ...drills.map((drill) => drill.id)])
     expect(new Set(ids).size).toBe(ids.length)
@@ -594,7 +601,7 @@ describe('foundation cards', () => {
       ...seed.hvpt.pairs.map(({ id }) => ({ kind: 'sound' as const, contrastId: id })),
       ...seed.patterns.map(({ id }) => ({ kind: 'pattern' as const, patternId: id })),
       ...units
-        .filter(({ transferTrapTag: tag }) => tag === 'silent_e' || tag === 'vowel_choice')
+        .filter(({ transferTrapTag: tag }) => tag === 'silent_e' || tag === 'vowel_choice' || tag === 'number')
         .map((unit) => ({ kind: 'unit' as const, unit })),
     ].filter((subject) => findRelatedFoundationId(subject, cards) === null)
     // Choosing between words, and what is built on several rules, is not something a card explains.
@@ -623,7 +630,8 @@ describe('foundation cards', () => {
     for (const { target, glossL1, audioUrl } of examples) {
       expect(target.split('[')).toHaveLength(target.split(']').length)
       expect(glossL1).toMatch(/^[^a-z]*[א-ת][^a-z]*$/i)
-      expect(audioUrl).toContain('/audio/he-en/foundations/')
+      // A number is recorded once, for the ear training or as a word.
+      expect(audioUrl).toMatch(/^\/audio\/he-en\/(foundations|words|hvpt)\//)
       expect(assetExists(audioUrl!), audioUrl).toBe(true)
     }
 

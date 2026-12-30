@@ -1,3 +1,4 @@
+import { numberRows } from './numberSources'
 import type { SpokenForm } from '../../../engine/types'
 import { advancedRows } from './lexiconSourcesAdvanced'
 import { markedText } from './silent'
@@ -12,8 +13,9 @@ export type TrapTag =
   | 'spoken_reduction'
   | 'verb_aspect'
   | 'social_formula'
+  | 'number'
 
-/** The 200 words of the he-fr pack. Every noun comes with its article, so with its gender. */
+/** The 215 words of the he-fr pack. Every noun comes with its article, so with its gender. */
 export interface LexiconEntry {
   id: string
   text: string
@@ -156,4 +158,6 @@ export const lexiconSources: readonly LexiconEntry[] = [
   ...readRows(firstRows, 1),
   ...readRows(advancedRows.tier2, 2),
   ...readRows(advancedRows.tier3, 3),
+  ...readRows(numberRows.tier1, 1),
+  ...readRows(numberRows.tier2, 2),
 ]

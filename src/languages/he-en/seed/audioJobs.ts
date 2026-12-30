@@ -2,6 +2,7 @@ import { foundationAudioPath, foundationAudioTexts } from './foundationSources'
 import { letterAudioPath, letterAudioWords } from './seedLetters'
 import { patternImitationPath, patternIntroPath, patternSources } from './patternSources'
 import { passageSources, phraseText } from './passageSources'
+import { wordPath } from './seedCatalog'
 import { seedHvpt } from './seedHvpt'
 import { seedUnits } from './seedLexicon'
 
@@ -18,10 +19,12 @@ const SPOKEN: Record<string, string> = {
 const spoken = (text: string) => SPOKEN[text] ?? text
 
 export const audioJobs = {
-  words: seedUnits.map(({ id, text }) => ({ path: `words/${id}`, text: spoken(text) })),
-  hvpt: seedHvpt.pairs.flatMap(({ words }) =>
+  words: seedUnits
+    .map(({ id, text }) => ({ path: wordPath(id), text: spoken(text) }))
+    .filter(({ path }) => path.startsWith('words/')),
+  hvpt: seedHvpt.pairs.flatMap(({ words, speakerIds = seedHvpt.speakerIds }) =>
     words.flatMap((word, wordIndex) =>
-      seedHvpt.speakerIds.map((speakerId) => ({
+      speakerIds.map((speakerId) => ({
         path: `hvpt/${word}_${speakerId}`,
         text: spoken(word),
         speakerId,

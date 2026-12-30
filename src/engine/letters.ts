@@ -395,12 +395,17 @@ export function buildLetterPracticeQueue(
   return [...intros, ...interleaved.slice(0, room)].slice(0, limit)
 }
 
-/** Symbols to find by ear in a check: different ones, drawn at random. Nothing is recorded. */
+/**
+ * Letters to find by ear in a check: different ones, drawn at random. Nothing is recorded.
+ * Digits are left out, because not knowing them says nothing about reading words.
+ */
 export function buildLetterCheck(
-  { symbols }: Pick<ScriptSystem, 'symbols'>,
+  { groups, symbols: all }: Pick<ScriptSystem, 'groups' | 'symbols'>,
   count: number,
   random: Random,
 ): LetterDrill[] {
+  const numerals = new Set(groups.filter(({ isNumerals }) => isNumerals).map(({ id }) => id))
+  const symbols = all.filter(({ groupId }) => !numerals.has(groupId))
   return shuffle(symbols, random)
     .slice(0, count)
     .map((symbol) => soundToLetter(symbol, Math.floor(random() * 12), symbols, random))

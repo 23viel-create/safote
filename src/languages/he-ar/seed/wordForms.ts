@@ -1,3 +1,4 @@
+import { NUMBER_FORMS } from './numberSources'
 import { ADVANCED_TABLE } from './wordFormsAdvanced'
 
 /**
@@ -350,7 +351,7 @@ const ENTRY = /^([^=*+]+)(\*?)(\+?)=(.+)$/
 
 export const wordForms: ReadonlyMap<string, WordForm> = new Map(
   // The first table comes last, so that its forms are the ones that count.
-  (ADVANCED_TABLE + TABLE.trimStart())
+  (NUMBER_FORMS + ADVANCED_TABLE.trimStart() + TABLE.trimStart())
     .trim()
     .split('\n')
     .flatMap((line) => {

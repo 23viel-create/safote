@@ -6,7 +6,13 @@ import {
   findRelatedFoundationId,
   recordFoundationDrillResult,
 } from '../../engine/foundations'
-import { createLetterProgress, parseMarkedWord } from '../../engine/letters'
+import {
+  basicSymbolIds,
+  buildLetterCheck,
+  buildLetterPracticeQueue,
+  createLetterProgress,
+  parseMarkedWord,
+} from '../../engine/letters'
 import { computeProgressionSnapshot } from '../../engine/levels'
 import { isDialogue } from '../../engine/passageOrder'
 import {
@@ -28,6 +34,8 @@ const pack = getLanguagePack('he-ar')
 const seed = getSeedPack('he-ar')
 const units = seed.createUnits(new Date('2026-01-01T08:00:00.000Z'))
 const { symbols, groups } = pack.scriptSystem
+const digits = symbols.filter(({ groupId }) => groupId === 'digits')
+const letters = symbols.filter(({ groupId }) => groupId !== 'digits')
 const texts = seed.passages.filter((passage) => !isDialogue(passage))
 const dialogues = seed.passages.filter(isDialogue)
 const exchanges = seed.patterns.filter(({ exchange }) => exchange)
@@ -45,7 +53,10 @@ const expectClip = (url: string | undefined) => {
   expect(existsSync(`public${url}`), url).toBe(true)
   expect(seed.clipInfo!(url!), url).not.toBeNull()
 }
-const expectSound = (text: string) => {
+const EASTERN_DIGITS = /[٠-٩]/g
+const expectSound = (marked: string) => {
+  // Digits have no transliteration: they stand for themselves.
+  const text = marked.replace(EASTERN_DIGITS, '')
   expect(text, text).toMatch(HAS_ARABIC)
   expect(text, text).not.toMatch(TASHKEEL)
   expect(seed.transliterate!(text), text).toMatch(/[א-ת]/)
@@ -153,20 +164,20 @@ describe('stages', () => {
 })
 
 describe('letters', () => {
-  it('has 28 letters and 3 more signs in six families by shape', () => {
+  it('has 28 letters and 3 more signs in six families by shape, and ten digits', () => {
     const glyphs = groups.map(({ id }) =>
       symbols.filter(({ groupId }) => groupId === id).map(({ glyph }) => glyph).join(''),
     )
-    expect(glyphs).toEqual(['بتثني', 'جحخعغ', 'ادذرزو', 'سشصضطظ', 'فقمه', 'كلةىء'])
-    expect(symbols).toHaveLength(31)
-    expect(symbols.filter(({ glyph }) => !'ةىء'.includes(glyph))).toHaveLength(28)
+    expect(glyphs).toEqual(['بتثني', 'جحخعغ', 'ادذرزو', 'سشصضطظ', 'فقمه', 'كلةىء', '٠١٢٣٤٥٦٧٨٩'])
+    expect(letters).toHaveLength(31)
+    expect(letters.filter(({ glyph }) => !'ةىء'.includes(glyph))).toHaveLength(28)
     for (const id of pack.scriptSystem.basicCardIds) {
       expect(seed.foundations.some((card) => card.id === id)).toBe(true)
     }
   })
 
   it('shows four forms of each letter, and where joining stops', () => {
-    for (const { glyph, forms } of symbols) {
+    for (const { glyph, forms } of letters) {
       if ('ةى'.includes(glyph)) {
         // Endings only: they have no form at the start or in the middle.
         expect(forms!.map(({ labelL1 }) => labelL1)).toEqual(['בודדת', 'סופית'])
@@ -181,7 +192,61 @@ describe('letters', () => {
     }
   })
 
-  it.each(symbols.map((symbol) => [symbol.id, symbol] as const))('%s is complete', (_, symbol) => {
+  it('teaches the digits beside ours, with their own numbers, and never as letters', () => {
+    const numerals = groups.find(({ isNumerals }) => isNumerals)!
+    expect(numerals.isBasic).toBe(false)
+    digits.forEach(({ glyph, forms, groupId, roles, confusableWith }, value) => {
+      expect(groupId).toBe(numerals.id)
+      expect(glyph).toBe(String.fromCharCode(0x660 + value))
+      expect(forms!.map((form) => form.glyph)).toEqual([String(value)])
+      expect(confusableWith!.every((id) => id.startsWith('digit-'))).toBe(true)
+      // The number that is heard is the number that is written.
+      for (const { word, audioUrl } of [
+        { word: roles[0]!.exampleWord, audioUrl: roles[0]!.audioUrl },
+        ...roles[0]!.moreWords!,
+      ]) {
+        expect(parseMarkedWord(word).symbol).toBe(glyph)
+        expectClip(audioUrl)
+        const unit = units.find(({ id }) => audioUrl === seed.catalog[id]!.audioUrl)!
+        const written = word.replace(/[[\]]/g, '').replace(EASTERN_DIGITS, (digit) =>
+          String(digit.charCodeAt(0) - 0x660),
+        )
+        expect(unit.glossL1.split(',')[0], word).toBe(written)
+      }
+    })
+    const confusable = (value: number) => digits[value]!.confusableWith
+    expect(confusable(5)).toContain('digit-0')
+    expect(confusable(6)).toEqual(expect.arrayContaining(['digit-7', 'digit-8']))
+    // Unknown digits must not keep a word from being tested in its script, or fail a check.
+    expect(basicSymbolIds(pack.scriptSystem)).toHaveLength(31)
+    const check = buildLetterCheck(pack.scriptSystem, 50, Math.random)
+    expect(check).toHaveLength(31)
+    expect(check.every(({ symbolId }) => !symbolId.startsWith('digit-'))).toBe(true)
+    const queue = buildLetterPracticeQueue(
+      pack.scriptSystem,
+      [{ ...createLetterProgress('digit-5', 'he-ar', new Date()), status: 'introduced' }],
+      { symbolId: 'digit-5' },
+    )
+    const match = queue.find((drill) => drill.kind === 'case_form_match')!
+    expect(match).toMatchObject({ shown: '٥' })
+    expect(match.kind === 'case_form_match' && match.options[match.answer]!.glyph).toBe('5')
+    for (const drill of queue) {
+      if (drill.kind === 'sound_to_letter') {
+        expect(drill.options.every(({ symbolId }) => symbolId.startsWith('digit-'))).toBe(true)
+      }
+    }
+  })
+
+  it('links a dual to a story only where the dual itself is written', () => {
+    for (const { phrases } of seed.passages) {
+      for (const { text, unitIds } of phrases) {
+        expect(unitIds.includes('yomen'), text).toBe(text.includes('يومين'))
+        expect(unitIds.includes('saaten'), text).toBe(text.includes('ساعتين'))
+      }
+    }
+  })
+
+  it.each(letters.map((symbol) => [symbol.id, symbol] as const))('%s is complete', (_, symbol) => {
     const { glyph, variants = [], roles, nameL1, hebrewContrastL1, confusableWith } = symbol
     expect(roles.length).toBeGreaterThan(0)
     expect(confusableWith!.length).toBeGreaterThan(0)
@@ -211,9 +276,9 @@ describe('letters', () => {
 })
 
 describe('lexicon', () => {
-  it('has 180 words, 15 of them false friends', () => {
-    expect(units).toHaveLength(180)
-    expect(new Set(units.map(({ id }) => id)).size).toBe(180)
+  it('has 215 words, 15 of them false friends', () => {
+    expect(units).toHaveLength(215)
+    expect(new Set(units.map(({ id }) => id)).size).toBe(215)
     expect(units.filter(({ transferTrapTag }) => transferTrapTag === 'false_friend')).toHaveLength(15)
     expect(units.every(({ introducedAtIso, pairId }) => introducedAtIso === null && pairId === 'he-ar')).toBe(true)
   })
@@ -262,9 +327,9 @@ describe('sound pairs', () => {
 })
 
 describe('patterns', () => {
-  it('has 12 exchanges and 14 sentence patterns', () => {
+  it('has 12 exchanges and 16 sentence patterns', () => {
     expect(exchanges).toHaveLength(12)
-    expect(frames).toHaveLength(14)
+    expect(frames).toHaveLength(16)
     const ids = seed.patterns.flatMap(({ id, drills, imitations }) => [
       id, ...drills.map((drill) => drill.id), ...imitations.map((item) => item.id),
     ])
@@ -379,8 +444,8 @@ describe('passages', () => {
 describe('foundation cards', () => {
   const cards = seed.foundations
 
-  it('has 17 in order, linked from every sound pair and trap', () => {
-    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 17 }, (_, i) => i + 1))
+  it('has 18 in order, linked from every sound pair and trap', () => {
+    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1))
     const missing = [
       ...seed.hvpt.pairs.map(({ id }) => ({ kind: 'sound' as const, contrastId: id })),
       ...units.filter((unit) => unit.transferTrapTag).map((unit) => ({ kind: 'unit' as const, unit })),

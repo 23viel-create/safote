@@ -1,3 +1,4 @@
+import { numberPatterns } from './numberSources'
 import { type ExchangeSource, type PatternSource, drill, imitate } from './patternSourceTypes'
 import { advancedExchanges, advancedPatterns } from './patternSourcesAdvanced'
 
@@ -164,6 +165,7 @@ export const patternSources: readonly PatternSource[] = [
       imitate('Мо́жно мне во́ду без га́за?', 'אילו מים הוא רוצה?', ['מוגזים', 'לא מוגזים'], 1),
     ],
   },
+  ...numberPatterns,
   {
     id: 'softening-diminutives',
     frame: 'Подожди́ [мину́тку]!',

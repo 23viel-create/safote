@@ -8,7 +8,8 @@ import { normalizeArabic } from './wordForms'
 export const wordPath = (id: string) => `words/${id}`
 
 /** What in the word the Hebrew ear or eye is likely to get wrong, the strongest first. */
-function trapOf({ text, isFalseFriend }: LexiconEntry): string | undefined {
+function trapOf({ text, isFalseFriend, isNumber }: LexiconEntry): string | undefined {
+  if (isNumber) return 'number'
   if (isFalseFriend) return 'false_friend'
   if (/[صضطظ]/.test(text)) return 'emphatic'
   if (text.includes('ق')) return 'qaf'

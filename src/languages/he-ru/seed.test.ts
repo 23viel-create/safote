@@ -241,10 +241,10 @@ describe('letters', () => {
 })
 
 describe('lexicon', () => {
-  it('has 190 words: 25 known from Hebrew, and all nine false friends', () => {
-    expect(units).toHaveLength(190)
-    expect(new Set(units.map(({ id }) => id)).size).toBe(190)
-    expect(new Set(units.map(({ text }) => text)).size).toBe(190)
+  it('has 216 words: 25 known from Hebrew, and all nine false friends', () => {
+    expect(units).toHaveLength(216)
+    expect(new Set(units.map(({ id }) => id)).size).toBe(216)
+    expect(new Set(units.map(({ text }) => text)).size).toBe(216)
     expect(
       units.filter(({ transferTrapTag }) => transferTrapTag === 'false_friend').map(({ text }) => text).sort(),
     ).toEqual(
@@ -274,24 +274,25 @@ describe('lexicon', () => {
 })
 
 describe('sound pairs', () => {
-  it('has nine pairs in four voicings by two people', () => {
+  it('has nine pairs in four voicings by two people, and three of numbers in two', () => {
     const { pairs, speakerIds, audioUrl } = seed.hvpt
     expect(pairs.map(({ words }) => words.join('/'))).toEqual([
       'мат/мать', 'брат/брать', 'вес/весь', 'у́гол/у́голь', 'стал/сталь', 'был/бил', 'мыл/мил',
-      'за́мок/замо́к', 'ре́ки/реки́',
+      'за́мок/замо́к', 'ре́ки/реки́', 'двена́дцать/два́дцать', 'пятна́дцать/пятьдеся́т',
+      'шестна́дцать/шестьдеся́т',
     ])
     expect(speakerIds).toHaveLength(4)
-    const urls = pairs.flatMap(({ words }) =>
-      words.flatMap((word) => speakerIds.map((speaker) => audioUrl(word, speaker))),
+    const urls = pairs.flatMap(({ words, speakerIds: own = speakerIds }) =>
+      words.flatMap((word) => own.map((speaker) => audioUrl(word, speaker))),
     )
-    expect(new Set(urls).size).toBe(72)
+    expect(new Set(urls).size).toBe(72 + 12)
     urls.forEach(expectClip)
   })
 })
 
 describe('patterns', () => {
-  it('has 26 topics: 19 sentence patterns and the social exchanges', () => {
-    expect(frames).toHaveLength(19)
+  it('has 28 topics: 21 sentence patterns and the social exchanges', () => {
+    expect(frames).toHaveLength(21)
     expect(exchanges).toHaveLength(7)
     // In the order in which learners come to control them.
     expect(frames.map(({ id }) => id)).toEqual(patternSources.map(({ id }) => id))
@@ -465,8 +466,8 @@ describe('beats', () => {
 describe('foundation cards', () => {
   const cards = seed.foundations
 
-  it('has 12 in order, linked from every sound pair and trap', () => {
-    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1))
+  it('has 13 in order, linked from every sound pair and trap', () => {
+    expect(cards.map(({ order }) => order)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1))
     const missing = [
       ...seed.hvpt.pairs.map(({ id }) => ({ kind: 'sound' as const, contrastId: id })),
       ...units.filter((unit) => unit.transferTrapTag).map((unit) => ({ kind: 'unit' as const, unit })),

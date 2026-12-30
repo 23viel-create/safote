@@ -29,7 +29,7 @@ export const heEnPack: LanguagePack = {
       'הקשיבו למשפט, ואז אמרו אותו באותו קצב. ההברות הגדולות הן החזקות, והשאר קצרות וחלשות.',
   },
   readingSpeedUnit: 'wpm',
-  trapTags: ['vowel_choice', 'silent_e', 'preposition', 'calque', 'phoneme_pair'],
+  trapTags: ['vowel_choice', 'silent_e', 'preposition', 'calque', 'phoneme_pair', 'number'],
   spokenTrapTags: ['preposition', 'calque'],
   pacerSpeed: { min: 120, max: 220, step: 10, initial: 170 },
   thresholds: {

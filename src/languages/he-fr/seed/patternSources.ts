@@ -1,3 +1,4 @@
+import { numberPatterns } from './numberSources'
 import { type ExchangeSource, type PatternSource, drill, heardForm, imitate } from './patternSourceTypes'
 import { advancedPatterns } from './patternSourcesAdvanced'
 
@@ -236,7 +237,11 @@ const firstPatterns: readonly PatternSource[] = [
   },
 ]
 
-export const patternSources: readonly PatternSource[] = [...firstPatterns, ...advancedPatterns]
+export const patternSources: readonly PatternSource[] = [
+  ...firstPatterns,
+  ...numberPatterns,
+  ...advancedPatterns,
+]
 
 export const patternIntroPath = (id: string) => `patterns/${id}_intro`
 export const patternImitationPath = (id: string, index: number) => `patterns/${id}_eit-${index + 1}`

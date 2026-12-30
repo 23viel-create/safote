@@ -1,3 +1,4 @@
+import { numberPairs } from './numberSources'
 import type { HvptPack } from '../../types'
 import { audioUrl, textSlug } from './audioPaths'
 
@@ -16,6 +17,7 @@ export const seedHvpt: HvptPack = {
     { id: 'y-i-m', words: ['мыл', 'мил'] },
     { id: 'stress-castle', words: ['за́мок', 'замо́к'] },
     { id: 'stress-rivers', words: ['ре́ки', 'реки́'] },
+    ...numberPairs,
   ],
   speakerIds: ['ru-f1', 'ru-m1', 'ru-f1-low', 'ru-m1-high'],
   audioUrl: (word, speakerId) => audioUrl(hvptPath(word, speakerId)),

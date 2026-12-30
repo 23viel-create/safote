@@ -1,3 +1,4 @@
+import { numberClips } from './numberSources'
 import { textSlug } from './audioPaths'
 import { type FoundationSource, build, example, hear } from './foundationSourceTypes'
 import { sentenceCards } from './foundationSourcesSentences'
@@ -199,9 +200,10 @@ export const withoutLinks = (text: string) => text.replaceAll('‿', ' ').replac
 
 export const foundationText = (target: string) => withoutLinks(target.replace(/[[\]]/g, ''))
 
-export const foundationAudioPath = (target: string) => `foundations/${textSlug(foundationText(target))}`
+export const foundationAudioPath = (target: string) =>
+  numberClips.get(foundationText(target)) ?? `foundations/${textSlug(foundationText(target))}`
 
-/** Every word and sentence that needs a clip, once. */
+/** Every word and sentence that needs a clip of its own, once. */
 export const foundationAudioTexts: readonly string[] = [
   ...new Set(
     foundationSources.flatMap(({ explanationBlocks, drills }) => [
@@ -209,4 +211,4 @@ export const foundationAudioTexts: readonly string[] = [
       ...drills.flatMap((drill) => (drill.type === 'sound_pick' ? [drill.word] : [])),
     ]),
   ),
-]
+].filter((text) => !numberClips.has(text))

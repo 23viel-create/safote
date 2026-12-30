@@ -1,6 +1,7 @@
 import type { UnitLearningMetadata } from '../../types'
 import { audioUrl } from './audioPaths'
 import { lexiconSources } from './lexiconSources'
+import { numberClips } from './numberSources'
 
 type Entry = Omit<UnitLearningMetadata, 'audioUrl'>
 
@@ -628,9 +629,15 @@ const compactEntries = lexiconSources.map(
   },
 )
 
+/** A few numbers share the recording of the ear training. */
+export const wordPath = (id: string) => {
+  const shared = numberClips.get(id)
+  return shared?.startsWith('hvpt/') ? shared : `words/${id}`
+}
+
 export const seedCatalog: Readonly<Record<string, UnitLearningMetadata>> = Object.fromEntries(
   [...Object.entries(entries), ...compactEntries].map(([id, entry]) => [
     id,
-    { ...entry, audioUrl: audioUrl(`words/${id}`) },
+    { ...entry, audioUrl: audioUrl(wordPath(id)) },
   ]),
 )
