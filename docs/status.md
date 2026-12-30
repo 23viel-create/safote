@@ -194,10 +194,10 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 ## Milestone 5.6 notes
 
-- `he-zh`: 40 symbols in four groups, 21 sound pairs by four people, 241 words, 36 patterns (11 of them exchanges), 13 cards, 10 stories of 140–210 characters, 8 probes, 757 clips (11.0 MB). Tests prove stage 12 with the pack's own content only.
+- `he-zh`: 40 symbols in four groups, 21 sound pairs by four people, 241 words, 36 patterns (11 of them exchanges), 13 cards, 10 stories of 140–210 characters, 8 probes, 757 clips (11.5 MB). Tests prove stage 12 with the pack's own content only.
 - The setting asked for as `speedUnit` is the existing `readingSpeedUnit`: saved probes already store it under that name.
 - Voices: six Mandarin voices exist and all are different people. Yunyang cuts single words so short that his level tone falls, so he reads only stories and sentences, and Yunxia took over the single words. Pitch was then measured on 16 words of the sound pairs.
-- Speech recognition, read as pinyin without tones, agrees with nearly every pair, pattern and story. Alone, a two-syllable word is sometimes misheard; the recognizer cannot confirm tones by itself, because it guesses from context.
+- Speech recognition heard the right sounds, without tones, in 653 of 757 clips. All ten stories match by 98% or more. The misses are nearly all one- or two-syllable clips, 18 of them in the sound pairs (`汤`/`糖`, `二`/`两`, `他忙`), and need a human ear. The recognizer guesses tones from context, so it does not confirm them.
 - A pack's words outside the 241 have no learner record, so their pinyin stays through the second pass of every story. In the third pass nothing has pinyin.
 - Fixed on the way for every pack: words marked with braces in a symbol's name, a gloss on a card, a drill's cue and an imitation question were printed with the braces.
 - Existing packs, clips and records are unchanged. No database change.
