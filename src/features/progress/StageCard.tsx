@@ -12,14 +12,12 @@ import { paceLine } from './format'
 interface StageCardProps {
   snapshot: ProgressionSnapshot
   onOpenTrack?: (trackId: TrackId) => void
-  /** Shows a link to the dashboard; without it the card shows the stage's summary. */
-  onOpenDetails?: () => void
   /** Offers the test for the next stage. */
   jump?: { plan: StageJumpPlan; onOpen: () => void } | null
 }
 
 /** The official stage in the active language, and how far each track is towards the next one. */
-export function StageCard({ snapshot, onOpenTrack, onOpenDetails, jump }: StageCardProps) {
+export function StageCard({ snapshot, onOpenTrack, jump }: StageCardProps) {
   const pack = useActivePack()
   const { stages } = pack
   const { sessionLogs } = useLearner()
@@ -32,27 +30,15 @@ export function StageCard({ snapshot, onOpenTrack, onOpenDetails, jump }: StageC
       aria-labelledby="stage-heading"
       className="rounded-2xl border border-line bg-surface p-4"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted">
-            שלב {currentStage} מתוך {stages.length}
-          </p>
-          <h2 id="stage-heading" className="text-xl leading-tight font-bold">
-            <MixedText isPlain>{officialStageDef.titleL1}</MixedText>
-          </h2>
-        </div>
-        {onOpenDetails && (
-          <button
-            type="button"
-            aria-label="לפרטים על ההתקדמות שלי"
-            onClick={onOpenDetails}
-            className="touch-target focus-ring -my-2 -me-2 shrink-0 rounded-xl px-2 text-sm text-accent"
-          >
-            לפרטים
-          </button>
-        )}
-      </div>
-      {!onOpenDetails && <p className="mt-1 text-muted"><MixedText>{officialStageDef.summaryL1}</MixedText></p>}
+      <p className="text-sm text-muted">
+        שלב {currentStage} מתוך {stages.length}
+      </p>
+      <h2 id="stage-heading" className="text-xl leading-tight font-bold">
+        <MixedText isPlain>{officialStageDef.titleL1}</MixedText>
+      </h2>
+      <p className="mt-1 text-muted">
+        <MixedText>{officialStageDef.summaryL1}</MixedText>
+      </p>
       {nextStageDef && (
         <p className="mt-1 text-sm">
           בדרך לשלב {nextStageDef.stage}: <MixedText isPlain>{nextStageDef.titleL1}</MixedText>

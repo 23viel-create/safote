@@ -1,9 +1,8 @@
 import { useActivePack } from '../../components/ActivePackContext'
-import { MixedText } from '../../components/MixedText'
 import { ScreenHeader } from '../../components/ScreenHeader'
-import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { SecondaryButton } from '../../components/buttons'
 import type { TrackId } from '../../engine/types'
-import { type NorthStarId, computeNorthStars, getProbeStatus } from '../../engine/probeSchedule'
+import { type NorthStarId, computeNorthStars } from '../../engine/probeSchedule'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
 import { StageCard } from '../progress/StageCard'
@@ -11,9 +10,12 @@ import { usePreferences } from '../settings/PreferencesContext'
 import { AdvancedModeSwitch } from '../settings/toggles'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { CapabilityOdometer } from './CapabilityOdometer'
+import { CheckSection } from './CheckSection'
 import { PlainTrends } from './PlainTrends'
 import { FoundationTable, MemoryTable, StageTable, TrackScoreTable } from './RawTables'
+import { StageMap } from './StageMap'
 import { TrendChart } from './TrendChart'
+import { WordsGoal } from './WordsGoal'
 import { metricViews } from './metrics'
 
 const SECTIONS: { title: string; note?: string; ids: NorthStarId[] }[] = [
@@ -27,34 +29,40 @@ const SECTIONS: { title: string; note?: string; ids: NorthStarId[] }[] = [
 ]
 
 interface DashboardScreenProps {
-  onClose: () => void
   onMeasure: () => void
   onRediagnose: () => void
+  onOpenStageJump: () => void
   onOpenTrack: (trackId: TrackId) => void
   onOpenCustomPassages: () => void
 }
 
+/** Where things stand, what comes next, and every check that can move it. */
 export function DashboardScreen({
-  onClose,
   onMeasure,
   onRediagnose,
+  onOpenStageJump,
   onOpenTrack,
   onOpenCustomPassages,
 }: DashboardScreenProps) {
-  const { stages, tracks } = useActivePack()
-  const { probes, ai } = useLearner()
-  const { snapshot } = useCoach()
+  const { tracks } = useActivePack()
+  const { ai } = useLearner()
+  const { snapshot, stageJump } = useCoach()
   const { advancedMetricsMode } = usePreferences()
   useScrollToTop('dashboard')
-  const { currentStage, nextStage, blockingTracks } = snapshot
-  const { kind } = getProbeStatus(probes, new Date())
+  const { nextStage, blockingTracks } = snapshot
 
   return (
     <>
-      <ScreenHeader title="ההתקדמות שלי" onClose={onClose} closeLabel="חזרה" />
+      <ScreenHeader title="המצב שלי וההתקדמות שלי" />
       <main className="flex flex-1 flex-col gap-8 pb-6">
-        <AdvancedModeSwitch />
-        <StageCard snapshot={snapshot} onOpenTrack={onOpenTrack} />
+        <div className="flex flex-col gap-4">
+          <StageCard
+            snapshot={snapshot}
+            onOpenTrack={onOpenTrack}
+            jump={stageJump && { plan: stageJump, onOpen: onOpenStageJump }}
+          />
+          <WordsGoal />
+        </div>
 
         {nextStage !== null && (
           <section>
@@ -67,62 +75,24 @@ export function DashboardScreen({
           </section>
         )}
 
+        <StageMap snapshot={snapshot} />
+        <CheckSection onMeasure={onMeasure} onRediagnose={onRediagnose} />
+
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold">מאז הבדיקה הראשונה</h2>
           <PlainTrends />
         </section>
 
-        <details>
-          <summary className="touch-target focus-ring flex cursor-pointer items-center text-sm text-accent">
-            כל השלבים, מ-1 עד {stages.length}
-          </summary>
-          <ol className="divide-y divide-line">
-            {stages.map(({ stage, titleL1, summaryL1 }) => (
-              <li
-                key={stage}
-                aria-current={stage === currentStage ? 'step' : undefined}
-                className="flex gap-3 py-3"
-              >
-                <span
-                  className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${stage <= currentStage ? 'bg-accent text-on-accent' : 'bg-tint'}`}
-                >
-                  {stage}
-                </span>
-                <span>
-                  <span className="font-semibold">
-                    <MixedText isPlain>{titleL1}</MixedText>
-                  </span>
-                  <span className="block text-sm text-muted"><MixedText>{summaryL1}</MixedText></span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </details>
+        {ai ? (
+          <SecondaryButton onClick={onOpenCustomPassages}>צור קטע קריאה מותאם</SecondaryButton>
+        ) : (
+          <p className="text-center text-sm text-muted">
+            קטעי קריאה בנושא שלכם: זמין עם מפתח אישי בהגדרות
+          </p>
+        )}
 
+        <AdvancedModeSwitch />
         {advancedMetricsMode && <RawMetrics />}
-
-        <div className="mt-auto flex flex-col gap-3">
-          <PrimaryButton onClick={onMeasure}>
-            {kind === 'baseline' ? 'לבדיקת הפתיחה' : 'לבדיקה שבועית עכשיו'}
-          </PrimaryButton>
-          {kind !== 'baseline' && (
-            <div>
-              <SecondaryButton className="w-full" onClick={onRediagnose}>
-                אבחון מחדש (מקדם בלבד)
-              </SecondaryButton>
-              <p className="mt-1.5 text-center text-sm text-muted">
-                רמות שכבר השגתם לעולם לא יורדות.
-              </p>
-            </div>
-          )}
-          {ai ? (
-            <SecondaryButton onClick={onOpenCustomPassages}>צור קטע קריאה מותאם</SecondaryButton>
-          ) : (
-            <p className="text-center text-sm text-muted">
-              קטעי קריאה בנושא שלכם: זמין עם מפתח אישי בהגדרות
-            </p>
-          )}
-        </div>
       </main>
     </>
   )

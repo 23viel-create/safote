@@ -15,21 +15,7 @@ export function SoundToggle() {
   )
 }
 
-/** Switches between the two looks. Following the system is a choice in the settings. */
-export function ThemeToggle() {
-  const { resolvedTheme, setTheme } = usePreferences()
-  const isDark = resolvedTheme === 'dark'
-  return (
-    <IconButton
-      aria-label={isDark ? 'מעבר למראה בהיר' : 'מעבר למראה כהה'}
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-    >
-      <Icon name={isDark ? 'sun' : 'moon'} />
-    </IconButton>
-  )
-}
-
-/** One switch, shown in the settings and at the top of the dashboard. */
+/** One switch, shown in the settings and on the progress screen. */
 export function AdvancedModeSwitch() {
   const { advancedMetricsMode, setAdvancedMetricsMode } = usePreferences()
   return (

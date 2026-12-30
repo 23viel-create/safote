@@ -6,17 +6,16 @@ import { FoundationList } from './FoundationList'
 
 interface FoundationsScreenProps {
   onOpenCard: (cardId: string) => void
-  onClose: () => void
 }
 
 /** Every foundation card, grouped by track. Always here, whatever the stage. */
-export function FoundationsScreen({ onOpenCard, onClose }: FoundationsScreenProps) {
+export function FoundationsScreen({ onOpenCard }: FoundationsScreenProps) {
   const { tracks } = useActivePack()
   const { seed } = useLearner()
   useScrollToTop('foundations')
   return (
     <>
-      <ScreenHeader title="יסודות ומבנה" onClose={onClose} closeLabel="חזרה" />
+      <ScreenHeader title="יסודות ומבנה" />
       <main className="flex flex-1 flex-col gap-8 pb-6">
         <p className="text-muted">
           כללים קצרים לקרוא ולתרגל. אפשר לפתוח כל נושא, בכל סדר, ולחזור אליו מתי שרוצים.

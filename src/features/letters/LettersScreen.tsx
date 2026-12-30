@@ -15,7 +15,8 @@ interface LettersScreenProps {
   onOpenSymbol: (symbolId: string) => void
   /** Without a group, practice starts with whatever is weakest or new. */
   onPractice: (groupId?: string) => void
-  onClose: () => void
+  /** Shows a way back. Without it the screen is a tab. */
+  onClose?: () => void
 }
 
 /** The whole script at a glance, by group, with how far each symbol has come. */
@@ -74,7 +75,7 @@ export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScre
             </section>
           )
         })}
-        <div className="sticky bottom-0 -mx-5 mt-auto border-t border-line bg-canvas px-5 pt-3 pb-4">
+        <div className="sticky bottom-(--bottom-nav-space,0px) -mx-5 mt-auto border-t border-line bg-canvas px-5 pt-3 pb-4">
           <PrimaryButton className="w-full" onClick={() => onPractice()}>
             תרגל אותיות
           </PrimaryButton>

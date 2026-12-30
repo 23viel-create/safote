@@ -27,3 +27,6 @@ export function paceLine(
     ? 'הערכת קצב תופיע אחרי שלושה סשנים'
     : 'הערכת הקצב תתעדכן עם ההתקדמות הבאה'
 }
+
+/** The part of a stage title before its details, for places with room for a few words. */
+export const shortStageTitle = (titleL1: string): string => titleL1.split(/: | \(/)[0]!

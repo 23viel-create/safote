@@ -100,6 +100,10 @@ Every failure is an `AIServiceError` with a `reason` (`invalid_key`, `quota`, `b
 
 `navigationService` wraps the History API. Home is the first entry and every other screen is an entry above it, so Back leads down to Home. Each entry records its depth, which lets a reload return to Home from any level.
 
+**Tabs.** `TabScreen` (`components/BottomNav.tsx`) puts the fixed bar under the four top-level screens: practice (Home), letters, foundations and progress. Home is the first history entry; the other three replace each other one step above it, so Back from any tab leads Home. Everything else, drills first of all, renders outside `TabScreen` and so has no bar. The letters opened from a track are a detail screen (`isDetail`): with a back button and without the bar. What sticks to the bottom inside a tab uses `--bottom-nav-space`.
+
+**Language window.** `LanguageDialog` lists `languages` from the manifest; only its list scrolls, so a new language needs no layout work. `readStage` reads the stage of a language that is not open, without writing, and `wasStarted` keeps packs of unused languages unloaded.
+
 ### Seed pack and audio
 
 `src/languages/<pairId>/seed/` implements `SeedPack` (`src/languages/types.ts`): starter units, learning catalog, HVPT pairs, passages and sentence patterns. On start, `seedLearner` adds units and pattern records that are missing from IndexedDB and never rewrites existing ones, so progress survives reloads and lexicon updates.
@@ -192,7 +196,7 @@ Progress has two layers, both defined by the pack:
 - **Five tracks** (`letters_sounds`, `vocabulary`, `patterns`, `reading`, `speaking`), each with whole levels up to its `maxLevel` (10 for letters, 30 for the rest in `he-en`). A level is the sum of the track's `levelSources`, rounded down: foundation cards, mastered letters, reliable sound pairs, automatic units and patterns (practice earns up to half before that), stories read, a limited number of sessions, and best probe results. Every source only grows, so a level never drops. A check may lift a track further (see *Checks that only promote*).
 - **Twelve stages**, the official title. A stage is reached when every track meets `requiredTrackLevels`; a threshold of 0 means the track is not part of the picture yet, which suits a language whose script comes later.
 
-`computeProgressionSnapshot` returns each track in two views. The **stage window** (Home) shows only the part between this stage's requirement and the next one's, the surplus beyond it, and whether the track holds the stage back. The **full track** (its own screen) shows the level out of `maxLevel` and the lookahead cap.
+`computeProgressionSnapshot` returns each track in two views. The **stage window** (progress tab) shows only the part between this stage's requirement and the next one's, the surplus beyond it, and whether the track holds the stage back. The **full track** (its own screen) shows the level out of `maxLevel` and the lookahead cap.
 
 **Lookahead.** An `unbounded` track can run to its end at any time. A `plus_two_stages` track counts up to what the stage after next asks for. Levels earned beyond that are kept (`bankedLevels`) and count once the stage rises. At the cap, focused sessions pause and the screen names the tracks that open the way; foundation cards stay open.
 

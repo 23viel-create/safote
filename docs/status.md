@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.5b complete: numbers, prices, times and dates in `he-en`, `he-ar`, `he-ru` and `he-fr`, as `he-es` has had from the start. All five languages reach stage 12 of 12 offline. **Next:** four more languages, one per milestone (5.6–5.9), up to nine. Then Capacitor (Milestone 6.0).
+**Current:** Milestone 5.5c complete: Home opens on today's practice, four tabs at the bottom, and a centered language window that scrolls inside. Five languages reach stage 12 of 12 offline. **Next:** four more languages, one per milestone (5.6–5.9), up to nine. Then Capacitor (Milestone 6.0).
 
 ## Milestones
 
@@ -25,6 +25,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.4** — Lazy language packs, "download all languages", silent letters that fade, "מה נשמע בפועל", and the full `he-fr` pack to stage 12
 - [x] **Milestone 5.5** — Full `he-es` pack to stage 12: words that run together, numbers, prices, times and dates from day one, regional labels and region listening pairs
 - [x] **Milestone 5.5b** — Numbers, prices, times and dates added to the first four languages, and the digits `٠–٩` in `he-ar`
+- [x] **Milestone 5.5c** — Practice-first Home, bottom bar with four tabs, one progress screen, centered and scrollable language window
 - [ ] **Milestones 5.6–5.9** — Four more languages, each to stage 12 offline
 - [ ] **Milestone 6.0** — Capacitor wrap & native plugins
 
@@ -180,6 +181,15 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Number words that were already written in the older stories of `he-ar`, `he-ru` and `he-fr` now get reading credit there. An Arabic dual (`يومين`) counts only where the dual itself appears, not for `يوم`.
 - The digits are not basic symbols: a word can be tested in its script before they are known, and the letter check leaves them out. The letters screen of an existing `he-ar` learner now counts out of 41 instead of 31.
 - **Speech recognition:** every listening pair and nearly every other English, Russian and French clip was heard as written. A few came back as odd digits (`oh five, double three` as 05, 03; `douze euros` as 12h) and were heard correctly once the recognizer was given similar wording, which is weaker evidence. In `he-ar` the recognizer (trained mostly on standard Arabic) is unsure of a few spoken teens, mainly تِسَعْتَعْش (19) and خَمِسْتَعْش (15), and it hears `شيكل` as شكل. All new Arabic clips are `synthetic_placeholder`; the teens should come first when a native speaker records.
+
+## Milestone 5.5c notes
+
+- **Home:** a compact top bar (language, stage badge, settings), today's session with its start button, and a shelf of single exercises. The stage card, track bars and stage jump moved to the progress tab; the sound and theme buttons are now only in the settings (sound also stays in every drill).
+- **Progress tab:** five tracks with the stage jump, words goal, stage map, weekly check with the repeated diagnostic, trends, Advanced Mode.
+- **Language window:** placed by the visible height of the screen (`dvh`). In Chromium the old sheet sat at the bottom edge but was not cut off, so the reported clipping was not reproduced; it needs a look on the phone where it was seen.
+- Each language shows its own stage. A language that was never used shows "חדשה" and its pack is not loaded.
+- Checked in Chromium at 320 dark, 390 light and 1280: all five languages, 20 rows in the window, all four tabs, every exercise on the shelf. The start button is above the bar without scrolling, also at 320 × 640 and at stage 10.
+- No content, recording, database schema or level rule changed.
 
 ## Open items
 

@@ -124,6 +124,16 @@
     text-size-adjust: 100%;
   }
 
+  /* The page behind an open window stays where it is. */
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
+
+  /* A control reached from the keyboard never ends up behind the bottom bar. */
+  html:has([data-bottom-nav]) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
   body {
     min-height: 100dvh;
     background: var(--bg);
@@ -180,6 +190,17 @@
 @utility px-safe {
   padding-left: max(1.25rem, env(safe-area-inset-left));
   padding-right: max(1.25rem, env(safe-area-inset-right));
+}
+
+/*
+ * Room for the fixed bottom bar. `pb-safe` around the app already keeps clear of the home
+ * indicator, so the padding is only the bar itself. What sticks to the bottom inside uses
+ * `--bottom-nav-space`, which counts both.
+ */
+@utility above-bottom-nav {
+  --bottom-nav-height: 4rem;
+  --bottom-nav-space: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+  padding-bottom: var(--bottom-nav-height);
 }
 
 @utility touch-target {

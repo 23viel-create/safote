@@ -53,6 +53,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Generated text reaches the UI only through `generateVerifiedPassage`; never render `generatePassageDraft` output directly.
 - Recordings are captured as raw samples, never through `MediaRecorder` or `decodeAudioData`. A new failure in `src/platform/` gets a code and a `console.warn` (`errors.ts`); codes reach the screen only through `<FailureCode>`.
 - Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key.
+- The bottom bar belongs to the four tabs only (`TabScreen`); drills and detail screens render outside it. Home stays practice-first: progress, stages and charts go to the progress tab.
 - Screens above Home are history entries (`navigationService`); anything to save on leaving must be saved on unmount, because the system's Back action skips exit buttons.
 - Coach wording (headlines, rationales, `reasonL1`, stage and track titles) lives in the pack (`coachCopy`, `stages`, `tracks`), never in the engine.
 - Track levels are whole numbers built only from evidence that never shrinks (firsts, bests, counts). A lapse, a weak drill or a break must not lower one.

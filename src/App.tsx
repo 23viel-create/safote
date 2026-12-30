@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useActivePack } from './components/ActivePackContext'
+import { type TabId, TabScreen } from './components/BottomNav'
 import { PrimaryButton } from './components/buttons'
 import { CustomPassages } from './features/customPassage/CustomPassages'
 import { DashboardScreen } from './features/dashboard/DashboardScreen'
@@ -24,14 +25,17 @@ import { TrackScreen } from './features/tracks/TrackScreen'
 import type { TrackId } from './engine/types'
 import { navigationService } from './platform'
 
-/** Everything above Home. Each one is a history entry, so Back leads down to Home. */
+/**
+ * Everything above Home. Each one is a history entry, so Back leads down to Home. The tabs
+ * `letters`, `foundations` and `dashboard` take each other's place, one step above Home.
+ */
 type Route =
   /** `sheetCardId`: a foundation card over the running session. */
   | { screen: 'session'; launch: Launch; sheetCardId?: string }
   | { screen: 'track'; trackId: TrackId }
   | { screen: 'foundation'; cardId: string }
-  /** `symbolId`: its sheet over the grid. */
-  | { screen: 'letters'; symbolId?: string }
+  /** `symbolId`: its sheet over the grid. `isDetail`: opened from a track, so it leads back there. */
+  | { screen: 'letters'; symbolId?: string; isDetail?: boolean }
   | { screen: 'letterPractice'; target: LetterPracticeTarget }
   | {
       screen:
@@ -124,8 +128,15 @@ function Screens() {
   const startFirstSession = () => replace({ screen: 'session', launch: { mode: 'micro' } })
   const openCard = (cardId: string) => open({ screen: 'foundation', cardId })
   const openTrack = (trackId: TrackId) => open({ screen: 'track', trackId })
-  const openLetters = () => open({ screen: 'letters' })
   const openCustomPassages = () => open({ screen: 'customPassages' })
+
+  const openTab = (from: TabId, to: TabId) => {
+    if (isLeavingRef.current) return
+    if (from === to) window.scrollTo({ top: 0 })
+    else if (to === 'practice') goBack()
+    else if (from === 'practice') open({ screen: to })
+    else replace({ screen: to })
+  }
 
   switch (route?.screen) {
     case 'session': {
@@ -150,20 +161,30 @@ function Screens() {
             open({ screen: 'session', launch: { mode: 'micro', track: trackId } })
           }
           onOpenCard={openCard}
-          onOpenLetters={openLetters}
+          onOpenLetters={() => open({ screen: 'letters', isDetail: true })}
           onClose={goBack}
         />
       )
     }
     case 'letters': {
       const symbol = symbols.find(({ id }) => id === route.symbolId)
+      const { isDetail } = route
+      const screen = (
+        <LettersScreen
+          onOpenSymbol={(symbolId) => open({ screen: 'letters', isDetail, symbolId })}
+          onPractice={(groupId) => open({ screen: 'letterPractice', target: { groupId } })}
+          onClose={isDetail ? goBack : undefined}
+        />
+      )
       return (
         <>
-          <LettersScreen
-            onOpenSymbol={(symbolId) => open({ screen: 'letters', symbolId })}
-            onPractice={(groupId) => open({ screen: 'letterPractice', target: { groupId } })}
-            onClose={goBack}
-          />
+          {isDetail ? (
+            screen
+          ) : (
+            <TabScreen active="letters" onSelect={(tab) => openTab('letters', tab)}>
+              {screen}
+            </TabScreen>
+          )}
           {symbol && (
             <SymbolSheet
               symbol={symbol}
@@ -190,7 +211,11 @@ function Screens() {
         />
       )
     case 'foundations':
-      return <FoundationsScreen onOpenCard={openCard} onClose={goBack} />
+      return (
+        <TabScreen active="foundations" onSelect={(tab) => openTab('foundations', tab)}>
+          <FoundationsScreen onOpenCard={openCard} />
+        </TabScreen>
+      )
     case 'foundation':
       return (
         <FoundationScreen
@@ -207,13 +232,15 @@ function Screens() {
       return <WeeklyProbe onClose={goBack} />
     case 'dashboard':
       return (
-        <DashboardScreen
-          onClose={goBack}
-          onMeasure={measure}
-          onRediagnose={() => open({ screen: 'diagnostic' })}
-          onOpenTrack={openTrack}
-          onOpenCustomPassages={openCustomPassages}
-        />
+        <TabScreen active="dashboard" onSelect={(tab) => openTab('dashboard', tab)}>
+          <DashboardScreen
+            onMeasure={measure}
+            onRediagnose={() => open({ screen: 'diagnostic' })}
+            onOpenStageJump={() => open({ screen: 'stageJump' })}
+            onOpenTrack={openTrack}
+            onOpenCustomPassages={openCustomPassages}
+          />
+        </TabScreen>
       )
     case 'customPassages':
       return <CustomPassages onClose={goBack} />
@@ -234,17 +261,15 @@ function Screens() {
 
   return (
     <>
-      <HomeScreen
-        onLaunch={(launch) => open({ screen: 'session', launch })}
-        onMeasure={measure}
-        onOpenTrack={openTrack}
-        onOpenLetters={openLetters}
-        onOpenStageJump={() => open({ screen: 'stageJump' })}
-        onOpenFoundations={() => open({ screen: 'foundations' })}
-        onOpenDashboard={() => open({ screen: 'dashboard' })}
-        onOpenCustomPassages={openCustomPassages}
-        onOpenSettings={() => open({ screen: 'settings' })}
-      />
+      <TabScreen active="practice" onSelect={(tab) => openTab('practice', tab)}>
+        <HomeScreen
+          onLaunch={(launch) => open({ screen: 'session', launch })}
+          onMeasure={measure}
+          onOpenProgress={() => openTab('practice', 'dashboard')}
+          onOpenCustomPassages={openCustomPassages}
+          onOpenSettings={() => open({ screen: 'settings' })}
+        />
+      </TabScreen>
       {route?.screen === 'settings' && (
         <SettingsDrawer
           onRediagnose={() => replace({ screen: 'diagnostic' })}
