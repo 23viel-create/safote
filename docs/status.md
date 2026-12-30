@@ -179,7 +179,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - **Nothing earned changes:** levels count what was done, not a share of the pack. `numbers.test.ts` computes the levels with and without the new content for a learner who has done 30%, 60% or all of the older content.
 - Number words that were already written in the older stories of `he-ar`, `he-ru` and `he-fr` now get reading credit there. An Arabic dual (`يومين`) counts only where the dual itself appears, not for `يوم`.
 - The digits are not basic symbols: a word can be tested in its script before they are known, and the letter check leaves them out. The letters screen of an existing `he-ar` learner now counts out of 41 instead of 31.
-- **Speech recognition:** every English, Russian and French clip was heard as written, pairs included. In `he-ar` the recognizer (trained mostly on standard Arabic) is unsure of a few spoken teens, mainly تِسَعْتَعْش (19) and خَمِسْتَعْش (15), and it hears `شيكل` as شكل. All new Arabic clips are `synthetic_placeholder`; the teens should come first when a native speaker records.
+- **Speech recognition:** every listening pair and nearly every other English, Russian and French clip was heard as written. A few came back as odd digits (`oh five, double three` as 05, 03; `douze euros` as 12h) and were heard correctly once the recognizer was given similar wording, which is weaker evidence. In `he-ar` the recognizer (trained mostly on standard Arabic) is unsure of a few spoken teens, mainly تِسَعْتَعْش (19) and خَمِسْتَعْش (15), and it hears `شيكل` as شكل. All new Arabic clips are `synthetic_placeholder`; the teens should come first when a native speaker records.
 
 ## Open items
 
