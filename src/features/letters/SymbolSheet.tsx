@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
+import { packLabels } from '../../components/packLabels'
 import { TargetText } from '../../components/TargetText'
 import { CloseButton, PrimaryButton } from '../../components/buttons'
 import type { ScriptSymbol } from '../../engine/types'
@@ -21,7 +22,8 @@ interface SymbolSheetProps {
 /** One symbol: what it does, where the L1 gets in the way, and a way to practice it. */
 export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
   const { letters } = useLearner()
-  const { scriptSystem } = useActivePack()
+  const pack = useActivePack()
+  const { scriptSystem } = pack
   const { advancedMetricsMode } = usePreferences()
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -94,7 +96,7 @@ export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
           </p>
         )}
         <aside className="rounded-2xl bg-tint p-4">
-          <h3 className="text-sm text-muted">איפה עברית מבלבלת כאן</h3>
+          <h3 className="text-sm text-muted">{packLabels(pack).contrast}</h3>
           <p className="mt-1 leading-relaxed">
             <MixedText>{symbol.hebrewContrastL1}</MixedText>
           </p>

@@ -1,12 +1,12 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`). The roadmap is 21 languages, including Hebrew itself (`he-he`, grammar and fluency); Milestone 6.0 (Capacitor Android packaging) comes after them.
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`), and Hebrew for native speakers (`he-he`, precision and fluency). The roadmap is 21 languages, of which these are 10; Milestone 6.0 (Capacitor Android packaging) comes after them.
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
-Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, `-- --pack he-es` for Spanish, `-- --pack he-zh` for Mandarin, `-- --pack he-ja` for Japanese, `-- --pack he-am` for Amharic, or `-- --pack he-yi` for Yiddish; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
+Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, `-- --pack he-es` for Spanish, `-- --pack he-zh` for Mandarin, `-- --pack he-ja` for Japanese, `-- --pack he-am` for Amharic, `-- --pack he-yi` for Yiddish, or `-- --pack he-he` for Hebrew; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
 
 ## 4-layer architecture boundaries
 
@@ -81,6 +81,10 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Yiddish sources mark the sound in `he-yi/seed/wordTable.ts` with `~` (Hasidic leaves the vowel), `^` (the `הויז` class), `'` (stress) and `[…]` (a word of Hebrew origin), and `he-yi/sounds.ts` writes both pronunciations. Never type those by hand. Displayed text goes through `composeLetters`.
 - In `he-yi` only words of Hebrew origin have ruby, and none is needed in stage 1. The two pronunciations (`SpokenForm.variants`) are drawn only by `<SpokenSound>`, from `variantsFromStage` on.
 - `he-yi` clips are made from the German respelling in `he-yi/tts.ts`, which never reaches the screen. Never use a Hebrew voice for Yiddish.
+- `he-he` is for native speakers: never teach the alphabet, never say "translation". Wording that differs there comes from `packLabels(pack)`; screens never test `isNativeUpgrade` themselves.
+- `enforcementTier` (`red_flag`, `register_upgrade`, `myth_ok`) is drawn only by `<TierBadge>`, never before the answer. A form the Academy allows is `myth_ok` and must never be marked as an error or offered as a wrong answer.
+- `he-he` sources are written with vowel points in full spelling (2017 rules); `plain()` makes the text on screen. Never type the plain form by hand, and never show points outside the layer `הגייה ומשלב`, sound pairs, and words that are ambiguous without them. Corrections for the voices go to `audioJobs.ts` only.
+- A pair of error and norm in `he-he` is checked by its formants, never by speech recognition, which corrects the error silently.
 - Reading speed is shown with `speedUnitText`; never write "words per minute" in a shared screen.
 - A clip in a dialect the learner does not speak gets a label through `<DialectNote>`, except where the region is the question. Production tasks stay in the pack's own variety.
 - French punctuation takes a no-break space for display (`keepSigns`); voices get plain spaces.
@@ -93,7 +97,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - A new version of the app is applied only through `appUpdateService.apply()`, which reloads once. It is offered on the tabs and in Settings, never during practice. `public/update-worker.js` decides when a worker takes over, and may touch only the app's own files, never `audio-*`, `offline-packs` or IndexedDB.
 - A new database table or record field needs a check in `src/platform/backupFormat.ts`. Secrets are listed in `SECRET_SETTINGS` and never enter a backup.
 - Foundation cards are always optional and always open. `skipped_known` counts like `mastered` towards a level but stays distinguishable, and opening a card earns nothing.
-- Raw metrics (RT, CVRT, WPM, MLR, FSRS values, exact gates) appear only when `advancedMetricsMode` is on; otherwise use plain Hebrew.
+- Raw metrics (RT, CVRT, WPM, MLR, FSRS values, exact gates) appear only when `advancedMetricsMode` is on; otherwise use plain Hebrew. The one exception is `<ResponseLatency>` in packs with `showResponseLatency`: the time of one right answer, never stored or counted.
 - Only device preferences are global. Anything about a language belongs to its workspace: rows by `pairId`, settings with a `<pairId>:` key, React state under `WorkspaceProvider`.
 - L1 strings that contain target-language words mark them with braces (`{affect}`) and render through `<MixedText>`.
 - Never return a browser call's value from `useEffect` (use braces): some now return promises, which React would call as a cleanup.

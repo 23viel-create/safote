@@ -4,6 +4,7 @@ import { AnnotatedText } from '../../components/AnnotatedText'
 import { MixedText } from '../../components/MixedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { type ScaffoldMode, ScaffoldedText } from '../../components/ScaffoldedText'
+import { packLabels } from '../../components/packLabels'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
@@ -17,6 +18,7 @@ import {
 } from '../../engine/patterns'
 import type { ChunkSlotDrill } from '../../languages'
 import { feedbackService } from '../../platform'
+import { ResponseLatency } from '../shared/ResponseLatency'
 
 /** After a right answer the drill moves on by itself; a miss waits for the learner. */
 const AUTO_ADVANCE_MS = 1200
@@ -59,10 +61,12 @@ export function ChunkSlotExercise({
   const { cueL1, frame, tiles, acceptedVariants } = drill
   const pack = useActivePack()
   const { targetDir, scriptSystem } = pack
+  const labels = packLabels(pack)
   const { transliterate, canRead } = useScaffold()
   const slotCount = countFrameSlots(frame)
   const [fills, setFills] = useState<readonly string[]>(() => Array(slotCount).fill(''))
   const [result, setResult] = useState<ChunkSlotResult | null>(null)
+  const [answeredMs, setAnsweredMs] = useState<number | null>(null)
   const startedAtRef = useRef(0)
   const isComplete = fills.every((fill) => fill.trim() !== '')
   const activeSlot = fills.indexOf('')
@@ -81,6 +85,7 @@ export function ChunkSlotExercise({
     else feedbackService.miss()
     onAnswer(outcome)
     setResult(evaluation)
+    if (isCorrect && !isTyping) setAnsweredMs(rtMs)
   }
 
   const setFill = (index: number, text: string) =>
@@ -188,7 +193,7 @@ export function ChunkSlotExercise({
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-4">
       <h2 className="text-muted">
-        {source !== undefined ? cue : isWithinWord ? 'איך כותבים את זה?' : 'איך אומרים את זה?'}
+        {source !== undefined ? cue : isWithinWord ? labels.slotSpelled : labels.slotSpoken}
       </h2>
       {/* Room for the longest cue and frame, so the tiles stay put from item to item. */}
       <p className="text-xl font-semibold max-[359px]:min-h-14">
@@ -236,8 +241,9 @@ export function ChunkSlotExercise({
         {result && (
           <div className="animate-enter">
             <p className={`font-semibold ${result.isCorrect ? 'text-success' : 'text-warn'}`}>
-              {result.isCorrect ? 'נכון' : 'כך אומרים את זה'}
+              {result.isCorrect ? 'נכון' : labels.slotMissed}
             </p>
+            <ResponseLatency rtMs={answeredMs} />
             {!result.isCorrect && (
               <p className="truncate text-sm text-muted">
                 עניתם: <ScaffoldedText text={fillFrame(frame, fills)} mode="sound_only" rubyMoment={3} />

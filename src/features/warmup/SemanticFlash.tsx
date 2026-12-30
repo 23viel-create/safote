@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { AnnotatedText } from '../../components/AnnotatedText'
+import { packLabels } from '../../components/packLabels'
+import { TierBadge } from '../../components/TierBadge'
 import { AidedLetters } from '../../components/AidedLetters'
 import { heardRtMs, rateResponse } from '../../engine/drills'
 import { applyActiveReview } from '../../engine/fsrs'
@@ -15,6 +17,7 @@ import { UnitText } from '../scaffold/UnitText'
 import { useSilentFade } from '../shared/useSilentFade'
 import { useSpokenWord } from '../shared/useSpokenWord'
 import { useWordFlash } from '../shared/useWordFlash'
+import { ResponseLatency } from '../shared/ResponseLatency'
 import { WordStage } from './WordStage'
 import type { SwipeSide } from './swipe'
 
@@ -28,7 +31,7 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
   const pack = useActivePack()
   const { seed, letters, updateUnit } = useLearner()
   const fade = useSilentFade(unit)
-  const { semanticCategories, semanticAnswer, meaningL1, audioUrl } = seed.catalog[unit.id]!
+  const { semanticCategories, semanticAnswer, meaningL1, audioUrl, enforcementTier } = seed.catalog[unit.id]!
   // Fixed for the item: the answer itself may move the word on to its next phase.
   const [mode] = useState(() =>
     recallModeOf(pack.scriptPolicy, unit, pack.scriptSystem, letters),
@@ -40,6 +43,7 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
     isHeard ? audioUrl : null,
   )
   const [choice, setChoice] = useState<number | null>(null)
+  const [answeredMs, setAnsweredMs] = useState<number | null>(null)
   /** Something on the card is worth reading, so it waits. */
   const [isHeld, setIsHeld] = useState(false)
 
@@ -80,6 +84,7 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
     }
     updateUnit(unit.id, review)
     setChoice(index)
+    if (isCorrect && !neededRepeat) setAnsweredMs(rtMs)
   }
 
   const isAnswered = choice !== null
@@ -111,7 +116,7 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
       <h2 className="text-muted">
         {isHeard
           ? 'הקשיבו. לאיזה רעיון המילה שייכת?'
-          : 'לאיזה רעיון היא שייכת? הקישו או החליקו.'}
+          : packLabels(pack).decide}
       </h2>
 
       <div className="flex flex-1 flex-col justify-center">
@@ -135,6 +140,8 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
             onOpenSound={() => setIsHeld(true)}
           />
           <p className="mt-2 text-lg">{meaningL1}</p>
+          <TierBadge tier={enforcementTier} className="mt-1" />
+          <ResponseLatency rtMs={answeredMs} />
         </WordStage>
       </div>
 

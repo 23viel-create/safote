@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.9b complete: product-grade interface. Every language has its flag, letter and accent, and every exercise ends with what it moved. **9 of 21 planned languages** reach stage 12 of 12 offline. **Next:** the other 12: Hebrew itself (`he-he`, grammar and fluency) and 11 more that are still to be named. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
+**Current:** Milestone 5.10 complete: `he-he`, Hebrew for native speakers. **10 of 21 planned languages** reach stage 12 of 12 offline. **Next:** the other 11, still to be named. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
 
 ## Milestones
 
@@ -32,7 +32,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.8** — Full `he-am` pack to stage 12: rows of seven in the script lab, dots over long consonants that fade, twin letters accepted
 - [x] **Milestone 5.9** — Full `he-yi` pack to stage 12, the ninth language: 32 rewiring rules, fading glosses over words from Hebrew only, two pronunciations in the listening layer
 - [x] **Milestone 5.9b** — Product-grade interface: icons, SVG flags, an accent and a letter for each language, renamed tabs, and an end screen with bars from before to after
-- [ ] **The other 12 languages** — `he-he` (Hebrew grammar and fluency) and 11 more, to be named (next)
+- [x] **Milestone 5.10** — Full `he-he` pack to stage 12, for native speakers: response time after right answers, three tiers from error to myth, labels without "translation"
+- [ ] **The other 11 languages** — to be named (next)
 - [ ] **Milestone 6.0** — Capacitor Android packaging & native plugins, after all 21 languages
 
 ## Milestone 0 notes
@@ -257,7 +258,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 ## Milestone 5.9b notes
 
-- **A new language** gets its look from one row in `manifest.ts` (`flagId`, `scriptGlyph`, `scriptTabLabel`, `accentColor`) and one drawing in `LanguageFlag.tsx`. Israel's flag is drawn already; the other 11 wait for the list of languages.
+- **A new language** gets its look from one row in `manifest.ts` (`flagId`, `scriptGlyph`, `scriptTabLabel`, `accentColor`) and one drawing in `LanguageFlag.tsx`. Israel's flag is drawn already; the others wait for the list of languages.
 - English uses the flag of the United Kingdom. Arabic and Yiddish have emblems, because no single country stands for them.
 - **Top bar:** flag, stage and settings, the same on all four tabs. Settings open over any tab, and a switch of language keeps the tab.
 - **End screen:** bars for the stage, the five tracks and automated words, only for what rose. Numbers are rounded down, and the gain is the difference of the numbers shown. When nothing rose, it says so in words.
@@ -266,7 +267,19 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Checked in Chromium at 320 dark, 390 light and 1280: tabs and headers, the letter on the tab in all nine languages, and complete exercises in eight languages (sentences, letters, foundations), also with the network blocked and with reduced motion. Not checked on a phone, and nobody has listened to the new closing sound.
 - No content, recording, database schema or level rule changed.
 
+## Milestone 5.10 notes
+
+- `he-he`: 36 rules in four groups, 18 sound pairs, 230 units, 39 patterns (10 of them exchanges), 13 cards, 10 passages of 150-165 words, 8 probes. 743 clips, 16.2 MB, all `synthetic_voice`.
+- Stage 12 is reachable offline with the same rules as in the other languages (`levels.test.ts`): no AI, no stage jump, no lowered threshold.
+- **Response time** appears only after a right answer, in words that encourage. Limit: 1.5 s. It is not stored.
+- **Voices:** clips were checked by Whisper and the sound pairs also by formants. Whisper wrote `אני אעשה` for the clip that says `אני יעשה`, so it cannot judge errors. What was wrong and is now corrected: `תּוֹ` and `דּוֹ` were read with a V (`תודה`, `תוכנית`), `מֵכִיר` was read like `מחיר`, and `וְתִיק` was the same recording as `וָתִיק`.
+- The exchange about dates and the story about moving use 3 June and 3 November. `שבעה באוקטובר` stays as a unit, in one pattern and in the card about numbers, without a story around it.
+- Checked in Chromium at 320 dark, 390 light and 1280: tabs, language window, sentences, letters, foundations and reading, and with the network blocked; one exercise in each of the other nine languages. Not checked on a phone.
+- No seed ID, clip or stored record of the other nine languages changed.
+
 ## Open items
+
+- **`he-he` needs a Hebrew language editor's review.** Nobody has checked the rulings (above all what is marked red and what is marked as a myth), the vowel points or the clips by ear. Listen first to the pairs `אני יעשה`, `אני מֵכִיר` and `ותיק`.
 
 - **`he-yi` needs Yiddish speakers before learners rely on it,** one of YIVO and one of Hasidic Yiddish. Nobody has checked the wording, the generated sounds or the clips by ear. Listen first to the six region pairs, then to words of Hebrew origin and the story with two voices.
 - **Human recordings for `he-yi`,** in this order: the region pairs, the words of Hebrew origin, then the stories. Replace a clip as described for `he-ar` below.
@@ -291,7 +304,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh`, `he-ja`, `he-am` and `he-yi`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh`, `he-ja`, `he-am`, `he-yi` and `he-he`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.

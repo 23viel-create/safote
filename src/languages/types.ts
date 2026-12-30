@@ -1,4 +1,5 @@
 import type {
+  EnforcementTier,
   FoundationCardRef,
   LexicalUnit,
   ProbePassage,
@@ -33,6 +34,7 @@ export interface UnitLearningMetadata {
   heard?: SpokenForm
   /** What the unit is made of, with L2 parts in braces. */
   partsL1?: string
+  enforcementTier?: EnforcementTier
   /** Characters that a blank may be mixed up with, for the spelling drill. */
   slotRivals?: readonly string[]
 }
@@ -113,6 +115,7 @@ export interface SentencePatternItem {
   }
   drills: readonly ChunkSlotDrill[]
   imitations: readonly ImitationSentence[]
+  enforcementTier?: EnforcementTier
   /** Present for `call_and_response`, which then replaces the drills and imitations. */
   exchange?: CallResponse
 }
@@ -131,6 +134,7 @@ export interface FoundationExample {
 /** One rule with a few examples. L2 parts of the L1 text are in braces. */
 export interface FoundationBlock {
   ruleL1: string
+  enforcementTier?: EnforcementTier
   examples: readonly FoundationExample[]
 }
 
@@ -226,6 +230,7 @@ export interface WordExplanation {
   heard?: SpokenForm
   /** What the word is made of, with L2 parts in braces. */
   partsL1?: string
+  enforcementTier?: EnforcementTier
 }
 
 export interface SeedPack {

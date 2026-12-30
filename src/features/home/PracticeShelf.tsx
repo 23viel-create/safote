@@ -1,5 +1,6 @@
 import { Icon, type IconName } from '../../components/icons'
 import { useActivePack } from '../../components/ActivePackContext'
+import { packLabels } from '../../components/packLabels'
 import { isDialogue, openPassages } from '../../engine/passageOrder'
 import { getProbeStatus } from '../../engine/probeSchedule'
 import { useLearner } from '../learner/LearnerContext'
@@ -9,11 +10,11 @@ import { isReadyToSpell } from '../warmup/buildDrillSteps'
 
 type Focus = NonNullable<Launch['focus']>
 
-const CARDS: { focus: Focus; title: string; detail: string; icon: IconName }[] = [
+const CARDS: { focus: Focus; title: string; detail?: string; icon: IconName }[] = [
   { focus: 'shadowing', title: 'חזרה בקול', detail: 'לשמוע ולומר מיד', icon: 'mic' },
   { focus: 'hvpt', title: 'הבחנה בין צלילים', detail: 'האזנה לצלילים דומים', icon: 'ear' },
   { focus: 'reading', title: 'קריאה חוזרת', detail: 'קטע אחד, שלושה סבבים', icon: 'book' },
-  { focus: 'patterns', title: 'בניית משפטים', detail: 'תבניות שלמות, מילה למילה', icon: 'blocks' },
+  { focus: 'patterns', title: 'בניית משפטים', icon: 'blocks' },
   { focus: 'speaking', title: 'דיבור בסבבים', detail: 'אותו סיפור, בפחות זמן', icon: 'chat' },
 ]
 
@@ -32,6 +33,7 @@ interface PracticeShelfProps {
 /** Single exercises, for whoever knows what they want to practice. */
 export function PracticeShelf({ onLaunch, onMeasure, onOpenCustomPassages }: PracticeShelfProps) {
   const pack = useActivePack()
+  const labels = packLabels(pack)
   const { units, letters, passages, probes } = useLearner()
   const { snapshot } = useCoach()
   const { kind } = getProbeStatus(probes, new Date())
@@ -52,7 +54,7 @@ export function PracticeShelf({ onLaunch, onMeasure, onOpenCustomPassages }: Pra
             title={
               (focus === 'reading' && isTalkFirst && pack.coachCopy.stepLabels.dialogue) || title
             }
-            detail={detail}
+            detail={detail ?? labels.patternsShelf}
             icon={icon}
             onOpen={() => launch(focus)}
           />
@@ -70,7 +72,11 @@ export function PracticeShelf({ onLaunch, onMeasure, onOpenCustomPassages }: Pra
             <Chip
               key={focus}
               icon={icon}
-              title={(focus === 'orthographic' && pack.scriptSystem.copyL1?.spellingTitleL1) || title}
+              title={
+                focus === 'intro'
+                  ? labels.introShelf
+                  : (focus === 'orthographic' && pack.scriptSystem.copyL1?.spellingTitleL1) || title
+              }
               onOpen={() => launch(focus)}
             />
           ),

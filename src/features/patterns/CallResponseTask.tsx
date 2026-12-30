@@ -22,6 +22,7 @@ import { RawValue } from '../progress/RawValue'
 import { RootText } from '../scaffold/RootText'
 import { usePreferences } from '../settings/PreferencesContext'
 import { LevelWave } from '../shared/LevelWave'
+import { ResponseLatency } from '../shared/ResponseLatency'
 import { MicProblem } from '../shared/MicProblem'
 import { type Clip, useClipPlayer } from '../shared/useClipPlayer'
 import { useRecorder } from '../shared/useRecorder'
@@ -204,6 +205,7 @@ export function CallResponseTask({
                 : isWithinTarget
                   ? 'עניתם בזמן. בפעם הבאה יהיה קצת פחות.'
                   : 'התשובה באה קצת אחרי הזמן. הזמן לא מתקצר עד שזה זורם.'}
+            {!isBusy && <ResponseLatency rtMs={latencyMs} />}
           </span>
         ) : (
           <MicProblem problem={recorder.problem} />

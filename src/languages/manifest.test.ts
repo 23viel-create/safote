@@ -44,7 +44,7 @@ it('knows which languages there are', async () => {
 })
 
 it('keeps every pack out of what is loaded on start', () => {
-  const app = files('src').filter((path) => /\.tsx?$/.test(path) && !path.endsWith('.test.ts'))
+  const app = files('src').filter((path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path))
   const direct = app
     .filter((path) => !/^src\/languages\/(he-|allPacks)/.test(path))
     .filter((path) => {

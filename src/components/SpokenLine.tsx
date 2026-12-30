@@ -4,7 +4,7 @@ import { TargetText } from './TargetText'
 
 /** How a text is really said: next to the dictionary's form if there is one, and in L1 letters. */
 export function SpokenLine({ heard }: { heard: SpokenForm }) {
-  const { standard, spoken, noteL1 } = heard
+  const { standard, spoken, soundL1, noteL1, avoid } = heard
   return (
     <>
       {/* The line follows the interface, so that both lines start on the same side. */}
@@ -19,9 +19,17 @@ export function SpokenLine({ heard }: { heard: SpokenForm }) {
           {spoken}
         </TargetText>
       </p>
-      <p className="text-muted">
-        <SpokenSound heard={heard} />
-      </p>
+      {/* A pointed text already says how it sounds. */}
+      {soundL1 !== spoken && (
+        <p className="text-muted">
+          <SpokenSound heard={heard} />
+        </p>
+      )}
+      {avoid !== undefined && (
+        <p data-avoid className="text-sm text-muted">
+          במקום: <TargetText>{avoid}</TargetText>
+        </p>
+      )}
       {noteL1 !== undefined && <p className="text-sm text-muted">{noteL1}</p>}
     </>
   )

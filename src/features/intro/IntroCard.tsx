@@ -3,6 +3,8 @@ import { useActivePack } from '../../components/ActivePackContext'
 import { SpokenLine } from '../../components/SpokenLine'
 import { SpokenSound } from '../../components/SpokenSound'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
+import { packLabels } from '../../components/packLabels'
+import { TierBadge } from '../../components/TierBadge'
 import { ReplayButton } from '../../components/buttons'
 import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
@@ -22,7 +24,8 @@ import { DialectNote } from '../shared/DialectNote'
 export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
   const { seed, updateUnit } = useLearner()
   const { play } = useClipPlayer()
-  const { scriptPolicy, rubyAid = 'none', targetDir } = useActivePack()
+  const pack = useActivePack()
+  const { scriptPolicy, rubyAid = 'none', targetDir } = pack
   const metadata = seed.catalog[unit.id]!
   const text = useTaughtText()(unit)
   const fade = useSilentFade(unit)
@@ -42,8 +45,9 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
 
   return (
     <section className="flex flex-1 flex-col gap-6">
-      <h2 className="text-muted">מילה חדשה. אין מה לנחש, רק להכיר.</h2>
+      <h2 className="text-muted">{packLabels(pack).newUnit}</h2>
       <div>
+        <TierBadge tier={metadata.enforcementTier} className="-ms-2.5 mb-2" />
         <p className="text-2xl font-semibold">{metadata.meaningL1}</p>
         <p className="mt-2 leading-relaxed">
           <MixedText>{metadata.tipL1}</MixedText>
@@ -85,7 +89,7 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
           </>
         )}
         {metadata.heard &&
-          (metadata.heard.standard === undefined ? (
+          (metadata.heard.standard === undefined && metadata.heard.avoid === undefined ? (
             <span className="mt-2 block text-muted">
               נשמע: <SpokenSound heard={metadata.heard} />
             </span>

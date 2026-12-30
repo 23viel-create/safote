@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import type { ProgressDelta } from '../../engine/progressDelta'
+import { packLabels } from '../../components/packLabels'
 import { deltaText, gainsText } from './deltaText'
 
 const bar = { fromRatio01: 0, toRatio01: 1 }
@@ -37,8 +38,8 @@ it('takes only as many decimals as the change needs, and never promises more tha
 })
 
 it('tells what was practiced, and nothing when nothing was', () => {
-  expect(gainsText({ strengthened: [], introduced: [], practicedPatternIds: [] })).toEqual([])
-  expect(gainsText({ strengthened: ['a'], introduced: ['b', 'c'], practicedPatternIds: ['d'] })).toEqual([
+  expect(gainsText({ strengthened: [], introduced: [], practicedPatternIds: [] }, packLabels({}))).toEqual([])
+  expect(gainsText({ strengthened: ['a'], introduced: ['b', 'c'], practicedPatternIds: ['d'] }, packLabels({}))).toEqual([
     'מילה אחת התחזקה',
     '2 מילים חדשות',
     'תבנית משפט אחת',

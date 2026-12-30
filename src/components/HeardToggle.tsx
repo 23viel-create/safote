@@ -1,5 +1,7 @@
 import { useId, useState } from 'react'
 import type { SpokenForm } from '../engine/types'
+import { useActivePack } from './ActivePackContext'
+import { packLabels } from './packLabels'
 import { SpokenLine } from './SpokenLine'
 import { Icon } from './icons'
 
@@ -10,6 +12,7 @@ import { Icon } from './icons'
 export function HeardToggle({ items }: { items: readonly (SpokenForm | undefined)[] }) {
   const [isOpen, setIsOpen] = useState(false)
   const id = useId()
+  const pack = useActivePack()
   const shown = items.filter((item) => item !== undefined)
   if (shown.length === 0) return null
   return (
@@ -22,7 +25,7 @@ export function HeardToggle({ items }: { items: readonly (SpokenForm | undefined
         className="touch-target focus-ring flex items-center gap-1.5 text-sm text-accent"
       >
         <Icon name="ear" className="size-5" />
-        מה נשמע בפועל
+        {packLabels(pack).heardToggle}
         <Icon
           name="down"
           className={`size-4 transition-transform duration-160 ${isOpen ? 'rotate-180' : ''}`}

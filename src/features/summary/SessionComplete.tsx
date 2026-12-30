@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { packLabels } from '../../components/packLabels'
 import { Icon } from '../../components/icons'
 import { stagePosition } from '../../engine/levels'
 import { type ProgressDelta, type ProgressMark, computeProgressDeltas } from '../../engine/progressDelta'
@@ -62,7 +63,7 @@ export function SessionComplete({
   })
   const practiced = summarizeSession(start, { units, patterns })
   const { strengthened } = practiced
-  const gains = [...(practicedL1 ? [practicedL1] : []), ...gainsText(practiced)]
+  const gains = [...(practicedL1 ? [practicedL1] : []), ...gainsText(practiced, packLabels(pack))]
   const isNewStage = snapshot.currentStage > start.snapshot.currentStage
 
   useEffect(() => {

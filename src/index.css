@@ -54,6 +54,9 @@
   --on-accent: #fbf8f2;
   --success: #2c6a4c;
   --warn: #96481f;
+  /* Error, register: the two tiers that are not `success`. */
+  --tier-red: #a3262c;
+  --tier-yellow: #755400;
   --tint: #e0e8e3;
   --highlight: #c9dfdc;
   --card-shadow: 0 1px 2px rgb(62 50 28 / 0.06), 0 4px 14px rgb(62 50 28 / 0.06);
@@ -75,6 +78,8 @@
   --on-accent: #13262a;
   --success: #8cc0a0;
   --warn: #dfa078;
+  --tier-red: #f2a39c;
+  --tier-yellow: #e2c26b;
   --tint: #26373b;
   --highlight: #2f4d53;
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 14px rgb(0 0 0 / 0.16);
@@ -109,6 +114,8 @@
   --color-on-accent: var(--on-accent);
   --color-success: var(--success);
   --color-warn: var(--warn);
+  --color-tier-red: var(--tier-red);
+  --color-tier-yellow: var(--tier-yellow);
   --color-tint: var(--tint);
   --color-highlight: var(--highlight);
   --color-lang: var(--lang);
@@ -171,13 +178,16 @@
 
 /* Letters with points: device faces place them well, and none has to be shipped. */
 .target-yiddish,
-.target-yiddish .font-reading {
+.target-yiddish .font-reading,
+.target-hebrew,
+.target-hebrew .font-reading {
   font-family:
     system-ui, -apple-system, 'SF Hebrew', 'Segoe UI', Arial, 'Noto Sans Hebrew', 'DejaVu Sans',
     sans-serif;
 }
 
-.target-yiddish.leading-none {
+.target-yiddish.leading-none,
+.target-hebrew.leading-none {
   line-height: 1.4;
 }
 

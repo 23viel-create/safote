@@ -3,6 +3,8 @@ import { useActivePack } from '../../components/ActivePackContext'
 import { MarkedText } from '../../components/MarkedText'
 import { MixedText } from '../../components/MixedText'
 import { useScaffold } from '../../components/ScaffoldContext'
+import { TierBadge } from '../../components/TierBadge'
+import { packLabels } from '../../components/packLabels'
 import { Transliteration } from '../../components/Transliteration'
 import { PlayingBars } from '../../components/PlayingBars'
 import { markFoundationStudied } from '../../engine/foundations'
@@ -15,7 +17,8 @@ import { useClipPlayer } from '../shared/useClipPlayer'
 export function FoundationReference({ card }: { card: FoundationCard }) {
   const { updateFoundation } = useLearner()
   const { transliterate } = useScaffold()
-  const { scriptPolicy } = useActivePack()
+  const pack = useActivePack()
+  const { scriptPolicy } = pack
   const { play, playingUrl, hasFailed } = useClipPlayer()
 
   useEffect(() => {
@@ -27,8 +30,9 @@ export function FoundationReference({ card }: { card: FoundationCard }) {
       <p className="text-muted">
         <MixedText>{card.summaryL1}</MixedText>
       </p>
-      {card.explanationBlocks.map(({ ruleL1, examples }) => (
+      {card.explanationBlocks.map(({ ruleL1, examples, enforcementTier }) => (
         <section key={ruleL1}>
+          <TierBadge tier={enforcementTier} className="-ms-2.5 mb-1" />
           <h3 className="leading-relaxed">
             <MixedText>{ruleL1}</MixedText>
           </h3>
@@ -85,7 +89,7 @@ export function FoundationReference({ card }: { card: FoundationCard }) {
         </p>
       )}
       <aside className="rounded-2xl bg-tint p-4">
-        <h3 className="text-sm text-muted">איפה עברית מבלבלת כאן</h3>
+        <h3 className="text-sm text-muted">{packLabels(pack).contrast}</h3>
         <p className="mt-1 leading-relaxed">
           <MixedText>{card.hebrewContrastL1}</MixedText>
         </p>

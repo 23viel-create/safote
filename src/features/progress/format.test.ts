@@ -14,6 +14,7 @@ it('names the language in natural Hebrew', () => {
     'ההתקדמות שלך ביפנית',
     'ההתקדמות שלך באמהרית',
     'ההתקדמות שלך ביידיש',
+    'ההתקדמות שלך בעברית תקינה',
   ])
   expect(progressHeading({ displayNameL1: 'עברית' })).toBe('ההתקדמות שלך בעברית')
   // An article would have to merge with the preposition.

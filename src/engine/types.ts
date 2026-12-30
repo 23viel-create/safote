@@ -452,6 +452,12 @@ export interface TextToken {
 }
 
 /** What is really said in fast everyday speech, next to the standard spelling. */
+/**
+ * How much a deviation from the norm matters, in a pack for native speakers: an error to unlearn,
+ * a matter of register, or a form that is right although people "correct" it.
+ */
+export type EnforcementTier = 'red_flag' | 'register_upgrade' | 'myth_ok'
+
 export interface SpokenForm {
   /** The dictionary's pronunciation, when `spoken` is a pronunciation and differs from it. */
   standard?: string
@@ -461,6 +467,8 @@ export interface SpokenForm {
   soundL1: string
   /** Its length and melody in a few words, for languages where these tell words apart. */
   noteL1?: string
+  /** The common deviation, for contrast. Only in packs for native speakers. */
+  avoid?: string
   /** The same in each variety of the language, where they differ. See `variantsFromStage`. */
   variants?: readonly SpokenVariant[]
 }
@@ -524,6 +532,12 @@ export interface LanguagePack {
    * for. Always so while a script is being introduced.
    */
   readonly usesLetterBank?: boolean
+  /** The target language is the learner's own: there are habits to change, and nothing to translate. */
+  readonly isNativeUpgrade?: boolean
+  /** Reflex drills tell how long a right answer took. It counts for nothing. */
+  readonly showResponseLatency?: boolean
+  /** Seconds for the three rounds of telling one text again. Absent means 90, 60 and 45. */
+  readonly speakingRoundSeconds?: readonly [number, number, number]
   readonly uiCopy: PackUiCopy
   readonly readingSpeedUnit: ReadingSpeedUnit
   /** Known L1→L2 transfer traps; values for `LexicalUnit.transferTrapTag`. */
@@ -636,6 +650,7 @@ export interface PhraseChunk {
   geminateIndices?: number[]
   /** Only where speech and spelling part ways. */
   heard?: SpokenForm
+  enforcementTier?: EnforcementTier
   /** The same text word by word, for a script without spaces. */
   tokens?: readonly TextToken[]
 }

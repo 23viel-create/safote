@@ -68,9 +68,18 @@ function buildPassagePrompt(request: PassageRequest, l2Code: string): string {
 
 const buildFeedbackPrompt = ({ l1Code, l2Code, topic, focusTraps }: SpeakingContext) =>
   [
-    `A learner whose first language is "${l1Code}" speaks "${l2Code}" about: ${topic}.`,
-    `Report at most ${MAX_TRANSFER_CORRECTIONS} errors caused by transfer from the first language:`,
-    'prepositions, articles, or word-for-word translated expressions.',
+    // The two are the same where native speakers polish their own language.
+    ...(l1Code === l2Code
+      ? [
+          `A native speaker of "${l2Code}" practises careful, standard usage and talks about: ${topic}.`,
+          `Report at most ${MAX_TRANSFER_CORRECTIONS} clear errors of grammar or word choice.`,
+          'Never report colloquial forms that the language authority of the country accepts.',
+        ]
+      : [
+          `A learner whose first language is "${l1Code}" speaks "${l2Code}" about: ${topic}.`,
+          `Report at most ${MAX_TRANSFER_CORRECTIONS} errors caused by transfer from the first language:`,
+          'prepositions, articles, or word-for-word translated expressions.',
+        ]),
     `Give priority to: ${focusTraps.join(', ') || 'the most frequent error'}.`,
     'Report only what is clearly audible. Do not comment on pronunciation, accent or fluency.',
     'If there is no such error, return an empty list.',

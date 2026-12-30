@@ -98,6 +98,15 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 - `SpokenForm.variants` holds the two, and `<SpokenSound>` shows them from stage `variantsFromStage` (3) on. Before that only the pronunciation of the recording is shown.
 - A letter with its sign is one character (`composeLetters`). Sources may be typed either way; builders compose whatever is shown or compared.
 
+**Hebrew for native speakers (`he-he`).** `isNativeUpgrade` marks a pack whose target language is the learner's own. There is nothing to translate, only habits to change.
+
+- `packLabels(pack)` (`components/packLabels.ts`) gives every shared screen its wording: `הסבר ושימוש` instead of a translation, `רפלקס חדש` instead of a new pattern. Screens never test `isNativeUpgrade` themselves.
+- `enforcementTier` on a unit, pattern, card or passage chunk says how much a form matters: `red_flag`, `register_upgrade` or `myth_ok` (the Academy allows it, leave it alone). Only `<TierBadge>` draws it, never before the answer.
+- `showResponseLatency` adds `<ResponseLatency>` under a right answer. `retrievalPace` in `engine/drills.ts` compares with `AUTOMATIC_RETRIEVAL_MS` (1,500). The time is not stored and moves no level. After a wrong answer nothing is shown.
+- Sources are written once, in full spelling with vowel points. `plain()` removes the points for the screen; `pointed()` keeps them for the voices and for the layer `הגייה ומשלב` (`SpokenForm`, with `avoid` for the common error). `°` after a letter marks the one that the spelling drill hides. Passages are pointed only where a reader could go wrong.
+- The verifier knows ordinary Hebrew from `seed/familiarWords.ts`, and the lemmatizer strips `והבלכמש` only when a known word remains. `tiles.ts` spreads the right answer over the positions.
+- `speakingRoundSeconds` sets the three speaking rounds (120, 90 and 60 here; 90, 60 and 45 by default).
+
 **Lazy packs.** `manifest.ts` is all the app knows on start: per language its name, direction, content per tier and audio size. `loadPack(pairId)` imports rules and content as one chunk when the workspace opens, and keeps the promise. The service worker precaches every chunk with the app shell, so switching languages works offline from the first visit. `allPacks.ts` loads all of them at once and is for tests and scripts only; `manifest.test.ts` fails if the app imports it, or if a number in the manifest is wrong.
 
 **Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then add its row to `manifest.ts` and its loader to `index.ts` (`manifest.test.ts` gives the numbers), and list it in `allPacks.ts`. No DB migration or engine change is needed.
@@ -106,7 +115,7 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 
 `src/platform/index.ts` checks `Capacitor.isNativePlatform()` on the global object that the native shell injects, so `@capacitor/core` is not a dependency today. Until native adapters exist, both runtimes use the web adapters, which also work inside a Capacitor WebView.
 
-In Milestone 6.0, which follows the full set of 21 languages (nine exist; Hebrew itself, `he-he`, and 11 more are planned):
+In Milestone 6.0, which follows the full set of 21 languages (ten exist; 11 more are planned):
 
 1. Add `src/platform/native.ts` implementing the same interfaces (SQLite storage, native audio, mic, STT).
 2. Select it in `src/platform/index.ts` when the runtime is native.
@@ -164,6 +173,8 @@ The script is incremental: `scripts/seed-audio-lock.json` records the voice and 
 `-- --pack he-am` has two people in four voicings (`am-f1`, `am-m1`, `am-f1-low`, `am-m1-high`), all `synthetic_placeholder`. The voices read a homograph one way and ignore `U+135F`, so `RESPELLED` doubles the long consonant in the sound pairs. A new pair must be measured (length of the word, burst of an ejective); speech recognition does not work for Amharic.
 
 `-- --pack he-yi` has no voice of its own language. `he-yi/tts.ts` respells each text for two Austrian voices, all `synthetic_placeholder`. Both people speak both varieties (`dialect: yivo` or `hasidic`; one story is `mixed`), so the voice never gives the answer away in a region pair. A changed respelling must be measured by its formants. Hebrew voices are not allowed.
+
+`-- --pack he-he` has two people in four voicings (`he-f1`, `he-m1`, `he-f1-low`, `he-m1-high`). They get the text with vowel points, which decide `סֵפֶר` against `סַפָּר`. Full spelling with points confuses them, though: `תּוֹדָה` comes out with a V. `easierToRead` in `audioJobs.ts` therefore gives them the shorter spelling, and `RESPELLED` corrects single words. Speech recognition silently corrects errors (`אני יעשה` is written down as `אעשה`), so a pair of error and norm must be measured by its formants.
 
 A clip whose name Windows reserves (`con`, `aux`, `nul` and the like) gets the prefix `word-` in its file name only.
 

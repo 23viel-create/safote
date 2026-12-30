@@ -1,3 +1,4 @@
+import type { PackLabels } from '../../components/packLabels'
 import type { ProgressDelta } from '../../engine/progressDelta'
 import type { SessionGains } from './summarizeSession'
 
@@ -38,12 +39,15 @@ export function deltaText(delta: ProgressDelta): DeltaText | null {
   }
 }
 
-const counted = (count: number, one: string, many: string) =>
+const counted = (count: number, [one, many]: readonly [string, string]) =>
   count === 0 ? [] : [count === 1 ? one : `${count} ${many}`]
 
 /** What was practiced, in words. Empty when nothing was. */
-export const gainsText = ({ strengthened, introduced, practicedPatternIds }: SessionGains): string[] => [
-  ...counted(strengthened.length, 'מילה אחת התחזקה', 'מילים התחזקו'),
-  ...counted(introduced.length, 'מילה חדשה אחת', 'מילים חדשות'),
-  ...counted(practicedPatternIds.length, 'תבנית משפט אחת', 'תבניות משפט'),
+export const gainsText = (
+  { strengthened, introduced, practicedPatternIds }: SessionGains,
+  labels: Pick<PackLabels, 'strengthened' | 'introduced'>,
+): string[] => [
+  ...counted(strengthened.length, labels.strengthened),
+  ...counted(introduced.length, labels.introduced),
+  ...counted(practicedPatternIds.length, ['תבנית משפט אחת', 'תבניות משפט']),
 ]

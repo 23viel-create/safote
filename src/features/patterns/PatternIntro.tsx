@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { HeardToggle } from '../../components/HeardToggle'
 import { MixedText } from '../../components/MixedText'
+import { packLabels } from '../../components/packLabels'
+import { TierBadge } from '../../components/TierBadge'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { PrimaryButton, ReplayButton, SecondaryButton } from '../../components/buttons'
 import { wordSeparator } from '../../engine/cjkReading'
@@ -23,6 +25,7 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
   const { play } = useClipPlayer()
   const pack = useActivePack()
   const { targetDir, l1Dir } = pack
+  const labels = packLabels(pack)
   const separator = wordSeparator(pack)
   const mode = usePatternMode(item.id)
   const { chunks, slotIndices, meaningL1, audioUrl } = item.intro
@@ -53,12 +56,13 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
     <section className="flex flex-1 flex-col gap-4">
       <h2 className="text-muted">
         {item.exchange
-          ? 'ברכה ותשובה. אין מה לנחש, רק להכיר.'
-          : 'תבנית חדשה. אין מה לנחש, רק להכיר.'}
+          ? labels.newExchange
+          : labels.newPattern}
       </h2>
       <DialectNote audioUrl={item.intro.audioUrl} />
       <div>
         <PatternFrame frame={item.frame} mode={mode} className="text-2xl" />
+        <TierBadge tier={item.enforcementTier} className="-ms-2.5 mt-2" />
         <p className="mt-2 leading-relaxed">
           <MixedText>{item.contrastTipL1}</MixedText>
         </p>
@@ -88,7 +92,7 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
       <div className="mt-auto">
         <p className="text-sm text-muted">
           {item.exchange
-            ? 'הרכיבו את חילופי הברכות פעם אחת. הם נשארים למעלה.'
+            ? labels.buildExchange
             : 'בנו את המשפט פעם אחת. הוא נשאר למעלה.'}
         </p>
         {/* The finished sentence sets the height from the start. */}

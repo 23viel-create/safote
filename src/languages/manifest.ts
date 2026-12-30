@@ -22,7 +22,6 @@ export interface LanguageInfo {
   readonly accentColor: { readonly light: string; readonly dark: string }
 }
 
-/** `il` is ready for Hebrew itself (`he-he`). */
 export type FlagId = 'gb' | 'arabic' | 'ru' | 'fr' | 'es' | 'cn' | 'jp' | 'et' | 'yiddish' | 'il'
 
 export const DEFAULT_PAIR_ID = 'he-en'
@@ -121,6 +120,17 @@ export const languages: readonly LanguageInfo[] = [
     scriptGlyph: 'ײַ',
     scriptTabLabel: 'חיווט',
     accentColor: { light: '#4b46a0', dark: '#b9b4f2' },
+  },
+  {
+    pairId: 'he-he',
+    displayNameL1: 'עברית תקינה',
+    targetDir: 'rtl',
+    tierCounts: [97, 96, 86],
+    audioBytes: 16_205_328,
+    flagId: 'il',
+    scriptGlyph: 'א',
+    scriptTabLabel: 'כתיב והגייה',
+    accentColor: { light: '#0f6674', dark: '#8fd0dc' },
   },
 ]
 

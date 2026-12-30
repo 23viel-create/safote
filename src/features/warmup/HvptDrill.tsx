@@ -6,6 +6,7 @@ import { PlayingBars } from '../../components/PlayingBars'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { useActivePack } from '../../components/ActivePackContext'
+import { packLabels } from '../../components/packLabels'
 import { TargetText } from '../../components/TargetText'
 import { MixedText } from '../../components/MixedText'
 import { feedbackService } from '../../platform'
@@ -16,7 +17,8 @@ import type { HvptTrial } from './buildDrillSteps'
 
 export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => void }) {
   const { seed, recordHvpt } = useLearner()
-  const { uiCopy, targetDir, l1Dir } = useActivePack()
+  const pack = useActivePack()
+  const { uiCopy, targetDir, l1Dir } = pack
   const { canRead } = useScaffold()
   const { noteMiss } = useRefresher()
   const { play, playingUrl, hasFailed } = useClipPlayer()
@@ -52,7 +54,7 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
   return (
     <section className="flex flex-1 flex-col gap-4">
       <h2 className="flex min-h-6 items-center justify-between gap-3 text-muted">
-        {trial.regions ? (uiCopy.regionQuestionL1 ?? 'מאיפה מי שדיבר?') : 'איזו מילה שמעתם?'}
+        {trial.regions ? (uiCopy.regionQuestionL1 ?? 'מאיפה מי שדיבר?') : packLabels(pack).heardWord}
         {isDraft && uiCopy.draftAudioBadgeL1 && (
           <span data-draft-audio className="rounded-full bg-tint px-2.5 py-0.5 text-xs text-muted">
             {uiCopy.draftAudioBadgeL1}

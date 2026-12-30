@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
 import { isDialogue } from '../../engine/passageOrder'
 import type { ReadingPassage } from '../../engine/types'
 import { estimateFluency, segmentSpeech } from '../../engine/vad'
@@ -35,7 +36,10 @@ export function Mini432({ passage, onFinish, onSkip }: Mini432Props) {
   const [results, setResults] = useState<RoundResult[]>([])
   const [isCalibrated, setIsCalibrated] = useState(false)
   const roundIndex = results.length
-  const rounds = isDialogue(passage) ? DIALOGUE_ROUNDS : ROUNDS
+  const { speakingRoundSeconds } = useActivePack()
+  const rounds = isDialogue(passage)
+    ? DIALOGUE_ROUNDS
+    : ROUNDS.map((round, i) => ({ ...round, seconds: speakingRoundSeconds?.[i] ?? round.seconds }))
   const round = rounds[roundIndex]
 
   useScrollToTop(`${roundIndex}-${isCalibrated}`)

@@ -2,12 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
 import { ListenButton } from '../../components/ListenButton'
+import { packLabels } from '../../components/packLabels'
 import { TargetText } from '../../components/TargetText'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
+import { heardRtMs } from '../../engine/drills'
 import { joinParts } from '../../engine/joining'
 import type { LetterDrill, MarkedWord } from '../../engine/letters'
 import type { ScriptGroup, ScriptSymbol } from '../../engine/types'
 import { feedbackService } from '../../platform'
+import { useLearner } from '../learner/LearnerContext'
+import { ResponseLatency } from '../shared/ResponseLatency'
 import { useClipPlayer } from '../shared/useClipPlayer'
 
 /** After a right answer the drill moves on by itself; a miss waits for the learner. */
@@ -33,19 +37,33 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
   const [hasHeard, setHasHeard] = useState(audioUrl === null)
   const [choice, setChoice] = useState<number | null>(null)
   const { answer } = drill
+  const [answeredMs, setAnsweredMs] = useState<number | null>(null)
+  const { seed } = useLearner()
+  /** The word has been said, or the symbol is in view. */
+  const dueAtRef = useRef(0)
   const isAnswered = choice !== null
   const isCorrect = choice === answer
 
   const playWord = useCallback(() => {
-    if (audioUrl) void play([audioUrl], () => setHasHeard(true))
-  }, [play, audioUrl])
+    if (!audioUrl) return
+    const speechMs = seed.clipInfo?.(audioUrl)?.speechEndMs ?? 0
+    void play([audioUrl], () => {
+      dueAtRef.current ||= performance.now() + speechMs
+      setHasHeard(true)
+    })
+  }, [play, audioUrl, seed])
+  useEffect(() => {
+    if (!audioUrl) dueAtRef.current = performance.now()
+  }, [audioUrl])
   useEffect(() => {
     playWord()
   }, [playWord])
 
   const choose = (index: number) => {
     if (isAnswered) return
+    const rtMs = heardRtMs(performance.now(), dueAtRef.current)
     setChoice(index)
+    if (index === answer) setAnsweredMs(rtMs)
     onAnswer?.(index === answer)
     if (isCheck) {
       feedbackService.tap()
@@ -64,7 +82,9 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
     return () => clearTimeout(timer)
   }, [isCorrect, isCheck])
 
-  const { rubyAid = 'none' } = useActivePack()
+  const pack = useActivePack()
+  const { rubyAid = 'none' } = pack
+  const labels = packLabels(pack)
   const example = drill.kind === 'case_form_match' ? null : exampleOf(drill, symbol)
   const isWordKnown = isAnswered && !isCheck
 
@@ -84,9 +104,9 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
         {drill.kind === 'sound_to_letter'
           ? group.isNumerals
             ? 'הקשיבו למספר. איזו ספרה חסרה בו?'
-            : 'הקשיבו למילה. מה חסר בה?'
+            : labels.letterMissing
           : drill.kind === 'letter_role_spot'
-            ? 'הקשיבו למילה. מה החלק המסומן עושה בה?'
+            ? labels.letterRole
             : group.formPromptL1}
       </h2>
       <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-4">
@@ -130,6 +150,7 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
                 <span className={`font-semibold ${isCorrect ? 'text-success' : 'text-warn'}`}>
                   {isCorrect ? 'נכון' : 'התשובה מסומנת'}
                 </span>
+                <ResponseLatency rtMs={answeredMs} />
                 <span className="block text-muted">
                   <Explanation drill={drill} symbol={symbol} />
                 </span>

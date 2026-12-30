@@ -8,6 +8,8 @@ import {
   useState,
 } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { packLabels } from '../../components/packLabels'
+import { TierBadge } from '../../components/TierBadge'
 import { AidedLetters } from '../../components/AidedLetters'
 import { HeardToggle } from '../../components/HeardToggle'
 import { CloseButton } from '../../components/buttons'
@@ -268,7 +270,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
         <div
           ref={popoverRef}
           role="dialog"
-          aria-label="פירוש"
+          aria-label={packLabels(pack).explanation}
           className="animate-enter absolute inset-x-0 z-10 scroll-mt-4 scroll-mb-48 rounded-2xl border border-line bg-elevated p-4 shadow-lg shadow-black/15"
         >
           <div className="flex items-start justify-between gap-3">
@@ -288,7 +290,12 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                 <span className="block font-semibold">{explanation.glossL1}</span>
               </p>
             ) : (
-              <p className="font-semibold">{selectedPhrase.glossL1}</p>
+              <div>
+                <TierBadge tier={selectedPhrase.enforcementTier} className="-ms-2.5 mb-1" />
+                <p className="font-semibold">
+                  <MixedText>{selectedPhrase.glossL1}</MixedText>
+                </p>
+              </div>
             )}
             <CloseButton onClick={() => setSelected(null)} className="-m-3 shrink-0" />
           </div>
@@ -328,9 +335,15 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
             </p>
           )}
           {pass !== 3 && selectedPhrase.heard && (
-            <p className="text-sm text-muted">
-              נשמע: <SpokenSound heard={selectedPhrase.heard} />
-            </p>
+            <div className="mt-1 text-sm text-muted">
+              {pack.isNativeUpgrade ? (
+                <SpokenLine heard={selectedPhrase.heard} />
+              ) : (
+                <p>
+                  נשמע: <SpokenSound heard={selectedPhrase.heard} />
+                </p>
+              )}
+            </div>
           )}
           {!isTalk && viewOf(selectedPhrase) !== 'script' && (
             <p className="text-muted">

@@ -6,7 +6,7 @@
     npm run generate:audio -- --only letters  # the same for one group
     npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders (he-en only)
-    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es, he-zh, he-ja, he-am or he-yi
+    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es, he-zh, he-ja, he-am, he-yi or he-he
     npm run generate:audio -- --concurrency 2 # requests at a time; the default depends on the pair
 
 Every recording is saved in .cache/seed-audio as soon as it arrives, so a run that stops or fails
@@ -126,6 +126,15 @@ HE_YI_VOICES = {
     "yi-m1-high": "de-AT-JonasNeural@+20Hz,-5%",
 }
 HE_YI_VOICES |= {name.replace("yi-", "yi-h"): voice for name, voice in HE_YI_VOICES.items()}
+# Only two Hebrew voices exist, so each also speaks at another pitch and pace. They read what the
+# vowel points say, errors included, so the text they get is pointed wherever plain spelling would
+# let them guess; the points come from the sources in src/languages/he-he/seed.
+HE_HE_VOICES = {
+    "he-f1": "he-IL-HilaNeural",
+    "he-m1": "he-IL-AvriNeural",
+    "he-f1-low": "he-IL-HilaNeural@-25Hz,-15%",
+    "he-m1-high": "he-IL-AvriNeural@+20Hz,-5%",
+}
 # Pairs with a manifest beside the audio, and what their synthetic clips are: a stand-in until
 # someone records them, or good enough to learn from.
 MANIFEST_PAIRS = {
@@ -137,6 +146,7 @@ MANIFEST_PAIRS = {
     "he-ja": {"voices": HE_JA_VOICES, "source": "synthetic_voice"},
     "he-am": {"voices": HE_AM_VOICES, "source": "synthetic_placeholder"},
     "he-yi": {"voices": HE_YI_VOICES, "source": "synthetic_placeholder"},
+    "he-he": {"voices": HE_HE_VOICES, "source": "synthetic_voice"},
 }
 VOICES = {
     "us-m1": "en-US-GuyNeural",
@@ -169,7 +179,7 @@ PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
 # Requests at a time. The Russian voices answer slowly and refuse more than a few.
-CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6, "he-ja": 6, "he-am": 4, "he-yi": 4}
+CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6, "he-ja": 6, "he-am": 4, "he-yi": 4, "he-he": 3}
 ATTEMPT_TIMEOUT_S = 20
 # An answer that comes at all starts within a few seconds, so a silent request is dropped early.
 FIRST_CHUNK_TIMEOUT_S = 7

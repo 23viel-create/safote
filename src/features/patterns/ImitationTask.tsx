@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
+import { packLabels } from '../../components/packLabels'
 import { HeardToggle } from '../../components/HeardToggle'
 import { Icon } from '../../components/icons'
 import { MixedText } from '../../components/MixedText'
@@ -40,6 +42,7 @@ export function ImitationTask({
 
 function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0]) {
   const { audioUrl, questionL1, options, answer, sentence } = item
+  const pack = useActivePack()
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const [hasHeard, setHasHeard] = useState(false)
   const [choice, setChoice] = useState<number | null>(null)
@@ -61,7 +64,7 @@ function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0
 
   return (
     <section className="flex flex-1 flex-col gap-4">
-      <h2 className="text-muted">הקשיבו למשפט, וענו מיד מה הבנתם.</h2>
+      <h2 className="text-muted">{packLabels(pack).imitate}</h2>
       <div className="flex flex-1 flex-col items-center justify-center gap-4">
         <ListenButton
           isPlaying={playingUrl !== null}
