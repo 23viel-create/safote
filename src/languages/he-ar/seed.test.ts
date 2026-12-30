@@ -505,7 +505,7 @@ describe('audio manifest', () => {
   })
 
   it('accounts for every file in the folder', () => {
-    const files = readdirSync('public/audio/he-ar', { recursive: true }).map(String)
+    const files = readdirSync('public/audio/he-ar', { recursive: true }).map((name) => String(name).replaceAll('\\', '/'))
     const paths = new Set(clips.map(([, { path }]) => path))
     expect(files.filter((file) => file.endsWith('.mp3') && !paths.has(file))).toEqual([])
   })

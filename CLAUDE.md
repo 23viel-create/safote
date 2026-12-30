@@ -77,6 +77,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Italic letters come only from a real italic font file, never from slanting an upright one. Only forms marked `isTrap` are drilled.
 - Replies in `call_and_response` are timed, never judged; whether they were right is the learner's own call.
 - Every clip of a pack with a manifest needs an honest `source` and `dialect` (`synthetic_placeholder` is a draft and shows a notice; `synthetic_voice` is not). Another dialect's clip gets its own transliteration (`exampleSoundL1`, `soundL1`).
+- Every path must be valid on Windows (`clipFile.test.ts` checks the whole repository). A clip keeps its id; `clipFile` in the app and `clip_file` in the audio script name its file (`words/con` is `words/word-con.mp3`), and must stay the same. Nothing under `public/` is imported from code.
 - Audio is cached per language (`audio-<pairId>`), never in the service worker's precache. Say "ready offline" only when `offlineAudioService` reports `ready`, which means every clip was verified on the device.
 - A new database table or record field needs a check in `src/platform/backupFormat.ts`. Secrets are listed in `SECRET_SETTINGS` and never enter a backup.
 - Foundation cards are always optional and always open. `skipped_known` counts like `mastered` towards a level but stays distinguishable, and opening a card earns nothing.

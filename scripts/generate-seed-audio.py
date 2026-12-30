@@ -18,9 +18,9 @@ Writes public/audio/he-en/ and the manifest that carries the phrase timestamps
 (src/languages/he-en/seed/audioManifest.json). Commit both, and scripts/seed-audio-lock.json,
 which remembers the text and voice of every clip, so that an edited text is recorded again.
 
-The other pairs keep one manifest beside their audio (public/audio/<pair>/manifest.json) that says for every
-clip which file it is, who speaks and in which dialect. To use a human recording, put the file in
-the folder and set the clip's `path`, `speakerId` and `"source": "human_recording"`; this script
+The other pairs keep one manifest each (src/languages/<pair>/seed/audioManifest.json) that says for every
+clip which file it is, who speaks and in which dialect. To use a human recording, put it in
+public/audio/<pair>/ and set the clip's `path`, `speakerId` and `"source": "human_recording"`; this script
 never touches such a clip again. For a passage, also correct its `passageTimings`.
 
 Placeholders are WAV files with soft cues instead of speech. They need no dependencies and
@@ -38,6 +38,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -160,6 +161,8 @@ MAX_PART_CHARS = 90
 # A character of Chinese or Japanese is a whole syllable or more.
 MAX_PART_HAN = 40
 PAUSE_BETWEEN_PARTS_MS = 480
+RESERVED_ON_WINDOWS = re.compile(r"con|prn|aux|nul|com[0-9]|lpt[0-9]", re.IGNORECASE)
+FORBIDDEN_ON_WINDOWS = re.compile(r'[<>:"|?*\\\x00-\x1f]|[. ]$')
 CACHE_DIR = ROOT / ".cache/seed-audio"
 TICKS_PER_MS = 10_000
 # edge-tts always returns MP3 at a constant 48 kbit/s, so clips can be joined end to end.
@@ -193,6 +196,19 @@ def align_phrases(phrases: list[str], boundaries: list[dict]) -> list[tuple[int,
     # Sentence times may run a little into the next sentence; phrases must not.
     starts = [start for start, _ in timings[1:]] + [timings[-1][1]]
     return [(start, min(end, limit)) for (start, end), limit in zip(timings, starts)]
+
+
+def clip_file(clip: str) -> str:
+    """The file of a clip, without its extension. Windows reserves some names whatever their
+    extension, so `words/con` becomes `words/word-con`. The same as `src/languages/clipFile.ts`."""
+    names = clip.split("/")
+    for name in names:
+        if FORBIDDEN_ON_WINDOWS.search(name):
+            raise ValueError(f"Windows cannot hold a file named {name!r} (clip {clip})")
+    return "/".join(
+        f"word-{name}" if RESERVED_ON_WINDOWS.fullmatch(name.split(".")[0]) else name
+        for name in names
+    )
 
 
 def voice_of(group: str, job: dict, lock: dict) -> str:
@@ -577,7 +593,7 @@ def select_missing(jobs: dict, extension: str, manifest: dict, lock: dict) -> di
     """Jobs without a file, or whose text or voice has changed since the file was made."""
 
     def is_current(group: str, job: dict) -> bool:
-        if not (AUDIO_DIR / f"{job['path']}.{extension}").exists():
+        if not (AUDIO_DIR / f"{clip_file(job['path'])}.{extension}").exists():
             return False
         if group == "passages" and len(
             manifest.get("passageTimings", {}).get(job["id"], [])
@@ -593,12 +609,12 @@ def write_output(
 ) -> None:
     """`wanted` holds every job of the groups at hand, whether or not it was made just now."""
     for path, data in files.items():
-        file = AUDIO_DIR / f"{path}.{extension}"
+        file = AUDIO_DIR / f"{clip_file(path)}.{extension}"
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
 
     kept = {j["path"]: fingerprint(j) for items in wanted.values() for j in items}
-    expected = {AUDIO_DIR / f"{path}.{extension}" for path in kept}
+    expected = {AUDIO_DIR / f"{clip_file(path)}.{extension}" for path in kept}
     for group in wanted:
         folder = AUDIO_DIR / group
         for stale in {*folder.rglob("*.mp3"), *folder.rglob("*.wav")} - expected:
@@ -624,7 +640,7 @@ def generate_with_manifest(args: argparse.Namespace) -> None:
     pair = args.pack
     voices, source = MANIFEST_PAIRS[pair]["voices"], MANIFEST_PAIRS[pair]["source"]
     AUDIO_DIR = ROOT / "public/audio" / pair
-    MANIFEST = AUDIO_DIR / "manifest.json"
+    MANIFEST = ROOT / f"src/languages/{pair}/seed/audioManifest.json"
     LOCK = ROOT / f"scripts/seed-audio-lock.{pair}.json"
     if args.placeholder:
         sys.exit(f"{pair} has no tone placeholders: its clips are synthetic speech.")
@@ -656,7 +672,7 @@ def generate_with_manifest(args: argparse.Namespace) -> None:
         sys.exit(f"{error}\n{TRY_AGAIN}")
 
     for path, data in files.items():
-        file = AUDIO_DIR / f"{path}.mp3"
+        file = AUDIO_DIR / f"{clip_file(path)}.mp3"
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
     all_timings.update(timings)
@@ -672,7 +688,7 @@ def generate_with_manifest(args: argparse.Namespace) -> None:
                     hashes[path] = lock[path]
                 continue
             entries[path] = {
-                "path": f"{path}.mp3",
+                "path": f"{clip_file(path)}.mp3",
                 "source": source,
                 "speakerId": "+".join(sorted(set(job.get("speakerIds") or [job["speakerId"]]))),
                 "dialect": job["dialect"],

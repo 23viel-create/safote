@@ -1,5 +1,6 @@
-import manifest from '../../../../public/audio/he-ru/manifest.json'
+import manifest from './audioManifest.json'
 import { STRESS_MARK } from '../../../engine/stress'
+import { clipFile } from '../../clipFile'
 import type { ClipInfo } from '../../types'
 
 export interface AudioManifest {
@@ -14,7 +15,7 @@ export const audioManifest = manifest as unknown as AudioManifest
 const ROOT = '/audio/he-ru/'
 
 /** @param id Clip id, such as `words/kino`. */
-export const audioUrl = (id: string) => `${ROOT}${audioManifest.clips[id]?.path ?? `${id}.mp3`}`
+export const audioUrl = (id: string) => `${ROOT}${audioManifest.clips[id]?.path ?? `${clipFile(id)}.mp3`}`
 
 const infoByUrl = new Map(
   Object.values(audioManifest.clips).map(({ path, ...info }) => [ROOT + path, info]),

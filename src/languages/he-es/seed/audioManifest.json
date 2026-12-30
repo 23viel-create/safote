@@ -521,7 +521,7 @@
 "words/comer": {"path": "words/comer.mp3", "source": "synthetic_voice", "speakerId": "es-co-f", "dialect": "neutral_latam", "speechEndMs": 563},
 "words/complicado": {"path": "words/complicado.mp3", "source": "synthetic_voice", "speakerId": "es-mx-m", "dialect": "neutral_latam", "speechEndMs": 924},
 "words/comprar": {"path": "words/comprar.mp3", "source": "synthetic_voice", "speakerId": "es-mx-f", "dialect": "neutral_latam", "speechEndMs": 841},
-"words/con": {"path": "words/con.mp3", "source": "synthetic_voice", "speakerId": "es-mx-f", "dialect": "neutral_latam", "speechEndMs": 563},
+"words/con": {"path": "words/word-con.mp3", "source": "synthetic_voice", "speakerId": "es-mx-f", "dialect": "neutral_latam", "speechEndMs": 563},
 "words/constipado": {"path": "words/constipado.mp3", "source": "synthetic_voice", "speakerId": "es-mx-f", "dialect": "neutral_latam", "speechEndMs": 1105},
 "words/contento": {"path": "words/contento.mp3", "source": "synthetic_voice", "speakerId": "es-co-f", "dialect": "neutral_latam", "speechEndMs": 772},
 "words/copado": {"path": "words/copado.mp3", "source": "synthetic_voice", "speakerId": "es-ar-f", "dialect": "rioplatense", "speechEndMs": 688},

@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { audioIndex, audioPairIds } from './scripts/vite-audio-index'
+import { audioIndex, audioPairIds } from './scripts/vite-audio-index.ts'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({

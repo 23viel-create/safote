@@ -1,4 +1,5 @@
-import manifest from '../../../../public/audio/he-ar/manifest.json'
+import manifest from './audioManifest.json'
+import { clipFile } from '../../clipFile'
 import type { ClipInfo } from '../../types'
 
 export interface AudioManifest {
@@ -16,7 +17,7 @@ export const audioManifest = manifest as unknown as AudioManifest
 const ROOT = '/audio/he-ar/'
 
 /** @param id Clip id, such as `words/bet`. */
-export const audioUrl = (id: string) => `${ROOT}${audioManifest.clips[id]?.path ?? `${id}.mp3`}`
+export const audioUrl = (id: string) => `${ROOT}${audioManifest.clips[id]?.path ?? `${clipFile(id)}.mp3`}`
 
 const infoByUrl = new Map(
   Object.values(audioManifest.clips).map(({ path, ...info }) => [ROOT + path, info]),

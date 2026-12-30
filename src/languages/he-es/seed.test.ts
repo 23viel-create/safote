@@ -573,7 +573,7 @@ describe('audio manifest', () => {
       expect(existsSync(`public/audio/he-es/${path}`), id).toBe(true)
       expect(speakerId).toMatch(/^es-(co|mx|ar|es)-[mf]$/)
     }
-    const files = readdirSync('public/audio/he-es', { recursive: true }).map(String)
+    const files = readdirSync('public/audio/he-es', { recursive: true }).map((name) => String(name).replaceAll('\\', '/'))
     const paths = new Set(clips.map(([, { path }]) => path))
     expect(files.filter((file) => file.endsWith('.mp3') && !paths.has(file))).toEqual([])
   })

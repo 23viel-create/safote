@@ -215,6 +215,12 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Accents of single words were compared with the Open JTalk dictionary. Where two are in use (`難しい`, `自転車`), the pack shows one.
 - Fixed for every pack: `」` and `』` close a sentence. Existing packs, clips and records are unchanged. No database change.
 
+## Windows checkout fix
+
+- Windows reserves the name `con` whatever its extension, so `git pull` failed on `he-es/words/con.mp3`. The file is now `word-con.mp3`, with the same bytes and the same clip and unit ids. It was the only such path in the repository. A device that saved Spanish for offline use fetches this one clip again.
+- `clipFile.test.ts` scans every path for names, signs and lengths that Windows refuses, and for paths that differ only in case.
+- The six audio manifests moved from `public/audio/<pair>/manifest.json` to `src/languages/<pair>/seed/audioManifest.json`, because Vite warns when code imports from `public/`.
+
 ## Open items
 
 - **`he-ja` needs a Japanese speaker's review.** Nobody has checked the wording, the accents or the clips by ear. Listen first to the melody pairs, then to single kanji and dates.
@@ -228,7 +234,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - **`he-ru` needs a Russian speaker's review.** Nobody has checked the wording, the Hebrew explanations or the clips by ear, including the 120 units, 10 patterns and 5 stories of Milestone 5.3. Listen first to the sound pairs, above all the soft endings (`мат`/`мать`) and the two shifted voicings.
 
 - **`he-ar` needs an Arabic speaker before learners rely on it.** Nobody has checked the Arabic wording, the transliterations or the clips by ear, including the 120 units, 4 patterns, 5 cards and 8 texts and dialogues of Milestone 5.3. The voices lean towards standard Arabic, and emphatics (`ص ض ط ظ`) and gutturals (`ح ع`) are the least reliable, which is exactly what the sound pairs train.
-- **Human recordings for `he-ar`:** put the file in `public/audio/he-ar/` and change the clip's entry in `manifest.json` (`path`, `source: human_recording`, `speakerId`, `dialect`, `speechEndMs`). For a passage, update `passageTimings` too. The script never overwrites a human recording. The notice in Settings and the badge disappear by themselves.
+- **Human recordings for `he-ar`:** put the file in `public/audio/he-ar/` and change the clip's entry in `src/languages/he-ar/seed/audioManifest.json` (`path`, `source: human_recording`, `speakerId`, `dialect`, `speechEndMs`). For a passage, update `passageTimings` too. The script never overwrites a human recording. The notice in Settings and the badge disappear by themselves.
 - Reply latency is measured from the microphone's level. Loud speakers or background noise can make a reply look early, so the learner's own "I said it" is always needed too.
 
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
