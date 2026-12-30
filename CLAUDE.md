@@ -1,12 +1,12 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`).
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`). These nine are the full set; next is Milestone 6.0 (Capacitor Android packaging).
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
-Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, `-- --pack he-es` for Spanish, `-- --pack he-zh` for Mandarin, `-- --pack he-ja` for Japanese, or `-- --pack he-am` for Amharic; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
+Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, `-- --pack he-es` for Spanish, `-- --pack he-zh` for Mandarin, `-- --pack he-ja` for Japanese, `-- --pack he-am` for Amharic, or `-- --pack he-yi` for Yiddish; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
 
 ## 4-layer architecture boundaries
 
@@ -74,6 +74,9 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Amharic sources mark the sound with `+` (long), `~` / `_` (short vowel said or not) and `#` (second reading of a homograph); the app gets plain Fidel. Every word form needs an entry in `he-am/seed/wordForms.ts`, and `he-am/sounds.ts` writes the Hebrew sound from it. Never type that sound by hand.
 - Letters that are written differently and sound the same are listed in `ScriptSystem.equivalentLetters`: a learner who picks the other one is right and gets a gentle note. Never list letters that change the meaning there.
 - An acoustic claim about `he-am` clips comes from measuring them. Never cite speech recognition for Amharic.
+- Yiddish sources mark the sound in `he-yi/seed/wordTable.ts` with `~` (Hasidic leaves the vowel), `^` (the `הויז` class), `'` (stress) and `[…]` (a word of Hebrew origin), and `he-yi/sounds.ts` writes both pronunciations. Never type those by hand. Displayed text goes through `composeLetters`.
+- In `he-yi` only words of Hebrew origin have ruby, and none is needed in stage 1. The two pronunciations (`SpokenForm.variants`) are drawn only by `<SpokenSound>`, from `variantsFromStage` on.
+- `he-yi` clips are made from the German respelling in `he-yi/tts.ts`, which never reaches the screen. Never use a Hebrew voice for Yiddish.
 - Reading speed is shown with `speedUnitText`; never write "words per minute" in a shared screen.
 - A clip in a dialect the learner does not speak gets a label through `<DialectNote>`, except where the region is the question. Production tasks stay in the pack's own variety.
 - French punctuation takes a no-break space for display (`keepSigns`); voices get plain spaces.

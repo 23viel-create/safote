@@ -22,6 +22,8 @@ export interface Scaffold {
   isOpen: boolean
   /** Reading the script is part of practice by now, also for words that are new. */
   expectsScript: boolean
+  /** The learner is far enough to hear how another variety says the same. */
+  showsVariants: boolean
   /** The learner has met every letter in the text. */
   canRead(text: string): boolean
   /** How a text sounds, in L1 letters; `null` when it should or can not be shown. */
@@ -36,6 +38,7 @@ export interface Scaffold {
 export const ScaffoldContext = createContext<Scaffold>({
   isOpen: false,
   expectsScript: true,
+  showsVariants: false,
   canRead: () => true,
   transliterate: () => null,
   rubyOf: () => null,

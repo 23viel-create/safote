@@ -6,7 +6,7 @@
     npm run generate:audio -- --only letters  # the same for one group
     npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders (he-en only)
-    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es, he-zh, he-ja or he-am
+    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es, he-zh, he-ja, he-am or he-yi
     npm run generate:audio -- --concurrency 2 # requests at a time; the default depends on the pair
 
 Every recording is saved in .cache/seed-audio as soon as it arrives, so a run that stops or fails
@@ -114,6 +114,18 @@ HE_AM_VOICES = {
     "am-f1-low": "am-ET-MekdesNeural@-25Hz,-15%",
     "am-m1-high": "am-ET-AmehaNeural@+20Hz,-5%",
 }
+# No service speaks Yiddish, and a Hebrew voice would teach the stress and vowels that learners
+# are to unlearn. Austrian voices read a German respelling, made by src/languages/he-yi/tts.ts:
+# vowels and stress come out right, the melody stays German. The Hasidic speakers are the same
+# two voices with other vowels, so that a listener has only the vowels to go by. All of it is a
+# draft until people record both varieties.
+HE_YI_VOICES = {
+    "yi-f1": "de-AT-IngridNeural",
+    "yi-m1": "de-AT-JonasNeural",
+    "yi-f1-low": "de-AT-IngridNeural@-25Hz,-15%",
+    "yi-m1-high": "de-AT-JonasNeural@+20Hz,-5%",
+}
+HE_YI_VOICES |= {name.replace("yi-", "yi-h"): voice for name, voice in HE_YI_VOICES.items()}
 # Pairs with a manifest beside the audio, and what their synthetic clips are: a stand-in until
 # someone records them, or good enough to learn from.
 MANIFEST_PAIRS = {
@@ -124,6 +136,7 @@ MANIFEST_PAIRS = {
     "he-zh": {"voices": HE_ZH_VOICES, "source": "synthetic_voice"},
     "he-ja": {"voices": HE_JA_VOICES, "source": "synthetic_voice"},
     "he-am": {"voices": HE_AM_VOICES, "source": "synthetic_placeholder"},
+    "he-yi": {"voices": HE_YI_VOICES, "source": "synthetic_placeholder"},
 }
 VOICES = {
     "us-m1": "en-US-GuyNeural",
@@ -156,7 +169,7 @@ PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
 # Requests at a time. The Russian voices answer slowly and refuse more than a few.
-CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6, "he-ja": 6, "he-am": 4}
+CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6, "he-ja": 6, "he-am": 4, "he-yi": 4}
 ATTEMPT_TIMEOUT_S = 20
 # An answer that comes at all starts within a few seconds, so a silent request is dropped early.
 FIRST_CHUNK_TIMEOUT_S = 7

@@ -18,6 +18,7 @@ export function ScaffoldProvider({ children }: { children: ReactNode }) {
   const isOpen = scriptPolicy !== 'native_only' && currentStage < transliterationUntilStage
 
   const expectsScript = hasScriptChecks(pack, currentStage)
+  const showsVariants = currentStage >= (pack.variantsFromStage ?? 1)
 
   const scaffold = useMemo(() => {
     const locked = new Set(
@@ -38,6 +39,7 @@ export function ScaffoldProvider({ children }: { children: ReactNode }) {
     return {
       isOpen,
       expectsScript,
+      showsVariants,
       // With the pronunciation above new words, nobody has to know every character.
       canRead: (text: string) => hasRuby || isReadable(text, pack.scriptSystem, letters),
       rubyOf,
@@ -59,7 +61,7 @@ export function ScaffoldProvider({ children }: { children: ReactNode }) {
         return isAllLocked ? null : seed.transliterate(text)
       },
     }
-  }, [pack, seed, units, letters, isOpen, expectsScript, scriptPolicy, rubyAid])
+  }, [pack, seed, units, letters, isOpen, expectsScript, showsVariants, scriptPolicy, rubyAid])
 
   return <ScaffoldContext value={scaffold}>{children}</ScaffoldContext>
 }

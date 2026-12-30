@@ -27,6 +27,8 @@ export interface UnitLearningMetadata {
   silentIndices?: readonly number[]
   /** Positions of letters in the unit's text that are said long, though nothing shows it. */
   geminateIndices?: readonly number[]
+  /** A word that Yiddish spells as Hebrew does, and so is known by sight rather than spelled out. */
+  isLoshnKoydesh?: boolean
   /** How the unit sounds, in L1 letters, with what everyday speech makes of it. */
   heard?: SpokenForm
   /** What the unit is made of, with L2 parts in braces. */

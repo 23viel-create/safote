@@ -151,6 +151,23 @@
   line-height: 1.4;
 }
 
+/* Letters with points: device faces place them well, and none has to be shipped. */
+.target-yiddish,
+.target-yiddish .font-reading {
+  font-family:
+    system-ui, -apple-system, 'SF Hebrew', 'Segoe UI', Arial, 'Noto Sans Hebrew', 'DejaVu Sans',
+    sans-serif;
+}
+
+.target-yiddish.leading-none {
+  line-height: 1.4;
+}
+
+/* Points under the letters need more room than other pronunciation does. */
+.target-yiddish rt {
+  font-size: max(0.6em, 0.8125rem);
+}
+
 /* Two dots above a letter that is said long, where the character for them would stand. */
 .geminate {
   position: relative;
@@ -194,7 +211,8 @@ rt {
 .target-cjk .font-l1,
 .target-ja .font-l1,
 .target-ethiopic .font-l1,
-.target-arabic .font-l1 {
+.target-arabic .font-l1,
+.target-yiddish .font-l1 {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Hebrew', Arial, sans-serif;
 }
 

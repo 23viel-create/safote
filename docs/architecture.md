@@ -89,6 +89,13 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 - `ScriptSystem.equivalentLetters` holds groups that sound the same (`ሀ ሐ ኀ`, `ሰ ሠ`, `አ ዐ`, `ጸ ፀ`, by vowel). `matchLetter` in `engine/orthography.ts` answers "same", "sounds the same" or "wrong"; the second is right and shows a spelling note.
 - Sources mark what Fidel does not write: `+` for a long consonant, `~` or `_` for a short vowel that is said or not, and `#` for the second reading of a homograph. `seed/wordForms.ts` has every word form with its marks and meaning, and `sounds.ts` turns that into pointed Hebrew (`ט!`, `ל-ל`). A homograph has two readings there, and both appear when it is tapped.
 
+**Yiddish (`he-yi`).** The learner knows the letters, so the lab teaches 32 rules: what a known sign does here.
+
+- There are two ways to read. Phonetic words get no help. Words of Hebrew origin (`isLoshnKoydesh`) are recognized whole, and only they have `ruby`, under the same `fading_ruby` rules as pinyin. None of them is needed in stage 1.
+- `seed/wordTable.ts` holds every form with its meaning. Its marks are `~` (Hasidic leaves this vowel alone), `^` after `וי` (the `הויז` class), `'` (stress) and `[…]` (the sound of a word of Hebrew origin). `sounds.ts` works out both pronunciations from them.
+- `SpokenForm.variants` holds the two, and `<SpokenSound>` shows them from stage `variantsFromStage` (3) on. Before that only the pronunciation of the recording is shown.
+- A letter with its sign is one character (`composeLetters`). Sources may be typed either way; builders compose whatever is shown or compared.
+
 **Lazy packs.** `manifest.ts` is all the app knows on start: per language its name, direction, content per tier and audio size. `loadPack(pairId)` imports rules and content as one chunk when the workspace opens, and keeps the promise. The service worker precaches every chunk with the app shell, so switching languages works offline from the first visit. `allPacks.ts` loads all of them at once and is for tests and scripts only; `manifest.test.ts` fails if the app imports it, or if a number in the manifest is wrong.
 
 **Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then add its row to `manifest.ts` and its loader to `index.ts` (`manifest.test.ts` gives the numbers), and list it in `allPacks.ts`. No DB migration or engine change is needed.
@@ -153,6 +160,8 @@ The script is incremental: `scripts/seed-audio-lock.json` records the voice and 
 `-- --pack he-ja` has two people in four voicings (`ja-f1`, `ja-m1`, `ja-f1-slow`, `ja-m1-fast`), so a vowel's length can only be judged within its word. Kana hides the melody and a lone kanji may get the wrong reading, so `RESPELLED` in `audioJobs.ts` gives the voices the spelling that they say correctly, and `SAID_ONLY_BY` names the one who does. A new lone kanji should be compared with its kana, and a new melody pair checked by its pitch.
 
 `-- --pack he-am` has two people in four voicings (`am-f1`, `am-m1`, `am-f1-low`, `am-m1-high`), all `synthetic_placeholder`. The voices read a homograph one way and ignore `U+135F`, so `RESPELLED` doubles the long consonant in the sound pairs. A new pair must be measured (length of the word, burst of an ejective); speech recognition does not work for Amharic.
+
+`-- --pack he-yi` has no voice of its own language. `he-yi/tts.ts` respells each text for two Austrian voices, all `synthetic_placeholder`. Both people speak both varieties (`dialect: yivo` or `hasidic`; one story is `mixed`), so the voice never gives the answer away in a region pair. A changed respelling must be measured by its formants. Hebrew voices are not allowed.
 
 A clip whose name Windows reserves (`con`, `aux`, `nul` and the like) gets the prefix `word-` in its file name only.
 

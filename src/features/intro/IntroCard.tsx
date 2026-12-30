@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { SpokenLine } from '../../components/SpokenLine'
+import { SpokenSound } from '../../components/SpokenSound'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { SecondaryButton } from '../../components/buttons'
 import { MixedText } from '../../components/MixedText'
-import { Transliteration } from '../../components/Transliteration'
 import { TargetText } from '../../components/TargetText'
 import { markUnitIntroduced } from '../../engine/fsrs'
 import { aidedIndices } from '../../engine/orthography'
@@ -87,7 +87,7 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
         {metadata.heard &&
           (metadata.heard.standard === undefined ? (
             <span className="mt-2 block text-muted">
-              נשמע: <Transliteration>{metadata.heard.soundL1}</Transliteration>
+              נשמע: <SpokenSound heard={metadata.heard} />
             </span>
           ) : (
             <span className="mt-2 block text-base">

@@ -426,10 +426,10 @@ describe('switching the active pair', () => {
   })
 })
 
-describe('switching between he-en, he-ar, he-ru, he-fr, he-es, he-zh, he-ja and he-am', () => {
+describe('switching between he-en, he-ar, he-ru, he-fr, he-es, he-zh, he-ja, he-am and he-yi', () => {
   const now = new Date('2026-01-06T08:00:00.000Z')
   const iso = now.toISOString()
-  const PAIRS = ['he-en', 'he-ar', 'he-ru', 'he-fr', 'he-es', 'he-zh', 'he-ja', 'he-am'] as const
+  const PAIRS = ['he-en', 'he-ar', 'he-ru', 'he-fr', 'he-es', 'he-zh', 'he-ja', 'he-am', 'he-yi'] as const
 
   /** Everything that is stored about a language, and what the app makes of it. */
   const open = async (pairId: string) => {
@@ -509,10 +509,10 @@ describe('switching between he-en, he-ar, he-ru, he-fr, he-es, he-zh, he-ja and 
     for (const pairId of PAIRS) {
       expect(before.get(pairId)!.progression).toMatchObject({ pairId, currentStage: 1 })
     }
-    expect(PAIRS.map((pairId) => before.get(pairId)!.rows.units.length)).toEqual([221, 215, 216, 215, 222, 241, 242, 260])
+    expect(PAIRS.map((pairId) => before.get(pairId)!.rows.units.length)).toEqual([221, 215, 216, 215, 222, 241, 242, 260, 241])
 
     // One language after the other, each time with all the rest compared row by row.
-    const LEVELS = [['he-ar', 5], ['he-ru', 4], ['he-fr', 4], ['he-es', 4], ['he-zh', 4], ['he-ja', 4], ['he-am', 4], ['he-en', 3]] as const
+    const LEVELS = [['he-ar', 5], ['he-ru', 4], ['he-fr', 4], ['he-es', 4], ['he-zh', 4], ['he-ja', 4], ['he-am', 4], ['he-yi', 4], ['he-en', 3]] as const
     for (const [pairId, level] of LEVELS) {
       await practise(pairId, level)
       for (const other of PAIRS) {
@@ -545,8 +545,8 @@ describe('switching between he-en, he-ar, he-ru, he-fr, he-es, he-zh, he-ja and 
       expect(seed).toBe(getSeedPack(pairId))
     }
     // Loading writes nothing: rows appear only for the language that is used.
-    await seedPair('he-am')
-    expect((await open('he-am')).rows.units).toHaveLength(260)
+    await seedPair('he-yi')
+    expect((await open('he-yi')).rows.units).toHaveLength(241)
     for (const pairId of PAIRS.slice(0, -1)) {
       expect((await open(pairId)).rows.units, pairId).toEqual([])
     }
@@ -556,9 +556,9 @@ describe('switching between he-en, he-ar, he-ru, he-fr, he-es, he-zh, he-ja and 
     const caches = PAIRS.map(audioCacheName)
     expect(caches).toEqual([
       'audio-he-en', 'audio-he-ar', 'audio-he-ru', 'audio-he-fr', 'audio-he-es', 'audio-he-zh',
-      'audio-he-ja', 'audio-he-am',
+      'audio-he-ja', 'audio-he-am', 'audio-he-yi',
     ])
-    expect(new Set(PAIRS.map(audioPackUrl)).size).toBe(8)
+    expect(new Set(PAIRS.map(audioPackUrl)).size).toBe(9)
     for (const pairId of PAIRS) {
       const { passages, hvpt } = getSeedPack(pairId)
       const urls = [
@@ -569,7 +569,7 @@ describe('switching between he-en, he-ar, he-ru, he-fr, he-es, he-zh, he-ja and 
     }
   })
 
-  it('saves all seven for use offline, each verified in its own cache', async () => {
+  it('saves all nine for use offline, each verified in its own cache', async () => {
     expect(languages.map(({ pairId }) => pairId)).toEqual(PAIRS)
     const wordClips = (pairId: string) =>
       Object.values(getSeedPack(pairId).catalog).map(({ audioUrl }) => audioUrl).slice(0, 20)

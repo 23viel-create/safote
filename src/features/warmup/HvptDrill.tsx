@@ -51,7 +51,7 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
   return (
     <section className="flex flex-1 flex-col gap-4">
       <h2 className="flex min-h-6 items-center justify-between gap-3 text-muted">
-        {trial.regions ? 'מאיפה מי שדיבר?' : 'איזו מילה שמעתם?'}
+        {trial.regions ? (uiCopy.regionQuestionL1 ?? 'מאיפה מי שדיבר?') : 'איזו מילה שמעתם?'}
         {isDraft && uiCopy.draftAudioBadgeL1 && (
           <span data-draft-audio className="rounded-full bg-tint px-2.5 py-0.5 text-xs text-muted">
             {uiCopy.draftAudioBadgeL1}

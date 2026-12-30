@@ -404,6 +404,8 @@ export interface PackUiCopy {
   readonly passHintsL1?: Readonly<Record<1 | 2 | 3, string>>
   /** Names of the varieties of the target language that clips are labelled with, by `dialect`. */
   readonly dialectNamesL1?: Readonly<Record<string, string>>
+  /** Asks which variety a speaker uses, where it is not a matter of place. */
+  readonly regionQuestionL1?: string
   /** Shown while any clip is a synthetic placeholder: in settings, and in short beside clips. */
   readonly draftAudioNoticeL1?: string
   readonly draftAudioBadgeL1?: string
@@ -459,6 +461,13 @@ export interface SpokenForm {
   soundL1: string
   /** Its length and melody in a few words, for languages where these tell words apart. */
   noteL1?: string
+  /** The same in each variety of the language, where they differ. See `variantsFromStage`. */
+  variants?: readonly SpokenVariant[]
+}
+
+export interface SpokenVariant {
+  labelL1: string
+  soundL1: string
 }
 
 /**
@@ -504,6 +513,8 @@ export interface LanguagePack {
   readonly spacingAid?: SpacingAid
   /** Printed without spaces, also if the pack adds none for beginners. */
   readonly isUnspaced?: boolean
+  /** From this stage on, listening help tells the varieties of the language apart. */
+  readonly variantsFromStage?: number
   /** Pronunciation above words that are new. Absent means `none`. */
   readonly rubyAid?: RubyAid
   /** Words, in small letters and without marks, that mean something else when stressed elsewhere. */

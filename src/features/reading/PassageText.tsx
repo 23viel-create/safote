@@ -14,6 +14,7 @@ import { MixedText } from '../../components/MixedText'
 import { RubyWord } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { SpokenLine } from '../../components/SpokenLine'
+import { SpokenSound } from '../../components/SpokenSound'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
 import { countCharacters, isBeforeWord, wordGapEm, wordSeparator } from '../../engine/cjkReading'
@@ -49,14 +50,17 @@ interface PassageTextProps {
 export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: PassageTextProps) {
   const { seed, units } = useLearner()
   const pack = useActivePack()
-  const { l1Code, l1Dir, stressPolicy, spacingAid, orthographyAid = 'none' } = pack
+  const { l1Code, l1Dir, stressPolicy, spacingAid, orthographyAid = 'none', rubyAid = 'none' } = pack
   const separator = wordSeparator(pack)
   const fade = useStressFade(passage, pass)
   const taughtText = useTaughtText()
   const silentFade = fadeForPass(orthographyAid, pass)
   /** Every word can be asked about on its own, because something about it may be hidden. */
   const hasWordPeek =
-    (stressPolicy === 'progressive_fade' || orthographyAid !== 'none' || separator === '') &&
+    (stressPolicy === 'progressive_fade' ||
+      orthographyAid !== 'none' ||
+      rubyAid !== 'none' ||
+      separator === '') &&
     seed.explainWord !== undefined
   const viewOf = usePhraseView()
   const { transliterate, rubyOf } = useScaffold()
@@ -167,7 +171,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
         className={
           isTalk
             ? 'flex flex-col gap-3 text-[1.3125rem] leading-normal'
-            : separator === ''
+            : rubyAid !== 'none' || separator === ''
               ? // Room for the pronunciation, also in lines that have none.
                 'font-reading text-2xl leading-[2.1]'
               : 'font-reading text-[1.3125rem] leading-[1.75] [word-spacing:0.06em]'
@@ -293,14 +297,15 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               סגירה
             </button>
           </div>
-          {explanation?.heard && (
+          {explanation?.heard &&
+            (explanation.heard.variants !== undefined || explanation.heard.soundL1 !== peekedToken?.ruby) && (
             <div className="mt-1">
               {/* The pronunciation already stands beside the word, unless there is more to say. */}
               {explanation.heard.standard === undefined &&
-              explanation.heard.spoken === (peekedToken ? peekedToken.ruby : peekedWord) ? (
-                <Transliteration as="p" className="text-muted">
-                  {explanation.heard.soundL1}
-                </Transliteration>
+              (explanation.heard.spoken === peekedWord || explanation.heard.spoken === peekedToken?.ruby) ? (
+                <p className="text-muted">
+                  <SpokenSound heard={explanation.heard} />
+                </p>
               ) : (
                 <SpokenLine heard={explanation.heard} />
               )}
@@ -329,7 +334,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
           )}
           {pass !== 3 && selectedPhrase.heard && (
             <p className="text-sm text-muted">
-              נשמע: <Transliteration>{selectedPhrase.heard.soundL1}</Transliteration>
+              נשמע: <SpokenSound heard={selectedPhrase.heard} />
             </p>
           )}
           {!isTalk && viewOf(selectedPhrase) !== 'script' && (
@@ -348,7 +353,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                   {metadata.heard && (
                     <>
                       {' '}
-                      (<Transliteration>{metadata.heard.soundL1}</Transliteration>)
+                      (<SpokenSound heard={metadata.heard} />)
                     </>
                   )}
                   {transliterate(unit.text) !== null && (

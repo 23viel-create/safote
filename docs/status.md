@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.8 complete: Amharic (`he-am`) with the Fidel as rows of seven, long consonants marked by dots that fade, and draft audio. Eight languages reach stage 12 of 12 offline. **Next:** Yiddish (`he-yi`, 5.9). Then Capacitor (Milestone 6.0).
+**Current:** Milestone 5.9 complete: Yiddish (`he-yi`), with a glossed Hebrew layer that fades, the YIVO and Hasidic pronunciations side by side, and draft audio. **All 9 of 9 languages** reach stage 12 of 12 offline. **Next:** Milestone 6.0, Capacitor Android packaging. Capacitor is not installed yet.
 
 ## Milestones
 
@@ -30,8 +30,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.7** — Full `he-ja` pack to stage 12: furigana over kanji only, beats, held breaths and the voice's drop in the listening layer
 - [x] **Milestone 5.7b** — Reliable app updates: automatic checks, an update banner, a check button and the build version in Settings
 - [x] **Milestone 5.8** — Full `he-am` pack to stage 12: rows of seven in the script lab, dots over long consonants that fade, twin letters accepted
-- [ ] **Milestone 5.9** — Yiddish (`he-yi`), to stage 12 offline
-- [ ] **Milestone 6.0** — Capacitor wrap & native plugins
+- [x] **Milestone 5.9** — Full `he-yi` pack to stage 12, the ninth and last language: 32 rewiring rules, fading glosses over words from Hebrew only, two pronunciations in the listening layer
+- [ ] **Milestone 6.0** — Capacitor Android packaging & native plugins (next)
 
 ## Milestone 0 notes
 
@@ -241,7 +241,22 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Peeking at a word now shows the sound also in packs without `tokens`.
 - Existing packs, clips and records are unchanged. No database change.
 
+## Milestone 5.9 notes
+
+- `he-yi`: 32 rules in four groups, 19 sound pairs (6 of them Hasidic against YIVO), 241 words, 36 patterns (9 of them exchanges), 14 cards, 10 stories of 150–176 words, 8 probes, 729 clips (13.2 MB). Tests prove stage 12 with the pack's own content only. Stage 1 has no word of Hebrew origin.
+- Shared additions: `SpokenForm.variants`, `LanguagePack.variantsFromStage` and `uiCopy.regionQuestionL1`. The other packs do not use them.
+- Peeking at a word no longer repeats a pronunciation that already stands beside it.
+- No Yiddish voice exists. Two Austrian voices read a respelling (`he-yi/tts.ts`). Hebrew voices are never used. Every clip is `synthetic_placeholder`, so the app shows the draft notice.
+- **YIVO against Hasidic, measured by formants** in all four voicings: `גוט` F2 860–1500 against 2120–2765 Hz; `וואָס` F1 500–895 against 350–518; `מײַן` ends at F2 2023–2333 against 1418–1884; `שיין` starts at F1 446–540 against 720–1099; `הויז` F2 rises against falls. The ranges are apart in every pair.
+- **What the draft voices get wrong:** the melody is German, and final voiced consonants become voiceless. The notice in the app says so.
+- All 729 clips decode, none is silent, and all play with the network blocked. The 5,522 clips of the other eight languages were compared by checksum and are unchanged. All nine together take 114.5 MB.
+- Spellings follow YIVO where the request differed: `פֿערצן` (14), `דרײַסיק` (30), `האַלב פֿיר` (3:30).
+- No database change.
+
 ## Open items
+
+- **`he-yi` needs Yiddish speakers before learners rely on it,** one of YIVO and one of Hasidic Yiddish. Nobody has checked the wording, the generated sounds or the clips by ear. Listen first to the six region pairs, then to words of Hebrew origin and the story with two voices.
+- **Human recordings for `he-yi`,** in this order: the region pairs, the words of Hebrew origin, then the stories. Replace a clip as described for `he-ar` below.
 
 - **`he-am` needs an Amharic speaker before learners rely on it.** Nobody has checked the wording, the sounds, the marked long consonants or the clips by ear.
 - **Human recordings for `he-am`,** in this order: the seven homograph pairs (`gem-*`), the pairs `ተ`/`ጠ`, `ከ`/`ቀ`, `ቸ`/`ጨ` and `ፐ`/`ጰ`, then sentences that contain a homograph. Replace a clip as described for `he-ar` below.
@@ -263,7 +278,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh`, `he-ja` and `he-am`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh`, `he-ja`, `he-am` and `he-yi`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.

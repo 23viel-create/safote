@@ -83,8 +83,8 @@ describe('buildHvptTrials', () => {
     trials.slice(1).forEach((trial, i) => expect(trial.speakerId).not.toBe(trials[i]!.speakerId))
   })
 
-  it('asks where the speaker is from with a voice of each region', () => {
-    const { hvpt } = getSeedPack('he-es')
+  it.each(['he-es', 'he-yi'])('asks where the speaker of %s is from with a voice of each region', (pairId) => {
+    const { hvpt } = getSeedPack(pairId)
     const pairs = hvpt.pairs.filter(({ regions }) => regions)
     const trials = buildHvptTrials({ ...hvpt, pairs }, {}, 40, seeded())
     expect(new Set(trials.map(({ answer }) => answer)).size).toBe(2)

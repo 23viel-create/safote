@@ -20,7 +20,7 @@ export function RoleList({ roles, playingUrl, onPlay }: RoleListProps) {
       {roles.map(({ soundLabelL1, whenL1, exampleWord, exampleGlossL1, exampleSoundL1, exampleScript, audioUrl }) => {
         const usual = transliterate(exampleWord)
         return (
-          <li key={exampleWord} className="px-4 pt-3 pb-1">
+          <li key={audioUrl} className="px-4 pt-3 pb-1">
             <p className="font-semibold">
               <MixedText>{soundLabelL1}</MixedText>
             </p>

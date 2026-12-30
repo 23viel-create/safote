@@ -98,7 +98,13 @@ const fsrs = shape({
 const mastery = oneOf('target_i_plus_1', 'declarative', 'automated')
 const trackId = oneOf('letters_sounds', 'vocabulary', 'patterns', 'reading', 'speaking')
 
-const spokenForm = shape({ spoken: text, soundL1: text, standard: optional(text), noteL1: optional(text) })
+const spokenForm = shape({
+  spoken: text,
+  soundL1: text,
+  standard: optional(text),
+  noteL1: optional(text),
+  variants: optional(list(shape({ labelL1: text, soundL1: text }))),
+})
 
 /** What a record of each table must hold for the app to work with it. */
 const RECORDS: Record<keyof StorageSnapshot, Check> = {

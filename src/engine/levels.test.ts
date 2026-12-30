@@ -354,6 +354,7 @@ const SPEEDS = [
   ['he-zh', 155, 75],
   ['he-ja', 355, 190],
   ['he-am', 120, 55],
+  ['he-yi', 175, 85],
 ] as const
 
 describe.each(SPEEDS)('the way through the %s pack, offline', (pairId, fastSpeed, slowSpeed) => {
