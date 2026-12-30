@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { SpokenLine } from '../../components/SpokenLine'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { SecondaryButton } from '../../components/buttons'
 import { MixedText } from '../../components/MixedText'
@@ -20,14 +21,14 @@ import { DialectNote } from '../shared/DialectNote'
 export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
   const { seed, updateUnit } = useLearner()
   const { play } = useClipPlayer()
-  const { scriptPolicy, targetDir } = useActivePack()
+  const { scriptPolicy, rubyAid = 'none', targetDir } = useActivePack()
   const metadata = seed.catalog[unit.id]!
   const text = useTaughtText()(unit)
   const fade = useSilentFade(unit)
   // The letters to notice are the ones the spelling drill will ask for.
   const words = buildTiles(metadata.vowelSlots, hiddenLetters(metadata.vowelSlots, text))
   const { showsScript } = useUnitScript(unit, 'intro')
-  const isScaffolded = scriptPolicy !== 'native_only'
+  const isScaffolded = scriptPolicy !== 'native_only' || rubyAid !== 'none'
 
   useEffect(() => {
     void play([metadata.audioUrl])
@@ -46,6 +47,11 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
         <p className="mt-2 leading-relaxed">
           <MixedText>{metadata.tipL1}</MixedText>
         </p>
+        {metadata.partsL1 && (
+          <p data-parts className="mt-2 rounded-xl bg-tint px-3 py-2">
+            <MixedText>{metadata.partsL1}</MixedText>
+          </p>
+        )}
       </div>
       {/* The bar runs along the side where the example begins. */}
       <div dir={targetDir} className="border-s-2 border-accent ps-4 text-lg leading-relaxed">
@@ -77,11 +83,16 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
             </span>
           </>
         )}
-        {metadata.heard && (
-          <span className="mt-2 block text-muted">
-            נשמע: <Transliteration>{metadata.heard.soundL1}</Transliteration>
-          </span>
-        )}
+        {metadata.heard &&
+          (metadata.heard.standard === undefined ? (
+            <span className="mt-2 block text-muted">
+              נשמע: <Transliteration>{metadata.heard.soundL1}</Transliteration>
+            </span>
+          ) : (
+            <span className="mt-2 block text-base">
+              <SpokenLine heard={metadata.heard} />
+            </span>
+          ))}
         <DialectNote audioUrl={metadata.audioUrl} />
         <span className="mt-3 block text-sm text-accent">הקישו על המילה כדי להמשיך</span>
       </button>

@@ -52,6 +52,34 @@ export function isPlausibleReading(
 
 const CLAUSE_END = /(?<=[.!?…。！？؟,;:،؛]["'”’)\]]*)\s+/u
 
+const UNSPACED_CLAUSE_END = /(?<=[。！？，；：…][”’」』）]*)(?![。！？，；：…”’」』）])/u
+
+/** The same for a script without spaces, whose words are found with `tokenize`. */
+export function chunkUnspacedPhrases(
+  text: string,
+  tokenize: (text: string) => string[],
+  maxWords = 5,
+): string[] {
+  return text
+    .replace(/\s+/g, '')
+    .split(UNSPACED_CLAUSE_END)
+    .filter(Boolean)
+    .flatMap((clause) => {
+      const words = tokenize(clause)
+      const count = Math.max(1, Math.ceil(words.length / maxWords))
+      let end = 0
+      return Array.from({ length: count }, (_, i) => {
+        const start = end
+        // The last part also takes the punctuation; one in between ends with its last word.
+        if (i === count - 1) return clause.slice(start)
+        const from = Math.round((i * words.length) / count)
+        const to = Math.round(((i + 1) * words.length) / count)
+        for (const word of words.slice(from, to)) end = clause.indexOf(word, end) + word.length
+        return clause.slice(start, end)
+      })
+    })
+}
+
 /** Splits running text into phrases of a few words, never across punctuation. */
 export function chunkPhrases(text: string, maxWords = 5): string[] {
   return text

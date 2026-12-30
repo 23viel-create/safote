@@ -21,7 +21,7 @@ interface LettersScreenProps {
 
 /** The whole script at a glance, by group, with how far each symbol has come. */
 export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScreenProps) {
-  const { groups, symbols } = useActivePack().scriptSystem
+  const { groups, symbols, copyL1 } = useActivePack().scriptSystem
   const { letters } = useLearner()
   useScrollToTop('letters')
   const progressOf = (id: string) => letters.find((entry) => entry.id === id)
@@ -30,10 +30,10 @@ export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScre
 
   return (
     <>
-      <ScreenHeader title="אותיות" onClose={onClose} closeLabel="חזרה" action={<SoundToggle />} />
+      <ScreenHeader title={copyL1?.titleL1 ?? 'אותיות'} onClose={onClose} closeLabel="חזרה" action={<SoundToggle />} />
       <main className="flex flex-1 flex-col gap-7">
         <p className="text-muted">
-          הקישו על אות כדי לשמוע אותה, ולראות בדיוק מה היא עושה. {doneIn(symbols)} מתוך{' '}
+          {copyL1?.introL1 ?? 'הקישו על אות כדי לשמוע אותה, ולראות בדיוק מה היא עושה.'} {doneIn(symbols)} מתוך{' '}
           {symbols.length} כבר אצלכם.
         </p>
         {groups.map(({ id, titleL1, descriptionL1 }) => {
@@ -77,7 +77,7 @@ export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScre
         })}
         <div className="sticky bottom-(--bottom-nav-space,0px) -mx-5 mt-auto border-t border-line bg-canvas px-5 pt-3 pb-4">
           <PrimaryButton className="w-full" onClick={() => onPractice()}>
-            תרגל אותיות
+            {copyL1?.practiceL1 ?? 'תרגל אותיות'}
           </PrimaryButton>
         </div>
       </main>

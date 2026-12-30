@@ -37,7 +37,7 @@ export function LetterPractice({
   target: LetterPracticeTarget
   onClose: () => void
 }) {
-  const { groups, symbols } = useActivePack().scriptSystem
+  const { groups, symbols, copyL1 } = useActivePack().scriptSystem
   const { letters, updateLetter, logSession } = useLearner()
   const { snapshot } = useCoach()
   const [round, setRound] = useState(0)
@@ -75,7 +75,7 @@ export function LetterPractice({
   return (
     <>
       <ScreenHeader
-        title={drill ? 'תרגול אותיות' : 'מה זז עכשיו'}
+        title={drill ? (copyL1?.titleL1 ?? 'תרגול אותיות') : 'מה זז עכשיו'}
         closeLabel="יציאה"
         onClose={drill ? onClose : undefined}
         progress={index / start.queue.length}
@@ -171,7 +171,7 @@ function PracticeSummary({ start, onRepeat, onClose }: PracticeSummaryProps) {
             )}
           </p>
         )}
-        <p className="mt-1 text-sm text-muted">כל אות שמתייצבת מקדמת את המסלול עוד קצת.</p>
+        <p className="mt-1 text-sm text-muted">כל סימן שמתייצב מקדם את המסלול עוד קצת.</p>
       </div>
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface px-5">
         {practiced.map((symbol) => {
@@ -194,7 +194,7 @@ function PracticeSummary({ start, onRepeat, onClose }: PracticeSummaryProps) {
       </ul>
       <div className="mt-auto flex flex-col gap-3">
         <PrimaryButton onClick={onRepeat}>עוד סיבוב</PrimaryButton>
-        <SecondaryButton onClick={onClose}>חזרה לאותיות</SecondaryButton>
+        <SecondaryButton onClick={onClose}>{scriptSystem.copyL1?.backL1 ?? 'חזרה לאותיות'}</SecondaryButton>
       </div>
     </section>
   )

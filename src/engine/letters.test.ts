@@ -302,3 +302,19 @@ describe('letters that change their shape in italics', () => {
     }
   })
 })
+
+describe('look-alikes of one word', () => {
+  it('come before the forms of other symbols, and keep one right answer', () => {
+    const [symbol, ...others] = TEST_SCRIPT.symbols
+    const rivals = ['1', '2', '3']
+    const withRivals = { ...symbol!, roles: symbol!.roles.map((role) => ({ ...role, moreWords: [], rivals })) }
+    const script = { ...TEST_SCRIPT, symbols: [withRivals, ...others] }
+    const drills = buildLetterPracticeQueue(script, [introduced(symbol!.id)], { random: seeded() })
+    const choices = drills.flatMap((drill) => (drill.kind === 'sound_to_letter' && drill.symbolId === symbol!.id ? [drill] : []))
+    expect(choices.length).toBeGreaterThan(0)
+    for (const { options, answer, word } of choices) {
+      expect(options[answer]!.glyph).toBe(word.symbol)
+      expect(options.map(({ glyph }) => glyph).sort()).toEqual([...rivals, word.symbol].sort())
+    }
+  })
+})

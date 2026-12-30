@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { AnnotatedText } from '../../components/AnnotatedText'
 import { SilentLetters } from '../../components/SilentLetters'
 import { heardRtMs, rateResponse } from '../../engine/drills'
 import { applyActiveReview } from '../../engine/fsrs'
-import { recallModeOf, recordScriptRecall, scriptPhaseOf } from '../../engine/transliteration'
+import { recordReadingRecall } from '../../engine/cjkReading'
+import { recallModeOf, scriptPhaseOf } from '../../engine/transliteration'
 import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
@@ -56,8 +58,8 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
       neededRepeat,
     })
     const review = (current: LexicalUnit) =>
-      recordScriptRecall(
-        pack.scriptPolicy,
+      recordReadingRecall(
+        pack,
         applyActiveReview(current, rating, {
           now: new Date(),
           // After a repeat the word was already primed, so the time is not comparable.
@@ -113,7 +115,13 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
 
       <div className="flex flex-1 flex-col justify-center">
         <WordStage
-          word={<SilentLetters text={unit.text} silentIndices={silentIndices} fade={fade} />}
+          word={
+            (pack.rubyAid ?? 'none') === 'none' ? (
+              <SilentLetters text={unit.text} silentIndices={silentIndices} fade={fade} />
+            ) : (
+              <AnnotatedText text={unit.text} moment={isAnswered ? 'always' : 2} />
+            )
+          }
           isVisible={phase === 'flash'}
           isPlaying={isHeard ? isPlaying : undefined}
           exitSide={isAnswered ? sideOf(choice) : null}

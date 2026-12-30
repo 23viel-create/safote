@@ -12,14 +12,17 @@ export function buildLetterBank(
   missing: readonly string[],
   { symbols: all }: Pick<ScriptSystem, 'symbols'>,
   random: () => number,
+  /** For a script of whole characters: what the missing ones are mixed up with. */
+  rivals?: readonly string[],
 ): string[] {
-  // A blank takes one letter, so spellings of several letters are no choice.
-  const symbols = all.filter((symbol) => splitLetters(textGlyph(symbol)).length === 1)
   const shuffle = <T,>(items: readonly T[]) =>
     items
       .map((item) => ({ item, rank: random() }))
       .sort((a, b) => a.rank - b.rank)
       .map(({ item }) => item)
+  if (rivals) return shuffle([...new Set([...missing, ...rivals])].slice(0, BANK_SIZE))
+  // A blank takes one letter, so spellings of several letters are no choice.
+  const symbols = all.filter((symbol) => splitLetters(textGlyph(symbol)).length === 1)
   const confusable = missing.flatMap((letter) => {
     const symbol = symbols.find(
       (candidate) => textGlyph(candidate) === letter || candidate.variants?.includes(letter),

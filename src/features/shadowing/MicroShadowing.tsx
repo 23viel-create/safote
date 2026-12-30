@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { StressedText } from '../../components/StressedText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { wordSeparator } from '../../engine/cjkReading'
 import { soundMarkup, splitSentences } from '../../engine/prosody'
 import type { ReadingPassage } from '../../engine/types'
 import { usePhraseView } from '../scaffold/PhraseLine'
@@ -23,7 +24,8 @@ interface MicroShadowingProps {
 
 /** Imitating the rhythm of a few sentences. Nothing here is scored or stored. */
 export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProps) {
-  const { uiCopy } = useActivePack()
+  const pack = useActivePack()
+  const { uiCopy } = pack
   const viewOf = usePhraseView()
   const sentences = useMemo(() => {
     const all = splitSentences(passage.phrases)
@@ -72,7 +74,7 @@ export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProp
     : views.includes('with_sound')
       ? 'with_sound'
       : 'script'
-  const markup = sentence.phrases.map((phrase) => phrase.prosodyMarkup ?? phrase.text).join(' ')
+  const markup = sentence.phrases.map((phrase) => phrase.prosodyMarkup ?? phrase.text).join(wordSeparator(pack))
   const model = { url: passage.audioUrl, startMs: sentence.startMs, endMs: sentence.endMs }
 
   const canCompare = ownUrl !== null && !isRecording && !isBusy

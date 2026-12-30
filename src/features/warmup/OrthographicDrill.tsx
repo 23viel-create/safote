@@ -4,7 +4,7 @@ import { IconButton, PrimaryButton, SecondaryButton } from '../../components/but
 import { Icon } from '../../components/icons'
 import { TargetText } from '../../components/TargetText'
 import { applyActiveReview } from '../../engine/fsrs'
-import { recordScriptRecall } from '../../engine/transliteration'
+import { recordReadingRecall } from '../../engine/cjkReading'
 import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
 import { useRefresher } from '../foundations/RefresherContext'
@@ -29,8 +29,8 @@ export function OrthographicDrill({ unit, onDone }: { unit: LexicalUnit; onDone:
   const review = ({ isCorrect, isSlow }: OrthographicAnswer) => {
     // No RT is passed on purpose: typing time would distort the unit's semantic RT.
     updateUnit(unit.id, (current) =>
-      recordScriptRecall(
-        pack.scriptPolicy,
+      recordReadingRecall(
+        pack,
         applyActiveReview(current, !isCorrect ? 'again' : isSlow ? 'hard' : 'good', {
           now: new Date(),
           isCorrect,
@@ -65,13 +65,13 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
   const { scriptPolicy, scriptSystem, usesLetterBank = false } = useActivePack()
   const { seed } = useLearner()
   const { play, hasFailed } = useClipPlayer()
-  const { meaningL1, vowelSlots, audioUrl, silentIndices } = seed.catalog[unit.id]!
+  const { meaningL1, vowelSlots, audioUrl, silentIndices, slotRivals } = seed.catalog[unit.id]!
   const fade = useSilentFade(unit)
   const hidden = hiddenLetters(vowelSlots, useTaughtText()(unit))
   const [bank] = useState(() =>
     scriptPolicy === 'native_only' && !usesLetterBank
       ? null
-      : buildLetterBank(hidden.map(baseLetter), scriptSystem, Math.random),
+      : buildLetterBank(hidden.map(baseLetter), scriptSystem, Math.random, slotRivals),
   )
   const [typed, setTyped] = useState<readonly string[]>([])
   const [answer, setAnswer] = useState<{ isCorrect: boolean } | null>(null)
@@ -131,7 +131,7 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-4">
-      <h2 className="text-muted">הקשיבו והשלימו את האותיות החסרות</h2>
+      <h2 className="text-muted">{scriptSystem.copyL1?.spellingL1 ?? 'הקשיבו והשלימו את האותיות החסרות'}</h2>
       <p className="text-xl font-semibold">{meaningL1}</p>
 
       {bank ? (
@@ -206,7 +206,7 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
             ))}
           </TargetText>
           <IconButton
-            aria-label="למחוק את האות האחרונה"
+            aria-label="למחוק את האחרונה"
             disabled={answer !== null || typed.length === 0}
             onClick={() => setTyped(typed.slice(0, -1))}
             className="border border-line disabled:opacity-45"

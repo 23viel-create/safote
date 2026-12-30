@@ -7,6 +7,7 @@ import { computeReadingSpeed } from '../../engine/metrics'
 import { type ComprehensionResult, scoreComprehension } from '../../engine/reading'
 import type { ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
+import { speedUnitText } from '../shared/speedUnitText'
 import { QuestionForm } from './QuestionForm'
 
 interface ComprehensionCheckProps {
@@ -54,7 +55,7 @@ export function ComprehensionCheck({ passage, silentReadingMs, onDone }: Compreh
         {speed?.isValid && (
           <p>
             קצב הקריאה השקטה: כ-{Math.round(speed.speedPerMin)}{' '}
-            {pack.readingSpeedUnit === 'wpm' ? 'מילים' : 'תווים'} לדקה
+            {speedUnitText(pack.readingSpeedUnit)}
           </p>
         )}
         {questions.map((question, i) => (

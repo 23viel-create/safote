@@ -1,9 +1,11 @@
 import { type ReactNode, useMemo } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
-import { ScaffoldContext } from '../../components/ScaffoldContext'
+import { type RubyMoment, ScaffoldContext } from '../../components/ScaffoldContext'
+import { familiarityOf, showsRuby } from '../../engine/cjkReading'
 import { hasScriptChecks } from '../../engine/conductor'
 import { toLemmas } from '../../engine/lemmas'
 import { isReadable, scriptPhaseOf } from '../../engine/transliteration'
+import type { TextToken } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
 
@@ -12,7 +14,7 @@ export function ScaffoldProvider({ children }: { children: ReactNode }) {
   const pack = useActivePack()
   const { seed, units, letters } = useLearner()
   const { currentStage } = useCoach().snapshot
-  const { scriptPolicy, transliterationUntilStage = 0 } = pack
+  const { scriptPolicy, transliterationUntilStage = 0, rubyAid = 'none' } = pack
   const isOpen = scriptPolicy !== 'native_only' && currentStage < transliterationUntilStage
 
   const expectsScript = hasScriptChecks(pack, currentStage)
@@ -25,10 +27,26 @@ export function ScaffoldProvider({ children }: { children: ReactNode }) {
             .flatMap(({ text }) => toLemmas(text, pack))
         : [],
     )
+    const hasRuby = rubyAid !== 'none'
+    const familiarity = new Map(hasRuby ? units.map((unit) => [unit.id, familiarityOf(unit)]) : [])
+    const rubyOf = ({ ruby, unitId }: TextToken, moment: RubyMoment) => {
+      const isShown =
+        moment === 'always' ||
+        showsRuby(rubyAid, moment, unitId === undefined ? undefined : familiarity.get(unitId))
+      return (isShown && ruby) || null
+    }
     return {
       isOpen,
       expectsScript,
-      canRead: (text: string) => isReadable(text, pack.scriptSystem, letters),
+      // With the pronunciation above new words, nobody has to know every character.
+      canRead: (text: string) => hasRuby || isReadable(text, pack.scriptSystem, letters),
+      rubyOf,
+      annotate: (text: string, moment: RubyMoment) =>
+        (hasRuby &&
+          seed
+            .tokenizeText?.(text)
+            .map((token) => ({ surface: token.surface, ruby: rubyOf(token, moment) }))) ||
+        null,
       transliterate: (text: string) => {
         if (!isOpen || !seed.transliterate) return null
         const lemmas = toLemmas(text.replace(/[[\]]/g, ''), pack)
@@ -37,7 +55,7 @@ export function ScaffoldProvider({ children }: { children: ReactNode }) {
         return isAllLocked ? null : seed.transliterate(text)
       },
     }
-  }, [pack, seed, units, letters, isOpen, expectsScript, scriptPolicy])
+  }, [pack, seed, units, letters, isOpen, expectsScript, scriptPolicy, rubyAid])
 
   return <ScaffoldContext value={scaffold}>{children}</ScaffoldContext>
 }

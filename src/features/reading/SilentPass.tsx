@@ -4,6 +4,7 @@ import { PrimaryButton } from '../../components/buttons'
 import { buildPacerTimeline, isPlausibleReading, pacerRate } from '../../engine/reading'
 import type { ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
+import { speedUnitText } from '../shared/speedUnitText'
 import { PassageText } from './PassageText'
 import { StudioControls } from './StudioControls'
 
@@ -24,7 +25,7 @@ export function SilentPass({ passage, onFinish }: SilentPassProps) {
   const [paced, setPaced] = useState<{ index: number; durationMs: number } | null>(null)
   const speedRef = useRef(pacerSpeed)
   const startedAtRef = useRef(0)
-  const unitName = readingSpeedUnit === 'wpm' ? 'מילים' : 'תווים'
+  const unitName = speedUnitText(readingSpeedUnit)
 
   const { unitCount } = passage
   useEffect(() => {
@@ -68,7 +69,7 @@ export function SilentPass({ passage, onFinish }: SilentPassProps) {
           <span className="flex justify-between gap-3">
             קצב הקו
             <output className="text-muted">
-              {pacerSpeed} {unitName} לדקה
+              {pacerSpeed} {unitName}
             </output>
           </span>
           <input
@@ -77,7 +78,7 @@ export function SilentPass({ passage, onFinish }: SilentPassProps) {
             max={range.max}
             step={range.step}
             value={pacerSpeed}
-            aria-valuetext={`${pacerSpeed} ${unitName} לדקה`}
+            aria-valuetext={`${pacerSpeed} ${unitName}`}
             onChange={(event) => changeSpeed(event.target.valueAsNumber)}
             className="h-10 w-full accent-(--accent)"
           />

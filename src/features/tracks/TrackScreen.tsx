@@ -32,7 +32,7 @@ export function TrackScreen({ trackId, onPractice, onOpenCard, onOpenLetters, on
   const isOpenToEnd = lookaheadPolicy === 'unbounded'
   const cards = seed.foundations.filter((card) => card.trackId === trackId)
   const session = planTrack(trackId)
-  const { symbols } = pack.scriptSystem
+  const { symbols, copyL1: scriptCopy } = pack.scriptSystem
   const hasLetters = levelSources.some(({ kind }) => kind === 'letters') && symbols.length > 0
 
   /** What opens the next cap: the tracks that hold the next stage back. */
@@ -89,14 +89,15 @@ export function TrackScreen({ trackId, onPractice, onOpenCard, onOpenLetters, on
         {hasLetters && (
           <section aria-labelledby="letters-heading">
             <h2 id="letters-heading" className="text-lg font-bold">
-              אותיות
+              {scriptCopy?.titleL1 ?? 'אותיות'}
             </h2>
             <p className="mt-1 mb-3 text-muted">
-              {letters.filter(isLetterDone).length} מתוך {symbols.length} כבר אצלכם. כאן רואים מה כל
-              אות עושה, ומתרגלים אותה לבד.
+              {letters.filter(isLetterDone).length} מתוך {symbols.length} כבר אצלכם.{' '}
+              {scriptCopy?.introL1 ??
+                'כאן רואים מה כל אות עושה, ומתרגלים אותה לבד.'}
             </p>
             <SecondaryButton className="w-full" onClick={onOpenLetters}>
-              לכל האותיות
+              {scriptCopy?.backL1 ?? 'לכל האותיות'}
             </SecondaryButton>
           </section>
         )}

@@ -1,4 +1,5 @@
-import { useScaffold } from './ScaffoldContext'
+import { AnnotatedText } from './AnnotatedText'
+import { type RubyMoment, useScaffold } from './ScaffoldContext'
 import { TargetText } from './TargetText'
 import { Transliteration } from './Transliteration'
 
@@ -20,6 +21,8 @@ interface ScaffoldedTextProps {
    * nothing moves when it returns with the answer.
    */
   isRecall?: boolean
+  /** Which words get their pronunciation above them, in languages that show one. */
+  rubyMoment?: RubyMoment
 }
 
 /** A target text with whatever support it still gets. Plain target text in most languages. */
@@ -29,9 +32,16 @@ export function ScaffoldedText({
   className = '',
   soundClassName = 'text-sm',
   isRecall = false,
+  rubyMoment = 1,
 }: ScaffoldedTextProps) {
   const sound = useScaffold().transliterate(text)
-  if (sound === null) return <TargetText className={className}>{text}</TargetText>
+  if (sound === null) {
+    return (
+      <TargetText className={className}>
+        <AnnotatedText text={text} moment={rubyMoment} />
+      </TargetText>
+    )
+  }
   if (mode === 'sound_only') {
     return <Transliteration className={className}>{sound}</Transliteration>
   }

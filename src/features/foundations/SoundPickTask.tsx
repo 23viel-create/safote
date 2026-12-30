@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
 import { PlayingBars } from '../../components/PlayingBars'
+import { AnnotatedText } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { TargetText } from '../../components/TargetText'
@@ -55,11 +56,13 @@ export function SoundPickTask({ item, onAnswer, onDone }: SoundPickTaskProps) {
           <PlayingBars isPlaying={playingUrl !== null} className="h-9" />
           <span className="text-sm text-muted">{hasFailed ? 'להשמיע' : 'להשמיע שוב'}</span>
         </button>
-        <p role="status" className="h-6 font-semibold">
+        <p role="status" className="min-h-6 font-semibold">
           {isAnswered && (
             <span className={`animate-enter block ${isCorrect ? 'text-success' : 'text-warn'}`}>
               {isCorrect ? 'נכון: ' : 'שמעתם '}
-              <TargetText>{word}</TargetText>
+              <TargetText>
+                <AnnotatedText text={word} moment="always" />
+              </TargetText>
               {!isCorrect && options[answer] !== word && (
                 <>
                   , כמו <TargetText>{options[answer]}</TargetText>
@@ -88,6 +91,7 @@ export function SoundPickTask({ item, onAnswer, onDone }: SoundPickTaskProps) {
               text={option}
               soundClassName="text-base"
               isRecall={!isAnswered && options.every(canRead)}
+              rubyMoment="always"
             />
           </ChoiceButton>
         ))}

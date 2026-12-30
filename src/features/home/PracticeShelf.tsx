@@ -64,7 +64,10 @@ export function PracticeShelf({ onLaunch, onMeasure, onOpenCustomPassages }: Pra
       <ul aria-label="עוד תרגולים" className="mt-2 flex flex-wrap gap-x-2">
         {CHIPS.filter(({ focus }) => focus !== 'orthographic' || canSpell).map(
           ({ focus, title }) => (
-            <Chip key={focus} title={title} onOpen={() => launch(focus)} />
+            <Chip
+              key={focus}
+              title={(focus === 'orthographic' && pack.scriptSystem.copyL1?.spellingTitleL1) || title}
+              onOpen={() => launch(focus)} />
           ),
         )}
         <Chip title="קטע קריאה מותאם" onOpen={onOpenCustomPassages} />

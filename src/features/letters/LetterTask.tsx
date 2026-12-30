@@ -64,6 +64,10 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
     return () => clearTimeout(timer)
   }, [isCorrect, isCheck])
 
+  const { rubyAid = 'none' } = useActivePack()
+  const example = drill.kind === 'case_form_match' ? null : exampleOf(drill, symbol)
+  const isWordKnown = isAnswered && !isCheck
+
   const stateOf = (index: number) =>
     isCheck || !isAnswered || (index !== answer && index !== choice)
       ? 'idle'
@@ -108,6 +112,17 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
               isHidden={drill.kind === 'sound_to_letter' && (isCheck || !isAnswered)}
               isRight={drill.kind === 'sound_to_letter' && isAnswered ? isCorrect : null}
             />
+            {/* The script would give the answer away, so it keeps its room until then. */}
+            {rubyAid !== 'none' && example && (
+              <p className="text-center text-muted">
+                {example.glossL1}{' '}
+                {example.script && (
+                  <TargetText className={`text-2xl text-ink ${isWordKnown ? '' : 'invisible'}`}>
+                    {example.script}
+                  </TargetText>
+                )}
+              </p>
+            )}
           </>
         )}
         {!isCheck && (
@@ -202,14 +217,24 @@ function Word({
   )
 }
 
+/** The role that the word of a drill belongs to, and what is known about the word. */
+function exampleOf(
+  { word: { before, symbol: marked, after } }: Exclude<LetterChoiceDrill, { kind: 'case_form_match' }>,
+  { roles }: ScriptSymbol,
+) {
+  const heard = `${before}[${marked}]${after}`
+  for (const role of roles) {
+    const { exampleWord, exampleGlossL1, exampleScript, moreWords = [] } = role
+    if (exampleWord === heard) return { role, glossL1: exampleGlossL1, script: exampleScript }
+    const other = moreWords.find(({ word }) => word === heard)
+    if (other) return { role, glossL1: other.glossL1, script: other.script }
+  }
+  return { role: roles[0]! }
+}
+
 /** Why, in the words of the symbol's own sheet. */
 function Explanation({ drill, symbol }: { drill: LetterChoiceDrill; symbol: ScriptSymbol }) {
-  if (drill.kind === 'case_form_match') return symbol.nameL1
-  const heard = `${drill.word.before}[${drill.word.symbol}]${drill.word.after}`
-  const role =
-    symbol.roles.find(
-      ({ exampleWord, moreWords = [] }) =>
-        exampleWord === heard || moreWords.some(({ word }) => word === heard),
-    ) ?? symbol.roles[0]!
+  if (drill.kind === 'case_form_match') return <MixedText>{symbol.nameL1}</MixedText>
+  const { role } = exampleOf(drill, symbol)
   return <MixedText>{`${role.soundLabelL1}. ${role.whenL1}`}</MixedText>
 }

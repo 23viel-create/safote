@@ -18,7 +18,7 @@ export function LetterIntro({ symbol, onDone }: { symbol: ScriptSymbol; onDone: 
   return (
     <section className="flex flex-1 flex-col gap-4">
       <h2 className="text-muted">
-        {symbol.nameL1}. אין מה לנחש, רק להכיר.
+        <MixedText>{symbol.nameL1}</MixedText>. אין מה לנחש, רק להכיר.
       </h2>
       <RoleList
         roles={symbol.roles}

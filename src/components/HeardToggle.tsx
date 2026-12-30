@@ -1,7 +1,6 @@
 import { useId, useState } from 'react'
 import type { SpokenForm } from '../engine/types'
-import { TargetText } from './TargetText'
-import { Transliteration } from './Transliteration'
+import { SpokenLine } from './SpokenLine'
 import { Icon } from './icons'
 
 /**
@@ -29,14 +28,9 @@ export function HeardToggle({ items }: { items: readonly (SpokenForm | undefined
         />
       </button>
       <ul id={id} hidden={!isOpen} className="animate-enter mt-1 flex flex-col gap-2 rounded-2xl bg-tint p-4">
-        {shown.map(({ spoken, soundL1 }, i) => (
+        {shown.map((heard, i) => (
           <li key={i} className="text-start">
-            <TargetText as="p" className="font-reading">
-              {spoken}
-            </TargetText>
-            <Transliteration as="p" className="text-muted">
-              {soundL1}
-            </Transliteration>
+            <SpokenLine heard={heard} />
           </li>
         ))}
       </ul>

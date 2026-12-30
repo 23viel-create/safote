@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HeardToggle } from '../../components/HeardToggle'
+import { MixedText } from '../../components/MixedText'
 import { PlayingBars } from '../../components/PlayingBars'
 import { type ScaffoldMode, ScaffoldedText } from '../../components/ScaffoldedText'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
@@ -86,7 +87,7 @@ function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0
         </div>
       </div>
 
-      <p className="text-center text-lg font-semibold">{questionL1}</p>
+      <p className="text-center text-lg font-semibold"><MixedText isPlain>{questionL1}</MixedText></p>
       <div className="grid grid-cols-2 gap-3">
         {options.map((option, i) => (
           <ChoiceButton

@@ -1,3 +1,4 @@
+import { speedUnitText } from '../shared/speedUnitText'
 import type { NorthStarId } from '../../engine/probeSchedule'
 import type { CognitiveThresholds, ReadingSpeedUnit } from '../../engine/types'
 
@@ -19,7 +20,7 @@ export const metricViews = (
 ): Record<NorthStarId, MetricView> => ({
   unseenReadingSpeed: {
     label: 'קצב קריאה של טקסט חדש',
-    unit: readingSpeedUnit === 'wpm' ? 'מילים לדקה' : 'תווים לדקה',
+    unit: speedUnitText(readingSpeedUnit),
     format: whole,
   },
   semanticMeanRtMs: {

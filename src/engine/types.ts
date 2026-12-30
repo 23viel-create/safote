@@ -152,11 +152,18 @@ export interface SymbolRole {
    * `b[i]te`. They are never offered as wrong answers.
    */
   readonly alsoFitIds?: readonly string[]
+  /** The word in the script, when `exampleWord` is its pronunciation. */
+  readonly exampleScript?: string
+  /** What the marked part is easily mixed up with, offered first among the wrong answers. */
+  readonly rivals?: readonly string[]
   /** More words for practice, so that drills test the rule and not one word. */
   readonly moreWords?: readonly {
     readonly word: string
     readonly audioUrl: string
     readonly alsoFitIds?: readonly string[]
+    readonly rivals?: readonly string[]
+    readonly glossL1?: string
+    readonly script?: string
   }[]
 }
 
@@ -201,6 +208,22 @@ export interface ScriptGroup {
   readonly isBasic?: boolean
   /** Digits: called so in L1, written from left to right, and not part of a check of letters. */
   readonly isNumerals?: boolean
+  /** What one symbol is called in L1, with its article, where it is no letter. */
+  readonly symbolNounL1?: string
+}
+
+/** Wording in L1 for the screens about the script. */
+export interface ScriptCopy {
+  /** Name of the tab, in one short word. */
+  readonly tabL1: string
+  readonly titleL1: string
+  readonly introL1: string
+  readonly practiceL1: string
+  readonly backL1: string
+  /** What is missing from a word in a spelling drill: `האותיות החסרות`. */
+  readonly missingL1: string
+  readonly spellingL1: string
+  readonly spellingTitleL1: string
 }
 
 /** How the target language is written, whatever the script. */
@@ -216,6 +239,8 @@ export interface ScriptSystem {
   readonly nonJoiningLetters?: string
   /** Marks that writers usually leave out, so that a typed answer is right without them. */
   readonly optionalMarks?: string
+  /** What the symbols are called on screen, for a script without letters. */
+  readonly copyL1?: ScriptCopy
 }
 
 export type LetterStatus = 'unseen' | 'introduced' | 'mastered' | 'tested_out'
@@ -370,8 +395,30 @@ export interface PackUiCopy {
 /** `silent_letter_fade`: silent letters start lighter and end like all the others. */
 export type OrthographyAid = 'none' | 'silent_letter_fade'
 
+/**
+ * `fading_word_spaces`: the script is printed without spaces, and the words of a text stand
+ * apart at first, less so in the second reading pass, and not at all in the third.
+ */
+export type SpacingAid = 'none' | 'fading_word_spaces'
+
+/** `fading_ruby`: the pronunciation stands above a word until the word is read without it. */
+export type RubyAid = 'none' | 'fading_ruby'
+
+/** One word or punctuation mark of a text that is printed without spaces. */
+export interface TextToken {
+  surface: string
+  /** Pronunciation in the target language's own letters, as a dictionary gives it. */
+  ruby?: string
+  /** The unit that the word belongs to. */
+  unitId?: string
+  /** How it is said in this place, where that differs from `ruby`. */
+  spoken?: string
+}
+
 /** What is really said in fast everyday speech, next to the standard spelling. */
 export interface SpokenForm {
+  /** The dictionary's pronunciation, when `spoken` is a pronunciation and differs from it. */
+  standard?: string
   /** As it is said, spelled the way people write it when they imitate speech. */
   spoken: string
   /** How that sounds, in L1 letters. */
@@ -415,6 +462,10 @@ export interface LanguagePack {
   readonly stressPolicy?: StressPolicy
   /** How written letters without a sound are shown while they are new. Absent means `none`. */
   readonly orthographyAid?: OrthographyAid
+  /** Support for a script without spaces between words. Absent means `none`. */
+  readonly spacingAid?: SpacingAid
+  /** Pronunciation above words that are new. Absent means `none`. */
+  readonly rubyAid?: RubyAid
   /** Words, in small letters and without marks, that mean something else when stressed elsewhere. */
   readonly stressHomographs?: readonly string[]
   /**
@@ -532,6 +583,8 @@ export interface PhraseChunk {
   silentIndices?: number[]
   /** Only where speech and spelling part ways. */
   heard?: SpokenForm
+  /** The same text word by word, for a script without spaces. */
+  tokens?: readonly TextToken[]
 }
 
 /** Open-response question, matched by concept (not multiple choice). */

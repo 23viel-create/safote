@@ -1,4 +1,5 @@
 import { useActivePack } from '../../components/ActivePackContext'
+import { AnnotatedText } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import type { ScaffoldMode } from '../../components/ScaffoldedText'
 import { TargetText } from '../../components/TargetText'
@@ -16,12 +17,14 @@ export function PatternFrame({ frame, mode = 'with_script', className = '' }: Pa
   const { scriptSystem } = useActivePack()
   const { transliterate } = useScaffold()
   const parts = frame.split(/\[([^\]]*)\]/)
-  const highlight = (texts: readonly string[]) =>
+  const highlight = (texts: readonly string[], isTarget = true) =>
     texts.map((part, i) =>
       i % 2 === 1 ? (
         <span key={i} className="rounded-md bg-highlight px-1.5 py-0.5">
-          {part}
+          {isTarget ? <AnnotatedText text={part} /> : part}
         </span>
+      ) : isTarget ? (
+        <AnnotatedText key={i} text={part} />
       ) : (
         part
       ),
@@ -35,7 +38,7 @@ export function PatternFrame({ frame, mode = 'with_script', className = '' }: Pa
     if (mode === 'sound_only') {
       return (
         <Transliteration as="p" className={look}>
-          {highlight(sounds)}
+          {highlight(sounds, false)}
         </Transliteration>
       )
     }
@@ -45,7 +48,7 @@ export function PatternFrame({ frame, mode = 'with_script', className = '' }: Pa
           {highlight(joinParts(parts, scriptSystem))}
         </TargetText>
         <Transliteration as="p" className="text-muted">
-          {highlight(sounds)}
+          {highlight(sounds, false)}
         </Transliteration>
       </div>
     )

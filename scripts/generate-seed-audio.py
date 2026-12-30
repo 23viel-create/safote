@@ -6,7 +6,7 @@
     npm run generate:audio -- --only letters  # the same for one group
     npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders (he-en only)
-    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr or he-es
+    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es or he-zh
     npm run generate:audio -- --concurrency 2 # requests at a time; the default depends on the pair
 
 Every recording is saved in .cache/seed-audio as soon as it arrives, so a run that stops or fails
@@ -87,6 +87,15 @@ HE_ES_VOICES = {
     "es-es-m": "es-ES-AlvaroNeural",
     "es-es-f": "es-ES-ElviraNeural",
 }
+# Six Mandarin voices exist, all different people, so nobody has to be varied. Yunyang reads only
+# sentences: alone, a word of his is so short that its tone is lost.
+HE_ZH_VOICES = {
+    "zh-f1": "zh-CN-XiaoxiaoNeural",
+    "zh-f2": "zh-CN-XiaoyiNeural",
+    "zh-m1": "zh-CN-YunxiNeural",
+    "zh-m2": "zh-CN-YunyangNeural",
+    "zh-m3": "zh-CN-YunxiaNeural",
+}
 # Pairs with a manifest beside the audio, and what their synthetic clips are: a stand-in until
 # someone records them, or good enough to learn from.
 MANIFEST_PAIRS = {
@@ -94,6 +103,7 @@ MANIFEST_PAIRS = {
     "he-ru": {"voices": HE_RU_VOICES, "source": "synthetic_voice"},
     "he-fr": {"voices": HE_FR_VOICES, "source": "synthetic_voice"},
     "he-es": {"voices": HE_ES_VOICES, "source": "synthetic_voice"},
+    "he-zh": {"voices": HE_ZH_VOICES, "source": "synthetic_voice"},
 }
 VOICES = {
     "us-m1": "en-US-GuyNeural",
@@ -126,7 +136,7 @@ PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
 # Requests at a time. The Russian voices answer slowly and refuse more than a few.
-CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4}
+CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6}
 ATTEMPT_TIMEOUT_S = 20
 # An answer that comes at all starts within a few seconds, so a silent request is dropped early.
 FIRST_CHUNK_TIMEOUT_S = 7
@@ -138,6 +148,8 @@ VOICE_DOWN_AFTER = 4
 PROGRESS_EVERY = 25
 # Longer readings are recorded in parts, so that a dropped request costs little.
 MAX_PART_CHARS = 90
+# A Chinese character is a whole syllable.
+MAX_PART_HAN = 40
 PAUSE_BETWEEN_PARTS_MS = 480
 CACHE_DIR = ROOT / ".cache/seed-audio"
 TICKS_PER_MS = 10_000
@@ -188,8 +200,17 @@ def voice_of(group: str, job: dict, lock: dict) -> str:
     return PATTERN_VOICES[sum(job["path"].encode()) % len(PATTERN_VOICES)]
 
 
+def is_han(text: str) -> bool:
+    return any("\u4e00" <= c <= "\u9fff" for c in text)
+
+
+def join(phrases: list[str]) -> str:
+    """Puts phrases together as they are printed: Chinese has no spaces."""
+    return ("" if is_han(phrases[0]) else " ").join(phrases)
+
+
 def job_text(job: dict) -> str:
-    return " ".join(job["phrases"]) if "phrases" in job else job["text"]
+    return join(job["phrases"]) if "phrases" in job else job["text"]
 
 
 def fingerprint(job: dict) -> str:
@@ -370,8 +391,10 @@ class Recorder:
                 if self.failed_in_a_row.get(voice, 0) >= VOICE_DOWN_AFTER:
                     return self.fail(text, voice, "not tried again: this voice does not answer")
                 try:
-                    # A voice with a pitch of its own has no plain form.
-                    ask = self.request_plain if attempt and "@" not in voice else self.request
+                    # A voice with a pitch of its own has no plain form, and without spaces the
+                    # words could not be told apart.
+                    has_plain = "@" not in voice and not is_han(text)
+                    ask = self.request_plain if attempt and has_plain else self.request
                     audio, boundaries = await asyncio.wait_for(ask(text, voice), ATTEMPT_TIMEOUT_S)
                     break
                 except Exception as error:  # noqa: BLE001 - reported at the end
@@ -434,7 +457,7 @@ async def generate_neural(jobs: dict, concurrency: int) -> tuple[Files, Timings,
     spoken_clips, spoken_passages, *_ = await asyncio.gather(
         asyncio.gather(*(speak(t, v) for _, t, v in clips)),
         asyncio.gather(*(speak(job_text(p), p["voice"]) for p in passages)),
-        *(speak(" ".join(phrases), voice) for voice, phrases in parts),
+        *(speak(join(phrases), voice) for voice, phrases in parts),
     )
     recorder.report()
     files = {path: audio for (path, _, _), (audio, _) in zip(clips, spoken_clips)}
@@ -459,8 +482,11 @@ def parts_of(job: dict) -> list[tuple[str, list[str]]]:
         voice = job["voices"][speaker]
         if parts and parts[-1][0] == voice:
             phrases = parts[-1][1]
-            is_sentence_over = phrases[-1].rstrip("»\"")[-1] in ".?!"
-            if not is_sentence_over or len(" ".join([*phrases, phrase])) <= MAX_PART_CHARS:
+            is_chinese = is_han(phrase)
+            end = phrases[-1].rstrip("”" if is_chinese else "»\"")[-1]
+            is_sentence_over = end in ("。？！…" if is_chinese else ".?!")
+            limit = MAX_PART_HAN if is_chinese else MAX_PART_CHARS
+            if not is_sentence_over or len(join([*phrases, phrase])) <= limit:
                 phrases.append(phrase)
                 continue
         parts.append((voice, [phrase]))
@@ -470,7 +496,7 @@ def parts_of(job: dict) -> list[tuple[str, list[str]]]:
 async def speak_turns(job: dict, speak) -> tuple[bytes, list[tuple[int, int]]]:
     """Reads the parts of a passage one by one and joins them."""
     parts = parts_of(job)
-    recordings = await asyncio.gather(*(speak(" ".join(p), voice) for voice, p in parts))
+    recordings = await asyncio.gather(*(speak(join(p), voice) for voice, p in parts))
     audio, timings = b"", []
     for i, ((voice, phrases), (part, boundaries)) in enumerate(zip(parts, recordings)):
         start = len(audio) // BYTES_PER_MS

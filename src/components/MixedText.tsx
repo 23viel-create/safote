@@ -14,14 +14,21 @@ export function MixedText({
   /** For titles: no transliteration beside the target parts. */
   isPlain?: boolean
 }) {
-  const { transliterate } = useScaffold()
+  const { transliterate, annotate } = useScaffold()
   // Splitting on a capture group puts the braced parts at the odd positions.
   return children.split(/\{([^}]*)\}/).map((part, i) => {
     if (i % 2 === 0) return part
+    const rubies = isPlain ? [] : (annotate(part, 1) ?? []).flatMap(({ ruby }) => ruby ?? [])
     const sound = !isPlain && HAS_LETTERS.test(part) ? transliterate(part) : null
     return (
       <span key={i}>
         <TargetText>{part}</TargetText>
+        {rubies.length > 0 && (
+          <>
+            {' '}
+            (<TargetText>{rubies.join(' ')}</TargetText>)
+          </>
+        )}
         {sound !== null && (
           <>
             {' '}

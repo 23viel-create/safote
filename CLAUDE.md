@@ -1,12 +1,12 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`).
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`).
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
-Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, or `-- --pack he-es` for Spanish; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
+Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, `-- --pack he-es` for Spanish, or `-- --pack he-zh` for Mandarin; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
 
 ## 4-layer architecture boundaries
 
@@ -66,6 +66,10 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Silent letters are positions (`silentIndices`), never changes to the text, and are drawn only by `<SilentLetters>`: light in pass 1 and exposures 1–2, partial in pass 2 and exposures 3–4, normal afterwards. Probes never have them.
 - What is heard in fast speech (`SpokenForm`) is shown only through `<HeardToggle>`, folded, and never while the learner answers. The recording says that form.
 - Spanish joins words with `‿` in the sources only (`los‿amigos`); `he-es/sounds.ts` writes the Hebrew sound from it. Never type that sound by hand, and never show the arc outside the folded layer and the card about it.
+- Word spaces in a script without spaces are margins (`wordGapEm`), never characters in the text; pinyin is drawn only by `<AnnotatedText>` or `<RubyWord>`. Both follow the pass and the word's record through `engine/cjkReading.ts`, and neither appears in a probe.
+- Chinese sources mark words with spaces; `print()` removes them. Every word needs a row in `he-zh/seed/wordTable.ts` or the lexicon. Pinyin is stored numbered and as in the dictionary; `he-zh/sounds.ts` works out tone changes and the Hebrew sound. Never type those by hand.
+- Text in Chinese characters uses the device's fonts with an exact `lang` (`zh-CN`). Never bundle a CJK font.
+- Reading speed is shown with `speedUnitText`; never write "words per minute" in a shared screen.
 - A clip in a dialect the learner does not speak gets a label through `<DialectNote>`, except where the region is the question. Production tasks stay in the pack's own variety.
 - French punctuation takes a no-break space for display (`keepSigns`); voices get plain spaces.
 - Digits of another script are a group with `isNumerals`, never basic symbols. In Hebrew text write number ranges and phone numbers so that they do not flip (`2 עד 4`, `06-12-34`).

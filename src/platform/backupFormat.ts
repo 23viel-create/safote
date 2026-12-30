@@ -98,6 +98,8 @@ const fsrs = shape({
 const mastery = oneOf('target_i_plus_1', 'declarative', 'automated')
 const trackId = oneOf('letters_sounds', 'vocabulary', 'patterns', 'reading', 'speaking')
 
+const spokenForm = shape({ spoken: text, soundL1: text, standard: optional(text) })
+
 /** What a record of each table must hold for the app to work with it. */
 const RECORDS: Record<keyof StorageSnapshot, Check> = {
   lexicalUnits: shape({
@@ -167,7 +169,10 @@ const RECORDS: Record<keyof StorageSnapshot, Check> = {
         endMs: amount,
         unitIds: list(text),
         silentIndices: optional(list(count)),
-        heard: optional(shape({ spoken: text, soundL1: text })),
+        heard: optional(spokenForm),
+        tokens: optional(
+          list(shape({ surface: text, ruby: optional(text), unitId: optional(text), spoken: optional(text) })),
+        ),
       }),
     ),
     shadowingSentenceIndices: list(count),

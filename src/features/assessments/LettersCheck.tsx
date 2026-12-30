@@ -38,8 +38,8 @@ export function LettersCheck({ onDone }: { onDone: (score: CheckScore) => void }
   if (!hasStarted) {
     return (
       <section className="flex flex-1 flex-col gap-4">
-        <h2 className="text-xl font-bold">אותיות לפי שמיעה</h2>
-        <p>תשמעו מילה, ותבחרו את האות או הצירוף שחסר בה. {drills.length} מילים קצרות.</p>
+        <h2 className="text-xl font-bold">{scriptSystem.copyL1?.titleL1 ?? 'אותיות'} לפי שמיעה</h2>
+        <p>תשמעו מילה, ותבחרו מה חסר בה. {drills.length} מילים קצרות.</p>
         <PrimaryButton className="mt-auto" onClick={() => setHasStarted(true)}>
           להתחיל
         </PrimaryButton>

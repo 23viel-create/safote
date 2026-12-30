@@ -22,6 +22,7 @@ export const languages: readonly LanguageInfo[] = [
   { pairId: 'he-ru', displayNameL1: 'רוסית', targetDir: 'ltr', tierCounts: [105, 90, 59], audioBytes: 12_681_792 },
   { pairId: 'he-fr', displayNameL1: 'צרפתית', targetDir: 'ltr', tierCounts: [116, 82, 57], audioBytes: 13_094_208 },
   { pairId: 'he-es', displayNameL1: 'ספרדית', targetDir: 'ltr', tierCounts: [120, 86, 60], audioBytes: 13_922_640 },
+  { pairId: 'he-zh', displayNameL1: 'סינית מנדרינית', targetDir: 'ltr', tierCounts: [138, 93, 56], audioBytes: 11_532_384 },
 ]
 
 const byId = new Map(languages.map((info) => [info.pairId, info]))

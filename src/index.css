@@ -112,8 +112,39 @@
   line-height: 1.5;
 }
 
+/* Every device has a face for Chinese, and `lang` picks the right shapes. None is shipped: 15 MB. */
+.target-cjk,
+.target-cjk .font-reading {
+  font-family:
+    system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
+    'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Zen Hei', sans-serif;
+  /* A slanted character is no italic, and a missing bold is smeared. */
+  font-synthesis: none;
+}
+
+/* Two rows need the room, and lines with and without pronunciation keep the same height. */
+.target-cjk.leading-none {
+  line-height: 1.5;
+}
+
+/* The pronunciation above a word. It is help, so it stays quiet, and is not copied along. */
+rt {
+  font-size: max(0.48em, 0.6875rem);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-muted);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Muted is too faint on a marked word. */
+.bg-highlight rt {
+  color: inherit;
+}
+
 /* L1 text inside target text, such as a transliteration. */
 .font-l1,
+.target-cjk .font-l1,
 .target-arabic .font-l1 {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Hebrew', Arial, sans-serif;
 }

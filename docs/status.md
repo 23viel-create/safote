@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.5c complete: Home opens on today's practice, four tabs at the bottom, and a centered language window that scrolls inside. Five languages reach stage 12 of 12 offline. **Next:** four more languages, one per milestone (5.6–5.9), up to nine. Then Capacitor (Milestone 6.0).
+**Current:** Milestone 5.6 complete: Mandarin (`he-zh`) with word spaces and pinyin that fade, and speed in characters a minute. Six languages reach stage 12 of 12 offline. **Next:** Japanese (`he-ja`, Milestone 5.7) on the same reading supports, then two more languages (5.8–5.9). Then Capacitor (Milestone 6.0).
 
 ## Milestones
 
@@ -26,7 +26,8 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.5** — Full `he-es` pack to stage 12: words that run together, numbers, prices, times and dates from day one, regional labels and region listening pairs
 - [x] **Milestone 5.5b** — Numbers, prices, times and dates added to the first four languages, and the digits `٠–٩` in `he-ar`
 - [x] **Milestone 5.5c** — Practice-first Home, bottom bar with four tabs, one progress screen, centered and scrollable language window
-- [ ] **Milestones 5.6–5.9** — Four more languages, each to stage 12 offline
+- [x] **Milestone 5.6** — Full `he-zh` pack to stage 12, and shared support for unspaced scripts: fading word spaces, fading pinyin, characters a minute
+- [ ] **Milestones 5.7–5.9** — Three more languages, each to stage 12 offline (`he-ja` next)
 - [ ] **Milestone 6.0** — Capacitor wrap & native plugins
 
 ## Milestone 0 notes
@@ -191,7 +192,19 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - Checked in Chromium at 320 dark, 390 light and 1280: all five languages, 20 rows in the window, all four tabs, every exercise on the shelf. The start button is above the bar without scrolling, also at 320 × 640 and at stage 10.
 - No content, recording, database schema or level rule changed.
 
+## Milestone 5.6 notes
+
+- `he-zh`: 40 symbols in four groups, 21 sound pairs by four people, 241 words, 36 patterns (11 of them exchanges), 13 cards, 10 stories of 140–210 characters, 8 probes, 757 clips (11.0 MB). Tests prove stage 12 with the pack's own content only.
+- The setting asked for as `speedUnit` is the existing `readingSpeedUnit`: saved probes already store it under that name.
+- Voices: six Mandarin voices exist and all are different people. Yunyang cuts single words so short that his level tone falls, so he reads only stories and sentences, and Yunxia took over the single words. Pitch was then measured on 16 words of the sound pairs.
+- Speech recognition, read as pinyin without tones, agrees with nearly every pair, pattern and story. Alone, a two-syllable word is sometimes misheard; the recognizer cannot confirm tones by itself, because it guesses from context.
+- A pack's words outside the 241 have no learner record, so their pinyin stays through the second pass of every story. In the third pass nothing has pinyin.
+- Fixed on the way for every pack: words marked with braces in a symbol's name, a gloss on a card, a drill's cue and an imitation question were printed with the braces.
+- Existing packs, clips and records are unchanged. No database change.
+
 ## Open items
+
+- **`he-zh` needs a Chinese speaker's review.** Nobody has checked the wording, the Hebrew sounds or the clips by ear. Listen first to the sound pairs, then to the tone changes (`不是`, `一个`, `水果`).
 
 - **`he-es` needs a Spanish speaker's review.** Nobody has checked the wording, the generated Hebrew sounds or the clips by ear. Listen first to the region pairs and the two regional stories.
 
@@ -205,7 +218,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr` and `he-es`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es` and `he-zh`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.

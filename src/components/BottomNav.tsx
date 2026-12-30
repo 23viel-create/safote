@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useActivePack } from './ActivePackContext'
 import { Icon, type IconName } from './icons'
 
 /** The four top-level screens. */
@@ -19,6 +20,7 @@ interface TabScreenProps {
 
 /** A top-level screen with the fixed bar below it. Drills are never inside one. */
 export function TabScreen({ active, onSelect, children }: TabScreenProps) {
+  const { copyL1 } = useActivePack().scriptSystem
   return (
     <div className="above-bottom-nav flex flex-1 flex-col">
       {children}
@@ -39,7 +41,7 @@ export function TabScreen({ active, onSelect, children }: TabScreenProps) {
                 <span className="rounded-full px-4 py-0.5 transition-colors duration-140 group-active:bg-tint group-aria-[current=page]:bg-tint">
                   <Icon name={icon} />
                 </span>
-                {label}
+                {(id === 'letters' && copyL1?.tabL1) || label}
               </button>
             </li>
           ))}

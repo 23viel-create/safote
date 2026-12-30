@@ -4,6 +4,7 @@ import { HeardToggle } from '../../components/HeardToggle'
 import { MixedText } from '../../components/MixedText'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { wordSeparator } from '../../engine/cjkReading'
 import { markPatternIntroduced } from '../../engine/patterns'
 import type { SentencePatternItem } from '../../languages'
 import { feedbackService } from '../../platform'
@@ -20,7 +21,9 @@ import { DialectNote } from '../shared/DialectNote'
 export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDone: () => void }) {
   const { updatePattern } = useLearner()
   const { play } = useClipPlayer()
-  const { targetDir, l1Dir } = useActivePack()
+  const pack = useActivePack()
+  const { targetDir, l1Dir } = pack
+  const separator = wordSeparator(pack)
   const mode = usePatternMode(item.id)
   const { chunks, slotIndices, meaningL1, audioUrl } = item.intro
   const [audioUrls] = useState(() =>
@@ -94,11 +97,11 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
           className="mt-2 grid rounded-xl border border-line bg-elevated px-4 py-3 font-reading text-lg leading-relaxed *:col-start-1 *:row-start-1"
         >
           <span aria-hidden="true" className="invisible">
-            <ScaffoldedText text={chunks.join(' ')} mode={mode} />
+            <ScaffoldedText text={chunks.join(separator)} mode={mode} />
           </span>
           <span aria-live="polite">
             {builtCount > 0 && (
-              <ScaffoldedText text={chunks.slice(0, builtCount).join(' ')} mode={mode} />
+              <ScaffoldedText text={chunks.slice(0, builtCount).join(separator)} mode={mode} />
             )}
           </span>
         </div>

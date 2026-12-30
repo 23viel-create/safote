@@ -1,10 +1,13 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { AnnotatedText } from '../../components/AnnotatedText'
+import { MixedText } from '../../components/MixedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { type ScaffoldMode, ScaffoldedText } from '../../components/ScaffoldedText'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
+import { wordSeparator } from '../../engine/cjkReading'
 import {
   type ChunkSlotResult,
   SLOT,
@@ -54,7 +57,8 @@ export function ChunkSlotExercise({
   onDone,
 }: ChunkSlotExerciseProps) {
   const { cueL1, frame, tiles, acceptedVariants } = drill
-  const { targetDir, scriptSystem } = useActivePack()
+  const pack = useActivePack()
+  const { targetDir, scriptSystem } = pack
   const { transliterate, canRead } = useScaffold()
   const slotCount = countFrameSlots(frame)
   const [fills, setFills] = useState<readonly string[]>(() => Array(slotCount).fill(''))
@@ -116,7 +120,7 @@ export function ChunkSlotExercise({
         ? 'border-accent'
         : 'border-edge'
   // A gap inside a word takes no more room than its letters need.
-  const isWithinWord = /\p{L}___|___\p{L}/u.test(frame)
+  const isWithinWord = wordSeparator(pack) !== '' && /\p{L}___|___\p{L}/u.test(frame)
   const texts = frame.split(SLOT)
   const sounds = [...texts, ...tiles].map((text) => (text === '' ? '' : transliterate(text)))
   // A gap inside a word is about how the word is written, so there the script is always shown.
@@ -169,17 +173,22 @@ export function ChunkSlotExercise({
           ) : isSoundOnly ? (
             <ScaffoldedText text={fill} mode="sound_only" />
           ) : (
-            <TargetText>{fill}</TargetText>
+            <TargetText>
+              <AnnotatedText text={fill} moment={2} />
+            </TargetText>
           )}
         </span>
       </button>
     )
   }
 
+  // Without the pronunciation, which may be what is asked.
+  const cue = <MixedText isPlain>{cueL1}</MixedText>
+
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-4">
       <h2 className="text-muted">
-        {source !== undefined ? cueL1 : isWithinWord ? 'איך כותבים את זה?' : 'איך אומרים את זה?'}
+        {source !== undefined ? cue : isWithinWord ? 'איך כותבים את זה?' : 'איך אומרים את זה?'}
       </h2>
       {/* Room for the longest cue and frame, so the tiles stay put from item to item. */}
       <p className="text-xl font-semibold max-[359px]:min-h-14">
@@ -188,10 +197,11 @@ export function ChunkSlotExercise({
             text={source}
             mode={mode}
             isRecall={isRecall}
+            rubyMoment={2}
             className="font-reading"
           />
         ) : (
-          cueL1
+          cue
         )}
       </p>
 
@@ -207,7 +217,9 @@ export function ChunkSlotExercise({
                 {isSoundOnly ? (
                   <Transliteration>{sounds[i]}</Transliteration>
                 ) : (
-                  <TargetText>{text}</TargetText>
+                  <TargetText>
+                    <AnnotatedText text={text} moment={2} />
+                  </TargetText>
                 )}
               </span>
             ))}
@@ -228,7 +240,7 @@ export function ChunkSlotExercise({
             </p>
             {!result.isCorrect && (
               <p className="truncate text-sm text-muted">
-                עניתם: <ScaffoldedText text={fillFrame(frame, fills)} mode="sound_only" />
+                עניתם: <ScaffoldedText text={fillFrame(frame, fills)} mode="sound_only" rubyMoment={3} />
               </p>
             )}
           </div>
@@ -244,7 +256,7 @@ export function ChunkSlotExercise({
               onChoose={() => place(tile)}
               className="min-h-14! font-reading max-[359px]:px-1! max-[359px]:text-base! transition-opacity duration-140 disabled:opacity-45"
             >
-              <ScaffoldedText text={tile} mode={mode} isRecall={isRecall} />
+              <ScaffoldedText text={tile} mode={mode} isRecall={isRecall} rubyMoment={2} />
             </ChoiceButton>
           ))}
         </div>

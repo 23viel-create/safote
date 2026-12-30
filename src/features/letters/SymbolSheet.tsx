@@ -27,8 +27,9 @@ export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const progress = letters.find(({ id }) => id === symbol.id)
   // A combination is written with several letters, so it is not called one.
-  const isNumeral = scriptSystem.groups.find(({ id }) => id === symbol.groupId)?.isNumerals
-  const noun = isNumeral ? 'הספרה הזו' : symbol.glyph.length > 1 ? 'הצירוף הזה' : 'האות הזו'
+  const { isNumerals: isNumeral, symbolNounL1 } =
+    scriptSystem.groups.find(({ id }) => id === symbol.groupId) ?? {}
+  const noun = symbolNounL1 ?? (isNumeral ? 'הספרה הזו' : symbol.glyph.length > 1 ? 'הצירוף הזה' : 'האות הזו')
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -49,7 +50,9 @@ export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
               <TargetText className="font-reading text-6xl leading-none font-semibold">
                 <GlyphPair symbol={symbol} />
               </TargetText>
-              <span className="mt-2 block font-semibold">{symbol.nameL1}</span>
+              <span className="mt-2 block font-semibold">
+                <MixedText>{symbol.nameL1}</MixedText>
+              </span>
             </h2>
             <p className="text-sm text-muted">{statusText(progress)}</p>
           </div>

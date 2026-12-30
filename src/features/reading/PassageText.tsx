@@ -10,14 +10,17 @@ import {
 import { useActivePack } from '../../components/ActivePackContext'
 import { HeardToggle } from '../../components/HeardToggle'
 import { MixedText } from '../../components/MixedText'
+import { RubyWord } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { SilentLetters } from '../../components/SilentLetters'
+import { SpokenLine } from '../../components/SpokenLine'
 import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
+import { countCharacters, isBeforeWord, wordGapEm, wordSeparator } from '../../engine/cjkReading'
 import { fadeForPass, silentWithin } from '../../engine/orthography'
 import { isDialogue } from '../../engine/passageOrder'
 import { splitWords } from '../../engine/stress'
-import type { ReadingPassage } from '../../engine/types'
+import type { PhraseChunk, ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { PhraseLine, usePhraseView } from '../scaffold/PhraseLine'
 import { prefersReducedMotion } from '../shared/reducedMotion'
@@ -45,16 +48,18 @@ interface PassageTextProps {
 /** The whole passage, always fully visible. Tapping a phrase explains it in place. */
 export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: PassageTextProps) {
   const { seed, units } = useLearner()
-  const { l1Code, l1Dir, stressPolicy, orthographyAid = 'none' } = useActivePack()
+  const pack = useActivePack()
+  const { l1Code, l1Dir, stressPolicy, spacingAid, orthographyAid = 'none' } = pack
+  const separator = wordSeparator(pack)
   const fade = useStressFade(passage, pass)
   const taughtText = useTaughtText()
   const silentFade = fadeForPass(orthographyAid, pass)
-  /** Every word can be asked about on its own, because its stress or its silent letters may be hidden. */
+  /** Every word can be asked about on its own, because something about it may be hidden. */
   const hasWordPeek =
-    (stressPolicy === 'progressive_fade' || orthographyAid !== 'none') &&
+    (stressPolicy === 'progressive_fade' || orthographyAid !== 'none' || separator === '') &&
     seed.explainWord !== undefined
   const viewOf = usePhraseView()
-  const { transliterate } = useScaffold()
+  const { transliterate, rubyOf } = useScaffold()
   const isTalk = isDialogue(passage)
   const containerRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -113,7 +118,12 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
 
   const selectedPhrase = selected && passage.phrases[selected.index]
   // The marks are always there to look up, whatever the pass shows.
-  const peekedParts = selected?.word === undefined ? [] : splitWords(selectedPhrase!.text)
+  const peekedToken =
+    selected?.word === undefined ? undefined : selectedPhrase!.tokens?.[selected.word]
+  const peekedParts =
+    selected?.word === undefined
+      ? []
+      : (selectedPhrase!.tokens?.map(({ surface }) => surface) ?? splitWords(selectedPhrase!.text))
   const peekedWord = selected?.word === undefined ? undefined : peekedParts[selected.word]
   const peekedSilent =
     peekedWord === undefined
@@ -125,6 +135,31 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
         )
   const explanation = peekedWord === undefined ? null : (seed.explainWord?.(peekedWord) ?? null)
 
+  const wordLook = (index: number, word: number) =>
+    selected?.index === index && selected.word === word
+      ? 'underline decoration-accent decoration-2 underline-offset-4'
+      : ''
+
+  /** The words of a text that is printed without spaces, as far apart as this pass has them. */
+  const renderTokens = (tokens: NonNullable<PhraseChunk['tokens']>, index: number) =>
+    tokens.map((token, at) => {
+      if (countCharacters(token.surface) === 0) return token.surface
+      const isLast = at === tokens.length - 1
+      const hasGap = isLast
+        ? !isTalk && index < passage.phrases.length - 1
+        : isBeforeWord(tokens, at)
+      return (
+        <span
+          key={at}
+          data-word={at}
+          style={{ marginInlineEnd: hasGap ? `${wordGapEm(spacingAid, pass)}em` : undefined }}
+          className={wordLook(index, at)}
+        >
+          <RubyWord surface={token.surface} ruby={rubyOf(token, pass)} />
+        </span>
+      )
+    })
+
   return (
     <div ref={containerRef} className="relative">
       <TargetText
@@ -132,7 +167,10 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
         className={
           isTalk
             ? 'flex flex-col gap-3 text-[1.3125rem] leading-normal'
-            : 'font-reading text-[1.3125rem] leading-[1.75] [word-spacing:0.06em]'
+            : separator === ''
+              ? // Room for the pronunciation, also in lines that have none.
+                'font-reading text-2xl leading-[2.1]'
+              : 'font-reading text-[1.3125rem] leading-[1.75] [word-spacing:0.06em]'
         }
       >
         {passage.phrases.map((phrase, i) => {
@@ -177,7 +215,11 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                       : ''
               }`}
             >
-              {isTalk ? (
+              {phrase.tokens ? (
+                <span className={isTalk ? 'block text-2xl leading-[2.1]' : ''}>
+                  {renderTokens(phrase.tokens, i)}
+                </span>
+              ) : isTalk ? (
                 <PhraseLine phrase={phrase} fade={silentFade} />
               ) : hasWordPeek && isExplained ? (
                 splitWords(fade(phrase.text)).map((part, at, parts) =>
@@ -185,11 +227,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                     <span
                       key={at}
                       data-word={at}
-                      className={
-                        selected?.index === i && selected.word === at
-                          ? 'underline decoration-accent decoration-2 underline-offset-4'
-                          : ''
-                      }
+                      className={wordLook(i, at)}
                     >
                       <SilentLetters
                         text={part}
@@ -209,7 +247,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                 fade(phrase.text)
               )}
             </span>,
-            isTalk ? null : ' ',
+            isTalk ? null : separator,
           ]
         })}
       </TargetText>
@@ -239,6 +277,9 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                     isExplained
                   />
                 </TargetText>
+                {peekedToken?.ruby !== undefined && (
+                  <TargetText className="ms-2 text-lg text-muted">{peekedToken.ruby}</TargetText>
+                )}
                 <span className="block font-semibold">{explanation.glossL1}</span>
               </p>
             ) : (
@@ -252,6 +293,28 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
               סגירה
             </button>
           </div>
+          {peekedToken && explanation?.heard && (
+            <div className="mt-1">
+              {/* The pinyin already stands beside the word, unless it is said in another way. */}
+              {explanation.heard.standard === undefined ? (
+                <Transliteration as="p" className="text-muted">
+                  {explanation.heard.soundL1}
+                </Transliteration>
+              ) : (
+                <SpokenLine heard={explanation.heard} />
+              )}
+            </div>
+          )}
+          {peekedToken?.spoken !== undefined && (
+            <p className="mt-1">
+              במשפט הזה אומרים <TargetText className="font-semibold">{peekedToken.spoken}</TargetText>
+            </p>
+          )}
+          {explanation?.partsL1 && (
+            <p data-parts className="mt-2 rounded-xl bg-tint px-3 py-2 text-sm">
+              <MixedText>{explanation.partsL1}</MixedText>
+            </p>
+          )}
           {explanation?.noteL1 && (
             <p className="mt-1 text-sm leading-relaxed text-muted">
               <MixedText>{explanation.noteL1}</MixedText>

@@ -196,9 +196,13 @@ function glyphOptions(
   glyphOf: (symbol: ScriptSymbol) => string,
   symbols: readonly ScriptSymbol[],
   random: Random,
+  /** Wrong answers that come before all others. */
+  rivals: readonly string[] = [],
 ): { options: GlyphOption[]; answer: number } {
-  const taken = new Set([correct])
-  const wrong: GlyphOption[] = []
+  const wrong: GlyphOption[] = rivals
+    .slice(0, MAX_OPTIONS - 1)
+    .map((glyph) => ({ symbolId: target.id, glyph }))
+  const taken = new Set([correct, ...rivals])
   for (const symbol of distractorsFor(target, symbols, random)) {
     if (wrong.length === MAX_OPTIONS - 1) break
     const glyph = glyphOf(symbol)
@@ -214,8 +218,8 @@ function glyphOptions(
 export const textGlyph = ({ glyph, secondaryGlyph }: ScriptSymbol) => secondaryGlyph ?? glyph
 
 const wordsOf = (symbol: ScriptSymbol) =>
-  symbol.roles.map(({ exampleWord, audioUrl, alsoFitIds, moreWords = [] }) => [
-    { word: exampleWord, audioUrl, alsoFitIds },
+  symbol.roles.map(({ exampleWord, audioUrl, alsoFitIds, rivals, moreWords = [] }) => [
+    { word: exampleWord, audioUrl, alsoFitIds, rivals },
     ...moreWords,
   ])
 
@@ -229,7 +233,7 @@ function soundToLetter(
   const perRole = wordsOf(symbol)
   const longest = Math.max(...perRole.map((words) => words.length))
   const words = Array.from({ length: longest }, (_, i) => perRole.flatMap((w) => w[i] ?? [])).flat()
-  const { word, audioUrl, alsoFitIds = [] } = words[round % words.length]!
+  const { word, audioUrl, alsoFitIds = [], rivals } = words[round % words.length]!
   const marked = parseMarkedWord(word)
   return {
     kind: 'sound_to_letter',
@@ -243,6 +247,7 @@ function soundToLetter(
       textGlyph,
       symbols.filter(({ id }) => !alsoFitIds.includes(id)),
       random,
+      rivals,
     ),
   }
 }

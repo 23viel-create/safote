@@ -50,7 +50,7 @@ export function FoundationReference({ card }: { card: FoundationCard }) {
                           {' · '}
                         </>
                       )}
-                      {glossL1}
+                      <MixedText>{glossL1}</MixedText>
                     </span>
                     {audioUrl && <DialectNote audioUrl={audioUrl} />}
                   </span>

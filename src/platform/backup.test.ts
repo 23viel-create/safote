@@ -11,7 +11,7 @@ import { AI_KEY_SETTING, createWebStorage } from './webDb'
 
 const NOW = new Date('2026-05-01T08:00:00.000Z')
 const iso = NOW.toISOString()
-const PAIRS = ['he-ar', 'he-en', 'he-ru']
+const PAIRS = ['he-ar', 'he-en', 'he-ru', 'he-zh']
 
 let names = 0
 const createDevice = async () => {
@@ -108,7 +108,7 @@ describe('round trip', () => {
     const sessionsOf = (summary: typeof preview.inFile) =>
       summary.languages.map(({ pairId, sessions }) => [pairId, sessions])
     expect(sessionsOf(preview.inFile)).toEqual(PAIRS.map((pairId) => [pairId, 1]))
-    expect(sessionsOf(preview.onDevice)).toEqual([['he-ar', 1], ['he-en', 2], ['he-ru', 1]])
+    expect(sessionsOf(preview.onDevice)).toEqual([['he-ar', 1], ['he-en', 2], ['he-ru', 1], ['he-zh', 1]])
     expect(preview.inFile.languages[1]).toMatchObject({ wordsStarted: 1, patternsStarted: 1, cards: 1, letters: 1 })
     expect(preview.exportedAtIso).toBe(iso)
     expect(await device.storage.settings.get('theme')).toBe('light')
@@ -152,7 +152,7 @@ describe('files with a fault', () => {
     ['a wrong type', (f) => (f.tables.patterns[1].recentOutcomes = 'yes'), 'damaged (patterns[1].recentOutcomes)'],
     ['an unknown stage', (f) => (f.tables.lexicalUnits[2].stage = 'expert'), 'damaged (lexicalUnits[2].stage)'],
     ['a ratio in percent', (f) => (f.tables.foundations[0].bestAccuracy = 90), 'damaged (foundations[0].bestAccuracy)'],
-    ['a record twice', (f) => f.tables.letters.push(f.tables.letters[0]), 'damaged (letters[3]: duplicate)'],
+    ['a record twice', (f) => f.tables.letters.push(f.tables.letters[0]), 'damaged (letters[4]: duplicate)'],
     ['no language', (f) => (f.tables.sessionLogs[0].pairId = ''), 'damaged (sessionLogs[0].pairId)'],
     ['audio from elsewhere', (f) => (f.tables.passages[0].audioUrl = 'https://x.test/a.mp3'), 'damaged (passages[0].audioUrl)'],
     [

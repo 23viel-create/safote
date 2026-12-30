@@ -106,6 +106,7 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
               text={word}
               soundClassName="text-base"
               isRecall={!isAnswered && trial.words.every(canRead)}
+              rubyMoment="always"
             />
             {trial.regions && (
               <bdi dir={l1Dir} data-region className="font-l1 text-sm">

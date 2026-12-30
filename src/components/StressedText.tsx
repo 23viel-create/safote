@@ -1,4 +1,5 @@
 import { parseProsody } from '../engine/prosody'
+import { AnnotatedText } from './AnnotatedText'
 import { TargetText } from './TargetText'
 import { Transliteration } from './Transliteration'
 
@@ -17,11 +18,11 @@ export function StressedText({ markup, isSound = false, className }: StressedTex
       {parseProsody(markup).map(({ text, isStressed }, i) =>
         isStressed ? (
           <strong key={i} className="text-[1.3em] font-extrabold text-ink">
-            {text}
+            <AnnotatedText text={text} />
           </strong>
         ) : (
           <span key={i} className="text-muted">
-            {text}
+            <AnnotatedText text={text} />
           </span>
         ),
       )}

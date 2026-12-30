@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { AnnotatedText } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { SilentLetters } from '../../components/SilentLetters'
 import { TargetText } from '../../components/TargetText'
@@ -39,7 +40,7 @@ interface UnitTextProps {
 
 /** A unit with the support its phase allows: transliteration, script with a toggle, or script. */
 export function UnitText({ unit, moment, className = '', onOpenSound }: UnitTextProps) {
-  const { uiCopy, orthographyAid = 'none' } = useActivePack()
+  const { uiCopy, orthographyAid = 'none', rubyAid = 'none' } = useActivePack()
   const fade = useSilentFade(unit)
   const { seed } = useLearner()
   const taughtText = useTaughtText()
@@ -57,7 +58,12 @@ export function UnitText({ unit, moment, className = '', onOpenSound }: UnitText
   return (
     <div>
       <p>
-        {orthographyAid === 'none' ? (
+        {rubyAid !== 'none' ? (
+          // Outside of recall the pronunciation is part of the answer.
+          <TargetText className={className}>
+            <AnnotatedText text={unit.text} moment="always" />
+          </TargetText>
+        ) : orthographyAid === 'none' ? (
           <RootText
             text={taughtText(unit)}
             rootLetters={highlightsRoot ? seed.catalog[unit.id]?.rootLetters : undefined}

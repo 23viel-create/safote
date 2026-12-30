@@ -1,9 +1,11 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
+import { AnnotatedText } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { HeardToggle } from '../../components/HeardToggle'
 import { PlayingBars } from '../../components/PlayingBars'
 import type { ScaffoldMode } from '../../components/ScaffoldedText'
+import { TargetText } from '../../components/TargetText'
 import { Transliteration } from '../../components/Transliteration'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import {
@@ -300,7 +302,7 @@ function Line({
   isMain?: boolean
 }) {
   const { transliterate } = useScaffold()
-  const { targetDir } = useActivePack()
+  const { targetDir, rubyAid = 'none' } = useActivePack()
   const sound = transliterate(text)
   const size = isMain ? 'text-3xl font-bold' : 'text-xl'
   return (
@@ -311,7 +313,13 @@ function Line({
         </Transliteration>
       ) : (
         <p dir={targetDir}>
-          <RootText text={text} rootLetters={echoRoot} className={size} />
+          {rubyAid === 'none' ? (
+            <RootText text={text} rootLetters={echoRoot} className={size} />
+          ) : (
+            <TargetText className={size}>
+              <AnnotatedText text={text} />
+            </TargetText>
+          )}
         </p>
       )}
       {mode === 'with_script' && sound !== null && (

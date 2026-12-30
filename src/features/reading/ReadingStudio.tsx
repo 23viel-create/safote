@@ -117,6 +117,7 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
             text={fade(passage.title)}
             mode={expectsScript ? 'with_script' : 'sound_only'}
             className="font-reading text-2xl leading-snug font-bold"
+            rubyMoment={stage}
           />
         </p>
         <DialectNote audioUrl={passage.audioUrl} />

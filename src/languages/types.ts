@@ -4,6 +4,7 @@ import type {
   ProbePassage,
   ReadingPassage,
   SpokenForm,
+  TextToken,
 } from '../engine/types'
 
 /** Static teaching content for one unit; learner state stays in `LexicalUnit`. */
@@ -26,6 +27,10 @@ export interface UnitLearningMetadata {
   silentIndices?: readonly number[]
   /** How the unit sounds, in L1 letters, with what everyday speech makes of it. */
   heard?: SpokenForm
+  /** What the unit is made of, with L2 parts in braces. */
+  partsL1?: string
+  /** Characters that a blank may be mixed up with, for the spelling drill. */
+  slotRivals?: readonly string[]
 }
 
 /**
@@ -199,6 +204,10 @@ export interface WordExplanation {
   glossL1: string
   /** Where the sound differs from the letters, with L2 parts in braces; `null` if nowhere. */
   noteL1: string | null
+  /** How the word is said, and in L1 letters. */
+  heard?: SpokenForm
+  /** What the word is made of, with L2 parts in braces. */
+  partsL1?: string
 }
 
 export interface SeedPack {
@@ -227,6 +236,8 @@ export interface SeedPack {
   audioSource: 'edge-tts' | 'placeholder'
   /** How a target text sounds, in L1 letters. `null` when any of it is not covered. */
   transliterate?(text: string): string | null
+  /** The words of a text without spaces, with their pronunciation. */
+  tokenizeText?(text: string): readonly TextToken[]
   /** What a single word of a text means and how it is said, given as the text marks it. */
   explainWord?(word: string): WordExplanation | null
   /** For packs that keep a record of every clip. */
