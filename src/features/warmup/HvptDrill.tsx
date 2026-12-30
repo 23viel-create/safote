@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import { GeminateLetters } from '../../components/GeminateLetters'
+import { ListenButton } from '../../components/ListenButton'
 import { PlayingBars } from '../../components/PlayingBars'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { useScaffold } from '../../components/ScaffoldContext'
@@ -66,14 +67,11 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
       )}
 
       <div className="flex flex-1 flex-col items-center justify-center gap-4">
-        <button
-          type="button"
-          onClick={() => void playAnswer()}
-          className="pressable focus-ring flex h-32 w-32 flex-col items-center justify-center gap-3 rounded-full border border-line bg-surface active:bg-tint"
-        >
-          <PlayingBars isPlaying={playingUrl !== null} className="h-9" />
-          <span className="text-sm text-muted">{hasFailed ? 'להשמיע' : 'להשמיע שוב'}</span>
-        </button>
+        <ListenButton
+          isPlaying={playingUrl !== null}
+          hasFailed={hasFailed}
+          onListen={() => void playAnswer()}
+        />
         <p role="status" className="h-6 font-semibold">
           {isAnswered && (
             <span className={`animate-enter block ${isCorrect ? 'text-success' : 'text-warn'}`}>

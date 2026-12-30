@@ -14,7 +14,7 @@ export function FluencyTimeline({ rows }: { rows: readonly TimelineRow[] }) {
   const scaleSec = Math.max(1, ...rows.map(({ segments }) => timelineEndSec(segments)))
 
   return (
-    <figure className="rounded-2xl border border-line bg-surface p-4">
+    <figure className="card rounded-2xl p-4">
       <div className="flex flex-col gap-3">
         {rows.map(({ label, segments }) => {
           const hesitations = segments.filter(({ kind }) => kind === 'hesitation').length

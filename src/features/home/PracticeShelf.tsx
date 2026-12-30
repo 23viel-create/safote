@@ -1,3 +1,4 @@
+import { Icon, type IconName } from '../../components/icons'
 import { useActivePack } from '../../components/ActivePackContext'
 import { isDialogue, openPassages } from '../../engine/passageOrder'
 import { getProbeStatus } from '../../engine/probeSchedule'
@@ -8,18 +9,18 @@ import { isReadyToSpell } from '../warmup/buildDrillSteps'
 
 type Focus = NonNullable<Launch['focus']>
 
-const CARDS: { focus: Focus; title: string; detail: string }[] = [
-  { focus: 'shadowing', title: 'חזרה בקול', detail: 'לשמוע ולומר מיד' },
-  { focus: 'hvpt', title: 'הבחנה בין צלילים', detail: 'האזנה לצלילים דומים' },
-  { focus: 'reading', title: 'קריאה חוזרת', detail: 'קטע אחד, שלושה סבבים' },
-  { focus: 'patterns', title: 'בניית משפטים', detail: 'תבניות שלמות' },
-  { focus: 'speaking', title: 'דיבור בסבבים', detail: 'אותו סיפור, בפחות זמן' },
+const CARDS: { focus: Focus; title: string; detail: string; icon: IconName }[] = [
+  { focus: 'shadowing', title: 'חזרה בקול', detail: 'לשמוע ולומר מיד', icon: 'mic' },
+  { focus: 'hvpt', title: 'הבחנה בין צלילים', detail: 'האזנה לצלילים דומים', icon: 'ear' },
+  { focus: 'reading', title: 'קריאה חוזרת', detail: 'קטע אחד, שלושה סבבים', icon: 'book' },
+  { focus: 'patterns', title: 'בניית משפטים', detail: 'תבניות שלמות, מילה למילה', icon: 'blocks' },
+  { focus: 'speaking', title: 'דיבור בסבבים', detail: 'אותו סיפור, בפחות זמן', icon: 'chat' },
 ]
 
-const CHIPS: { focus: Focus; title: string }[] = [
-  { focus: 'intro', title: 'מילים חדשות' },
-  { focus: 'orthographic', title: 'השלמת אותיות' },
-  { focus: 'semantic', title: 'החלטה מהירה' },
+const CHIPS: { focus: Focus; title: string; icon: IconName }[] = [
+  { focus: 'intro', title: 'מילים חדשות', icon: 'plus' },
+  { focus: 'orthographic', title: 'השלמת אותיות', icon: 'pencil' },
+  { focus: 'semantic', title: 'החלטה מהירה', icon: 'bolt' },
 ]
 
 interface PracticeShelfProps {
@@ -31,7 +32,7 @@ interface PracticeShelfProps {
 /** Single exercises, for whoever knows what they want to practice. */
 export function PracticeShelf({ onLaunch, onMeasure, onOpenCustomPassages }: PracticeShelfProps) {
   const pack = useActivePack()
-  const { units, letters, passages, probes, ai } = useLearner()
+  const { units, letters, passages, probes } = useLearner()
   const { snapshot } = useCoach()
   const { kind } = getProbeStatus(probes, new Date())
   const isTalkFirst = openPassages(passages, snapshot.currentStage, 'reading').every(isDialogue)
@@ -41,38 +42,41 @@ export function PracticeShelf({ onLaunch, onMeasure, onOpenCustomPassages }: Pra
 
   return (
     <section aria-labelledby="shelf-heading">
-      <h2 id="shelf-heading" className="font-semibold">
+      <h2 id="shelf-heading" className="text-lg font-bold">
         תרגול ממוקד
       </h2>
-      <ul className="mt-2 grid grid-cols-2 gap-2">
-        {CARDS.map(({ focus, title, detail }) => (
+      <ul className="mt-3 grid grid-cols-2 gap-3">
+        {CARDS.map(({ focus, title, detail, icon }) => (
           <ShelfCard
             key={focus}
             title={
               (focus === 'reading' && isTalkFirst && pack.coachCopy.stepLabels.dialogue) || title
             }
             detail={detail}
+            icon={icon}
             onOpen={() => launch(focus)}
           />
         ))}
         <ShelfCard
           title={kind === 'baseline' ? 'בדיקת פתיחה' : 'בדיקה שבועית'}
           detail="חמש דקות, בלי תרגול"
+          icon="checkup"
           onOpen={onMeasure}
         />
       </ul>
       <ul aria-label="עוד תרגולים" className="mt-2 flex flex-wrap gap-x-2">
         {CHIPS.filter(({ focus }) => focus !== 'orthographic' || canSpell).map(
-          ({ focus, title }) => (
+          ({ focus, title, icon }) => (
             <Chip
               key={focus}
+              icon={icon}
               title={(focus === 'orthographic' && pack.scriptSystem.copyL1?.spellingTitleL1) || title}
-              onOpen={() => launch(focus)} />
+              onOpen={() => launch(focus)}
+            />
           ),
         )}
-        <Chip title="קטע קריאה מותאם" onOpen={onOpenCustomPassages} />
+        <Chip icon="book" title="קטע קריאה מותאם" onOpen={onOpenCustomPassages} />
       </ul>
-      {!ai && <p className="text-sm text-muted">קטע מותאם זמין עם מפתח אישי בהגדרות.</p>}
     </section>
   )
 }
@@ -80,10 +84,12 @@ export function PracticeShelf({ onLaunch, onMeasure, onOpenCustomPassages }: Pra
 function ShelfCard({
   title,
   detail,
+  icon,
   onOpen,
 }: {
   title: string
   detail: string
+  icon: IconName
   onOpen: () => void
 }) {
   return (
@@ -91,16 +97,27 @@ function ShelfCard({
       <button
         type="button"
         onClick={onOpen}
-        className="touch-target pressable focus-ring flex flex-col rounded-xl border border-line bg-surface px-3 py-2.5 text-start active:bg-tint"
+        className="touch-target pressable focus-ring card flex flex-col rounded-2xl p-3.5 text-start active:bg-tint"
       >
+        <span className="mb-2.5 grid size-9 place-items-center rounded-xl bg-lang-tint text-lang">
+          <Icon name={icon} className="size-5" />
+        </span>
         <span className="leading-tight font-semibold">{title}</span>
-        <span className="mt-0.5 text-sm leading-tight text-muted">{detail}</span>
+        <span className="mt-1 text-sm leading-snug text-muted">{detail}</span>
       </button>
     </li>
   )
 }
 
-function Chip({ title, onOpen }: { title: string; onOpen: () => void }) {
+function Chip({
+  title,
+  icon,
+  onOpen,
+}: {
+  title: string
+  icon: IconName
+  onOpen: () => void
+}) {
   return (
     <li>
       {/* The visible chip is slimmer than the area that can be pressed. */}
@@ -109,7 +126,8 @@ function Chip({ title, onOpen }: { title: string; onOpen: () => void }) {
         onClick={onOpen}
         className="touch-target focus-ring flex items-center rounded-full"
       >
-        <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm">
+        <span className="card flex items-center gap-1.5 rounded-full py-1.5 ps-2.5 pe-3.5 text-sm">
+          <Icon name={icon} className="size-4 text-lang" />
           {title}
         </span>
       </button>

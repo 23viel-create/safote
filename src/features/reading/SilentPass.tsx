@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { PrimaryButton } from '../../components/buttons'
+import { Icon } from '../../components/icons'
 import { buildPacerTimeline, isPlausibleReading, pacerRate } from '../../engine/reading'
 import type { ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
@@ -67,7 +68,10 @@ export function SilentPass({ passage, onFinish }: SilentPassProps) {
       <StudioControls>
         <label className="block text-sm">
           <span className="flex justify-between gap-3">
-            קצב הקו
+            <span className="flex items-center gap-1.5">
+              <Icon name="speed" className="size-5 text-muted" />
+              קצב הקו
+            </span>
             <output className="text-muted">
               {pacerSpeed} {unitName}
             </output>

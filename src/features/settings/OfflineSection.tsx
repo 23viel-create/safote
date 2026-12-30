@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { Icon } from '../../components/icons'
 import { type OfflineAudioStatus, offlineAudioService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 
@@ -55,8 +56,9 @@ export function OfflineSection() {
         {isReady ? (
           <span
             data-offline-ready
-            className="inline-block rounded-full border border-success px-3 py-1 font-semibold text-success"
+            className="inline-flex items-center gap-1.5 rounded-full border border-success px-3 py-1 font-semibold text-success"
           >
+            <Icon name="verified" className="size-4" />
             מוכן לעבודה ללא קליטה
           </span>
         ) : (
@@ -125,9 +127,11 @@ export function OfflineSection() {
       {state !== 'unavailable' && (
         <div className="mt-3 flex flex-col gap-2">
           <PrimaryButton
+            className="flex items-center justify-center gap-2"
             disabled={isReady || isBusy || state === 'checking' || isClearing}
             onClick={() => void offlineAudioService.download(pairId)}
           >
+            <Icon name={isReady ? 'verified' : 'download'} className="size-5" />
             {state === 'paused' ? 'המשך הורדה' : 'הורד שפה זו ל-100% אופליין'}
           </PrimaryButton>
           <SecondaryButton

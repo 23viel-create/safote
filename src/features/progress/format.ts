@@ -1,15 +1,12 @@
 import type { ProgressionSnapshot } from '../../engine/levels'
+import type { LanguageInfo } from '../../languages'
+
+/** Names of languages never carry an article, so the preposition is simply joined to them. */
+export const progressHeading = ({ displayNameL1 }: Pick<LanguageInfo, 'displayNameL1'>): string =>
+  `ההתקדמות שלך ב${displayNameL1}`
 
 /** Rounded down, so that 100% always means reached. */
 export const wholePercent = (ratio01: number) => `${Math.floor(ratio01 * 100)}%`
-
-/** Two percentages with just enough digits to tell a small change apart. */
-export function percentPair(before01: number, after01: number): [string, string] {
-  const [before, after] = [wholePercent(before01), wholePercent(after01)]
-  if (before !== after || before01 === after01) return [before, after]
-  const fine = (ratio01: number) => `${(Math.floor(ratio01 * 1000) / 10).toFixed(1)}%`
-  return [fine(before01), fine(after01)]
-}
 
 /** The pace as an estimate, never as a deadline. */
 export function paceLine(
@@ -27,6 +24,3 @@ export function paceLine(
     ? 'הערכת קצב תופיע אחרי שלושה סשנים'
     : 'הערכת הקצב תתעדכן עם ההתקדמות הבאה'
 }
-
-/** The part of a stage title before its details, for places with room for a few words. */
-export const shortStageTitle = (titleL1: string): string => titleL1.split(/: | \(/)[0]!

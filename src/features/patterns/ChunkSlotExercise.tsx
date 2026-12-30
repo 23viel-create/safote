@@ -205,7 +205,7 @@ export function ChunkSlotExercise({
         )}
       </p>
 
-      <div className="grid min-h-44 place-items-center rounded-2xl border border-line bg-surface p-4 max-[359px]:px-2">
+      <div className="grid min-h-44 place-items-center card rounded-2xl p-4 max-[359px]:px-2">
         <div className="w-full text-center">
           <div
             dir={targetDir}

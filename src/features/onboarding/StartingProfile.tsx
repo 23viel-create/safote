@@ -28,7 +28,7 @@ export function StartingProfile({ probe, onStart, onClose }: StartingProfileProp
         <p className="mt-1 text-muted">מכאן משווים רק אתכם לעצמכם.</p>
       </div>
       <StageCard snapshot={snapshot} />
-      <dl className="divide-y divide-line rounded-2xl border border-line bg-surface px-4">
+      <dl className="divide-y divide-line card rounded-2xl px-4">
         <div className="py-3">
           <dt className="text-sm text-muted">הצד החזק שלכם</dt>
           <dd className="font-semibold">
@@ -53,7 +53,7 @@ export function StartingProfile({ probe, onStart, onClose }: StartingProfileProp
       )}
       <div className="mt-auto flex flex-col gap-3">
         <PrimaryButton onClick={onStart}>לסשן הראשון שלי (1-2 דק׳)</PrimaryButton>
-        <SecondaryButton onClick={onClose}>למסך הבית</SecondaryButton>
+        <SecondaryButton onClick={onClose}>חזרה למסך ראשי</SecondaryButton>
       </div>
     </section>
   )

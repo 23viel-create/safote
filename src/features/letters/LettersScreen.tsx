@@ -26,13 +26,18 @@ export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScre
   const { groups, symbols, copyL1 } = scriptSystem
   const { letters } = useLearner()
   useScrollToTop('letters')
+  const title = copyL1?.titleL1 ?? 'אותיות'
   const progressOf = (id: string) => letters.find((entry) => entry.id === id)
   const doneIn = (list: readonly ScriptSymbol[]) =>
     list.filter(({ id }) => isLetterDone(progressOf(id))).length
 
   return (
     <>
-      <ScreenHeader title={copyL1?.titleL1 ?? 'אותיות'} onClose={onClose} closeLabel="חזרה" action={<SoundToggle />} />
+      {onClose ? (
+        <ScreenHeader title={title} onClose={onClose} closeLabel="חזרה" action={<SoundToggle />} />
+      ) : (
+        <h1 className="mt-2 mb-2 text-2xl font-bold">{title}</h1>
+      )}
       <main className="flex flex-1 flex-col gap-7">
         <p className="text-muted">
           {copyL1?.introL1 ?? 'הקישו על אות כדי לשמוע אותה, ולראות בדיוק מה היא עושה.'} {doneIn(symbols)} מתוך{' '}
@@ -49,7 +54,7 @@ export function LettersScreen({ onOpenSymbol, onPractice, onClose }: LettersScre
               <div className="flex items-center justify-between gap-3">
                 <h2 id={`group-${id}`} className="text-lg font-bold">
                   <MixedText>{titleL1}</MixedText>{' '}
-                  <span className="text-sm font-normal text-muted tabular-nums">
+                  <span className="text-sm font-normal whitespace-nowrap text-muted tabular-nums">
                     {doneIn(members)} מתוך {members.length}
                   </span>
                 </h2>
@@ -109,7 +114,7 @@ function SymbolTile({
       type="button"
       onClick={onOpen}
       data-symbol={symbol.id}
-      className="touch-target pressable focus-ring relative h-16 overflow-hidden rounded-xl border border-line bg-surface font-reading text-xl font-semibold"
+      className="touch-target pressable focus-ring relative h-16 overflow-hidden card rounded-xl font-reading text-xl font-semibold"
     >
       {/* Rises from the bottom as the symbol settles in. */}
       <span

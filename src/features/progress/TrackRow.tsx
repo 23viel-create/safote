@@ -49,7 +49,7 @@ export function TrackRow({ track, isHighlighted, onOpen }: TrackRowProps) {
       </span>
       <span aria-hidden="true" className="mt-1.5 block h-2 overflow-hidden rounded-full bg-line">
         <span
-          className={`animate-fill block h-full rounded-full ${isBlockingNextStage ? 'bg-accent' : 'bg-success'}`}
+          className={`animate-fill block h-full rounded-full ${isBlockingNextStage ? 'bg-lang' : 'bg-success'}`}
           style={{ width: `${(isActive ? windowRatio01 : 0) * 100}%` }}
         />
       </span>

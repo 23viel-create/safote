@@ -1,6 +1,6 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`). These nine are the full set; next is Milestone 6.0 (Capacitor Android packaging).
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`). The roadmap is 21 languages, including Hebrew itself (`he-he`, grammar and fluency); Milestone 6.0 (Capacitor Android packaging) comes after them.
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
@@ -23,7 +23,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 
 ## Non-negotiable cognitive-research & UX rules (NEVER violate)
 
-1. **No gamification.** NO XP, streaks, leaderboards, badges, or generic multiple-choice drills. Progress is measured strictly via 3 North Star metrics:
+1. **No gamification.** NO XP, streaks, leaderboards, badges, or generic multiple-choice drills. The end of an exercise may celebrate (`SessionComplete`), but only what was completed, and shows only measured gains. Progress is measured strictly via 3 North Star metrics:
    - Unseen reading speed delta (gated by ≥80% comprehension)
    - Semantic RT & CVRT delta
    - Spoken MLR / mid-clause pauses (>0.25s)
@@ -44,7 +44,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 ## Conventions
 
 - Colors come only from the tokens in `src/index.css` (`bg-canvas`, `text-muted`, …), never from literals, so both themes stay complete. Text needs 4.5:1 contrast in both.
-- Controls must not move between trials: reserve space for feedback, swap states in place, and animate only opacity or the element itself. Transitions take 120–160 ms.
+- Controls must not move between trials: reserve space for feedback, swap states in place, and animate only opacity or the element itself. Transitions take 120–200 ms; only the bars of `SessionComplete` are slower. Surfaces are raised with `card`, not nested borders.
 - Interface sounds and vibration go through `feedbackService`. Buttons get the tap automatically; answer buttons (`ChoiceButton`) respond with the result, and in checks only with a neutral tap. Nothing sounds while the microphone is open.
 - Response times are taken when an answer is pressed or a swipe commits, before any sound, state change or animation.
 - Training clips come from the active `SeedPack` (`src/languages/<pairId>/seed/`), never from runtime TTS.
@@ -53,7 +53,11 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Generated text reaches the UI only through `generateVerifiedPassage`; never render `generatePassageDraft` output directly.
 - Recordings are captured as raw samples, never through `MediaRecorder` or `decodeAudioData`. A new failure in `src/platform/` gets a code and a `console.warn` (`errors.ts`); codes reach the screen only through `<FailureCode>`.
 - Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key.
-- The bottom bar belongs to the four tabs only (`TabScreen`); drills and detail screens render outside it. Home stays practice-first: progress, stages and charts go to the progress tab.
+- The bottom bar belongs to the four tabs only (`TabScreen`): `מסך ראשי`, `אותיות`, `יסודות`, `מסך אישי`. Drills and detail screens render outside it. Home stays practice-first: progress, stages and charts go to `מסך אישי`.
+- The look of a language comes only from its row in `manifest.ts`: `flagId`, `scriptGlyph`, optional `scriptTabLabel` (equal to the pack's `tabL1`) and `accentColor` for both themes (`languageIdentity.test.tsx` checks contrast). Use the accent (`text-lang`, `bg-lang`, `bg-lang-tint`) for active marks, badges and progress; main buttons stay `accent`.
+- Flags are inline SVG (`<LanguageFlag>`), never emoji and never text. Top bars and drill headers show the flag alone; the language's name appears in the language window and in the heading of `מסך אישי`.
+- Icons come only from `components/icons.tsx` (stroke 1.75). A button with only an icon needs a Hebrew `aria-label` and `title`; close with `<CloseButton>`, never with the word. ✕ leaves an exercise, Back leaves a detail screen.
+- Every exercise takes its starting point before the first item and ends with `<SessionComplete>`. What rose comes only from `engine/progressDelta.ts`; when nothing rose, say so. Decimals of a level appear only there.
 - Screens above Home are history entries (`navigationService`); anything to save on leaving must be saved on unmount, because the system's Back action skips exit buttons.
 - Coach wording (headlines, rationales, `reasonL1`, stage and track titles) lives in the pack (`coachCopy`, `stages`, `tracks`), never in the engine.
 - Track levels are whole numbers built only from evidence that never shrinks (firsts, bests, counts). A lapse, a weak drill or a break must not lower one.

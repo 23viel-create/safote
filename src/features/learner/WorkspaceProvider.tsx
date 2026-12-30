@@ -1,7 +1,7 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
 import { ActivePackContext } from '../../components/ActivePackContext'
 import { TargetText } from '../../components/TargetText'
-import { DEFAULT_PAIR_ID, type LoadedLanguage, hasLanguagePack, loadPack } from '../../languages'
+import { DEFAULT_PAIR_ID, type LoadedLanguage, hasLanguagePack, languageInfo, loadPack } from '../../languages'
 import { offlineAudioService } from '../../platform'
 import { usePreferences } from '../settings/PreferencesContext'
 import { LearnerProvider } from './LearnerContext'
@@ -57,6 +57,7 @@ export function WorkspaceProvider({ packFailure, ...props }: WorkspaceProviderPr
   // Until the chosen language is there, nothing of the previous one stays in view.
   if (language?.pack.pairId !== pairId) return props.loading
   const { pack, seed } = language
+  const { light, dark } = languageInfo(pairId)!.accentColor
   return (
     <ActivePackContext value={pack}>
       {pack.targetFontClass && (
@@ -65,7 +66,12 @@ export function WorkspaceProvider({ packFailure, ...props }: WorkspaceProviderPr
           <TargetText>{pack.scriptSystem.symbols[0]?.glyph}</TargetText>
         </div>
       )}
-      <LearnerProvider key={pairId} seed={seed} {...props} />
+      <div
+        className="language-accent contents"
+        style={{ '--lang-light': light, '--lang-dark': dark } as CSSProperties}
+      >
+        <LearnerProvider key={pairId} seed={seed} {...props} />
+      </div>
     </ActivePackContext>
   )
 }

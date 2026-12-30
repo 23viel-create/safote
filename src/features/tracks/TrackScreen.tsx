@@ -46,7 +46,7 @@ export function TrackScreen({ trackId, onPractice, onOpenCard, onOpenLetters, on
     <>
       <ScreenHeader title={titleL1} onClose={onClose} closeLabel="חזרה" />
       <main className="flex flex-1 flex-col gap-6 pb-6">
-        <section className="rounded-2xl border border-line bg-surface p-4">
+        <section className="card rounded-2xl p-4">
           <h2 className="text-xl font-bold tabular-nums">
             רמה {currentLevel} מתוך {maxLevel}
             {isOpenToEnd && <span className="font-normal text-muted"> · פתוח עד הסוף</span>}
@@ -136,7 +136,7 @@ function FullTrackBar({ track, isOpenToEnd }: { track: TrackSnapshot; isOpenToEn
           style={{ width: position(unlockableCapLevel) }}
         />
         <div
-          className="animate-fill absolute inset-y-0 start-0 rounded-full bg-accent"
+          className="animate-fill absolute inset-y-0 start-0 rounded-full bg-lang"
           style={{ width: `${fullRatio01 * 100}%` }}
         />
         {nextStageReq > 0 && (
@@ -147,7 +147,7 @@ function FullTrackBar({ track, isOpenToEnd }: { track: TrackSnapshot; isOpenToEn
         )}
       </div>
       <ul className="mt-4 flex flex-col gap-1.5 text-sm">
-        <Legend mark="h-3 w-3 rounded-full bg-accent">כאן אתם עכשיו: רמה {currentLevel}</Legend>
+        <Legend mark="h-3 w-3 rounded-full bg-lang">כאן אתם עכשיו: רמה {currentLevel}</Legend>
         {nextStageReq > 0 && (
           <Legend mark="h-4 w-1 rounded-full bg-ink">היעד לשלב הבא: רמה {nextStageReq}</Legend>
         )}

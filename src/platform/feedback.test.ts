@@ -27,6 +27,7 @@ it('plays nothing while muted or while the microphone is in use', () => {
   feedback.setSoundEnabled(true)
   feedback.setPaused(true)
   feedback.miss()
+  feedback.celebrate()
   expect(started).not.toHaveBeenCalled()
   feedback.setPaused(false)
   feedback.miss()

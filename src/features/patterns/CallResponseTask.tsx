@@ -161,7 +161,7 @@ export function CallResponseTask({
       </h2>
       <DialectNote audioUrl={callAudioUrl} />
 
-      <div className="grid min-h-56 flex-1 content-center justify-items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-center">
+      <div className="grid min-h-56 flex-1 content-center justify-items-center gap-3 card rounded-2xl p-4 text-center">
         {phase === 'compare' ? (
           <div className="animate-enter flex flex-col gap-4">
             <Line text={call} glossL1={callL1} echoRoot={echoRoot} mode={mode} />

@@ -45,7 +45,7 @@ export function PlainTrends() {
   const { probes } = useLearner()
   const trends = computeNorthStars(probes, thresholds)
   return (
-    <dl className="divide-y divide-line rounded-2xl border border-line bg-surface px-4">
+    <dl className="divide-y divide-line card rounded-2xl px-4">
       {AREAS.map(({ id, label, texts }) => (
         <div key={id} className="py-3">
           <dt className="font-semibold">{label}</dt>

@@ -1,4 +1,5 @@
 import { type ButtonHTMLAttributes, type PointerEvent, useRef } from 'react'
+import { Icon } from './icons'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>
 
@@ -30,9 +31,40 @@ export function IconButton({ className = '', ...props }: ButtonProps & { 'aria-l
   return (
     <button
       type="button"
+      title={props['aria-label']}
       className={`touch-target pressable focus-ring grid place-items-center rounded-xl text-muted active:bg-tint ${className}`}
       {...props}
     />
+  )
+}
+
+/** The way out of a window or an exercise. */
+export function CloseButton({
+  label = 'סגירה',
+  ...props
+}: Omit<ButtonProps, 'aria-label'> & { label?: string }) {
+  return (
+    <IconButton aria-label={label} {...props}>
+      <Icon name="close" />
+    </IconButton>
+  )
+}
+
+/** Plays a recording once more, where it is not the main thing on the screen. */
+export function ReplayButton({
+  label = 'להשמיע שוב',
+  className = '',
+  ...props
+}: Omit<ButtonProps, 'aria-label'> & { label?: string }) {
+  return (
+    <SecondaryButton
+      aria-label={label}
+      title={label}
+      className={`grid place-items-center ${className}`}
+      {...props}
+    >
+      <Icon name="replay" />
+    </SecondaryButton>
   )
 }
 
@@ -51,7 +83,7 @@ export function ChoiceButton({
 }: ChoiceButtonProps) {
   const wasPressedRef = useRef(false)
   const colors = {
-    idle: 'border-line bg-surface',
+    idle: 'border-line bg-surface shadow-card',
     correct: 'border-success bg-tint',
     incorrect: 'border-warn bg-surface',
   }[state]

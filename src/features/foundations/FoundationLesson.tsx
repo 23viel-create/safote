@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from 'react'
 import { MixedText } from '../../components/MixedText'
-import { useActivePack } from '../../components/ActivePackContext'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import {
   isFoundationDone,
@@ -11,6 +10,7 @@ import {
 import type { FoundationCard } from '../../languages'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
+import { SessionComplete, type StartingPoint } from '../summary/SessionComplete'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { FoundationDrill, type FoundationDrillResult } from './FoundationDrill'
 import { FoundationReference } from './FoundationReference'
@@ -23,12 +23,18 @@ interface FoundationLessonProps {
   /** A micro-drill was completed and saved. */
   onDrilled: (cardId: string) => void
   /** The way on after a drill. It receives the next open card of the track. */
-  renderActions: (next: FoundationCard | null) => ReactNode
+  /** `isDone` is false while another round is the better way on. */
+  renderActions: (next: FoundationCard | null, isDone: boolean) => ReactNode
+  /** Part of a session, which celebrates only once, at its own end. */
+  isInSession?: boolean
+  /** The micro-drill has begun, or is over. */
+  onDrilling?: (isDrilling: boolean) => void
 }
 
 type Phase =
-  | { name: 'card' | 'drill' }
-  | { name: 'result'; result: FoundationDrillResult; levelBefore: number }
+  | { name: 'card' }
+  | { name: 'drill'; start: StartingPoint }
+  | { name: 'result'; result: FoundationDrillResult; start: StartingPoint }
 
 /** One foundation card: read it, practice it, or pass it. Give it a `key` per card. */
 export function FoundationLesson({
@@ -37,36 +43,47 @@ export function FoundationLesson({
   onExit,
   onDrilled,
   renderActions,
+  isInSession = false,
+  onDrilling,
 }: FoundationLessonProps) {
-  const { seed, foundations, updateFoundation } = useLearner()
+  const { seed, foundations, units, patterns, updateFoundation } = useLearner()
   const { snapshot } = useCoach()
   const [phase, setPhase] = useState<Phase>({ name: 'card' })
-  const { currentLevel } = snapshot.tracks.find(({ id }) => id === card.trackId)!
   const next = selectNextFoundation(seed.foundations, foundations, card.trackId, card.id)
 
   useScrollToTop(phase.name)
 
-  const finishDrill = (result: FoundationDrillResult) => {
+  const startDrill = () => {
+    setPhase({ name: 'drill', start: { snapshot, units, patterns } })
+    onDrilling?.(true)
+  }
+
+  const finishDrill = (result: FoundationDrillResult, start: StartingPoint) => {
+    onDrilling?.(false)
     // Without a single playable recording there is nothing to record.
     if (result.answered === 0) return setPhase({ name: 'card' })
     updateFoundation(card.id, (current) =>
       recordFoundationDrillResult(current, result.correct / result.answered, new Date()),
     )
     onDrilled(card.id)
-    setPhase({ name: 'result', result, levelBefore: currentLevel })
+    setPhase({ name: 'result', result, start })
   }
 
-  if (phase.name === 'drill') return <FoundationDrill card={card} onFinish={finishDrill} />
+  if (phase.name === 'drill') {
+    const { start } = phase
+    return <FoundationDrill card={card} onFinish={(result) => finishDrill(result, start)} />
+  }
 
   if (phase.name === 'result') {
     return (
       <DrillResult
         card={card}
         result={phase.result}
-        levelBefore={phase.levelBefore}
-        onRepeat={() => setPhase({ name: 'drill' })}
+        start={phase.start}
+        isInSession={isInSession}
+        onRepeat={startDrill}
       >
-        {renderActions(next)}
+        {renderActions(next, isFoundationDone(foundations.find(({ id }) => id === card.id)))}
       </DrillResult>
     )
   }
@@ -83,7 +100,7 @@ export function FoundationLesson({
       </h2>
       <FoundationReference card={card} />
       <div className="sticky bottom-0 -mx-5 mt-auto -mb-5 border-t border-line bg-canvas px-5 pt-3 pb-3">
-        <PrimaryButton className="w-full" onClick={() => setPhase({ name: 'drill' })}>
+        <PrimaryButton className="w-full" onClick={startDrill}>
           תרגל את הנושא הזה עכשיו
         </PrimaryButton>
         <div className="mt-2 flex gap-2">
@@ -102,55 +119,38 @@ export function FoundationLesson({
 interface DrillResultProps {
   card: FoundationCard
   result: FoundationDrillResult
-  levelBefore: number
+  start: StartingPoint
+  isInSession: boolean
   onRepeat: () => void
   children: ReactNode
 }
 
 /** How the drill went, and what it did to the track. */
-function DrillResult({ card, result, levelBefore, onRepeat, children }: DrillResultProps) {
-  const { tracks } = useActivePack()
+function DrillResult({ card, result, start, isInSession, onRepeat, children }: DrillResultProps) {
   const { foundations } = useLearner()
-  const { snapshot } = useCoach()
-  const { currentLevel, bankedLevels } = snapshot.tracks.find(({ id }) => id === card.trackId)!
-  const { titleL1 } = tracks.find(({ id }) => id === card.trackId)!
   const isDone = isFoundationDone(foundations.find(({ id }) => id === card.id))
-  const hasMoved = currentLevel > levelBefore
+  const outcome = `${result.correct} מתוך ${result.answered} תשובות נכונות`
+  const verdict = isDone ? 'הנושא הזה אצלכם' : 'עוד סיבוב קצר יסגור את זה'
+  const actions = (
+    <>
+      {!isDone && <PrimaryButton onClick={onRepeat}>עוד סיבוב</PrimaryButton>}
+      {children}
+    </>
+  )
 
+  if (!isInSession) {
+    return <SessionComplete start={start} practicedL1={`${outcome} · ${verdict}`} actions={actions} />
+  }
   return (
     <section className="flex flex-1 flex-col gap-4 pt-4">
-      <div className="rounded-2xl border border-line bg-surface p-5">
-        <h2 className="text-xl font-bold">
-          {isDone ? 'הנושא הזה אצלכם' : 'עוד סיבוב קצר יסגור את זה'}
-        </h2>
+      <div className="card rounded-2xl p-5">
+        <h2 className="text-xl font-bold">{verdict}</h2>
         <p className="mt-1 text-muted">
           <MixedText>{card.titleL1}</MixedText>
         </p>
-        <p className="mt-3 tabular-nums">
-          {result.correct} מתוך {result.answered} תשובות נכונות
-        </p>
-        <p className="mt-3 border-t border-line pt-3 tabular-nums">
-          <span className="font-semibold">{titleL1}</span>
-          {': '}
-          {hasMoved ? (
-            <span className="font-semibold text-success">
-              רמה {levelBefore}
-              <span aria-hidden="true"> ← </span>
-              <span className="sr-only"> ועכשיו </span>
-              {currentLevel}
-            </span>
-          ) : (
-            <span>רמה {currentLevel}</span>
-          )}
-        </p>
-        {!hasMoved && isDone && bankedLevels > 0 && (
-          <p className="mt-1 text-sm text-muted">ההתקדמות נשמרה, ותיספר בשלב הבא.</p>
-        )}
+        <p className="mt-3 tabular-nums">{outcome}</p>
       </div>
-      <div className="mt-auto flex flex-col gap-3">
-        {!isDone && <PrimaryButton onClick={onRepeat}>עוד סיבוב</PrimaryButton>}
-        {children}
-      </div>
+      <div className="mt-auto flex flex-col gap-3">{actions}</div>
     </section>
   )
 }

@@ -8,6 +8,7 @@ import { FoundationScreen } from './features/foundations/FoundationScreen'
 import { FoundationSheet } from './features/foundations/FoundationSheet'
 import { FoundationsScreen } from './features/foundations/FoundationsScreen'
 import { HomeScreen } from './features/home/HomeScreen'
+import { TabHeader } from './features/home/TabHeader'
 import { useLearner } from './features/learner/LearnerContext'
 import { WorkspaceProvider } from './features/learner/WorkspaceProvider'
 import { StageJumpScreen } from './features/assessments/StageJumpScreen'
@@ -31,16 +32,23 @@ import { appUpdateService, navigationService } from './platform'
  */
 type Route =
   /** `sheetCardId`: a foundation card over the running session. */
-  | { screen: 'session'; launch: Launch; sheetCardId?: string }
+  | {
+      screen: 'session'
+      launch: Launch
+      sheetCardId?: string
+      /** Counts sessions that follow each other in one place, so that each starts afresh. */
+      run?: number
+    }
   | { screen: 'track'; trackId: TrackId }
   | { screen: 'foundation'; cardId: string }
   /** `symbolId`: its sheet over the grid. `isDetail`: opened from a track, so it leads back there. */
   | { screen: 'letters'; symbolId?: string; isDetail?: boolean }
   | { screen: 'letterPractice'; target: LetterPracticeTarget }
+  /** The settings lie over the tab that they were opened from. */
+  | { screen: 'settings'; over: TabId }
   | {
       screen:
         | 'foundations'
-        | 'settings'
         | 'diagnostic'
         | 'probe'
         | 'stageJump'
@@ -49,6 +57,30 @@ type Route =
     }
 
 const currentRoute = () => navigationService.current() as Route | null
+
+/** The tab on screen, also below the settings; `null` on every other screen. */
+function tabOf(route: Route | null): TabId | null {
+  switch (route?.screen) {
+    case undefined:
+      return 'practice'
+    case 'settings':
+      return route.over
+    case 'letters':
+      return route.isDetail ? null : 'letters'
+    case 'foundations':
+    case 'dashboard':
+      return route.screen
+    default:
+      return null
+  }
+}
+
+/** A switch of language keeps the tab. Anything else there belongs to the other language. */
+function initialRoute(): Route | null {
+  const route = currentRoute()
+  if (tabOf(route) === null) return null
+  return route?.screen === 'letters' ? { screen: 'letters' } : route
+}
 
 function Notice({ children }: { children: ReactNode }) {
   return (
@@ -97,7 +129,7 @@ export default function App() {
 function Screens() {
   const { isOnboarded, completeOnboarding, probes, seed } = useLearner()
   const { symbols } = useActivePack().scriptSystem
-  const [route, setRoute] = useState<Route | null>(null)
+  const [route, setRoute] = useState<Route | null>(initialRoute)
   /** Going back is asynchronous, so a double tap must not go back twice. */
   const isLeavingRef = useRef(false)
 
@@ -141,14 +173,65 @@ function Screens() {
     else replace({ screen: to })
   }
 
+  const symbolSheet = (symbolId: string | undefined) => {
+    const symbol = symbols.find(({ id }) => id === symbolId)
+    return (
+      symbol && (
+        <SymbolSheet
+          symbol={symbol}
+          // Takes the place of the sheet, so that Back leads to the grid.
+          onPractice={() => replace({ screen: 'letterPractice', target: { symbolId: symbol.id } })}
+          onClose={goBack}
+        />
+      )
+    )
+  }
+  const lettersScreen = (isDetail: boolean) => (
+    <LettersScreen
+      onOpenSymbol={(symbolId) =>
+        open({ screen: 'letters', symbolId, ...(isDetail && { isDetail }) })
+      }
+      onPractice={(groupId) => open({ screen: 'letterPractice', target: { groupId } })}
+      onClose={isDetail ? goBack : undefined}
+    />
+  )
+  const tabContent = (tab: TabId) => {
+    switch (tab) {
+      case 'practice':
+        return (
+          <HomeScreen
+            onLaunch={(launch) => open({ screen: 'session', launch })}
+            onMeasure={measure}
+            onOpenCustomPassages={openCustomPassages}
+          />
+        )
+      case 'letters':
+        return lettersScreen(false)
+      case 'foundations':
+        return <FoundationsScreen onOpenCard={openCard} />
+      case 'dashboard':
+        return (
+          <DashboardScreen
+            onMeasure={measure}
+            onRediagnose={() => open({ screen: 'diagnostic' })}
+            onOpenStageJump={() => open({ screen: 'stageJump' })}
+            onOpenTrack={openTrack}
+            onOpenCustomPassages={openCustomPassages}
+          />
+        )
+    }
+  }
+
   switch (route?.screen) {
     case 'session': {
       const sheetCard = seed.foundations.find(({ id }) => id === route.sheetCardId)
       return (
         <>
           <SessionScreen
+            key={route.run ?? 0}
             launch={route.launch}
             onExit={goBack}
+            onNext={(launch) => replace({ screen: 'session', launch, run: (route.run ?? 0) + 1 })}
             onOpenCard={(sheetCardId) => open({ ...route, sheetCardId })}
           />
           {sheetCard && <FoundationSheet card={sheetCard} onClose={goBack} />}
@@ -169,38 +252,15 @@ function Screens() {
         />
       )
     }
-    case 'letters': {
-      const symbol = symbols.find(({ id }) => id === route.symbolId)
-      const { isDetail } = route
-      const screen = (
-        <LettersScreen
-          onOpenSymbol={(symbolId) => open({ screen: 'letters', isDetail, symbolId })}
-          onPractice={(groupId) => open({ screen: 'letterPractice', target: { groupId } })}
-          onClose={isDetail ? goBack : undefined}
-        />
-      )
+    case 'letters':
+      // Without `isDetail` it is a tab, below.
+      if (!route.isDetail) break
       return (
         <>
-          {isDetail ? (
-            screen
-          ) : (
-            <TabScreen active="letters" onSelect={(tab) => openTab('letters', tab)}>
-              {screen}
-            </TabScreen>
-          )}
-          {symbol && (
-            <SymbolSheet
-              symbol={symbol}
-              // Takes the place of the sheet, so that Back leads to the grid.
-              onPractice={() =>
-                replace({ screen: 'letterPractice', target: { symbolId: symbol.id } })
-              }
-              onClose={goBack}
-            />
-          )}
+          {lettersScreen(true)}
+          {symbolSheet(route.symbolId)}
         </>
       )
-    }
     case 'letterPractice':
       return <LetterPractice target={route.target} onClose={goBack} />
     case 'stageJump':
@@ -212,12 +272,6 @@ function Screens() {
           }
           onClose={goBack}
         />
-      )
-    case 'foundations':
-      return (
-        <TabScreen active="foundations" onSelect={(tab) => openTab('foundations', tab)}>
-          <FoundationsScreen onOpenCard={openCard} />
-        </TabScreen>
       )
     case 'foundation':
       return (
@@ -233,46 +287,37 @@ function Screens() {
       return <Diagnostic exitLabel="לא עכשיו" onExit={goBack} onDone={startFirstSession} />
     case 'probe':
       return <WeeklyProbe onClose={goBack} />
-    case 'dashboard':
-      return (
-        <TabScreen active="dashboard" onSelect={(tab) => openTab('dashboard', tab)}>
-          <DashboardScreen
-            onMeasure={measure}
-            onRediagnose={() => open({ screen: 'diagnostic' })}
-            onOpenStageJump={() => open({ screen: 'stageJump' })}
-            onOpenTrack={openTrack}
-            onOpenCustomPassages={openCustomPassages}
-          />
-        </TabScreen>
-      )
     case 'customPassages':
       return <CustomPassages onClose={goBack} />
   }
 
-  if (!isOnboarded) {
-    return (
-      <Diagnostic
-        exitLabel="דלג להתחלה מהירה"
-        onExit={completeOnboarding}
-        onDone={() => {
-          completeOnboarding()
-          open({ screen: 'session', launch: { mode: 'micro' } })
-        }}
-      />
-    )
-  }
-
+  const tab = tabOf(route) ?? 'practice'
   return (
     <>
-      <TabScreen active="practice" onSelect={(tab) => openTab('practice', tab)}>
-        <HomeScreen
-          onLaunch={(launch) => open({ screen: 'session', launch })}
-          onMeasure={measure}
-          onOpenProgress={() => openTab('practice', 'dashboard')}
-          onOpenCustomPassages={openCustomPassages}
-          onOpenSettings={() => open({ screen: 'settings' })}
+      {tab === 'practice' && !isOnboarded ? (
+        <Diagnostic
+          exitLabel="דלג להתחלה מהירה"
+          onExit={completeOnboarding}
+          onDone={() => {
+            completeOnboarding()
+            open({ screen: 'session', launch: { mode: 'micro' } })
+          }}
         />
-      </TabScreen>
+      ) : (
+        <TabScreen
+          active={tab}
+          onSelect={(to) => openTab(tab, to)}
+          header={
+            <TabHeader
+              onOpenProgress={() => openTab(tab, 'dashboard')}
+              onOpenSettings={() => open({ screen: 'settings', over: tab })}
+            />
+          }
+        >
+          {tabContent(tab)}
+        </TabScreen>
+      )}
+      {route?.screen === 'letters' && symbolSheet(route.symbolId)}
       {route?.screen === 'settings' && (
         <SettingsDrawer
           onRediagnose={() => replace({ screen: 'diagnostic' })}

@@ -1,7 +1,7 @@
 import type { LanguagePack } from '../engine/types'
 import type { SeedPack } from './types'
 
-export { DEFAULT_PAIR_ID, type LanguageInfo, hasLanguagePack, languageInfo, languages } from './manifest'
+export { DEFAULT_PAIR_ID, type FlagId, type LanguageInfo, hasLanguagePack, languageInfo, languages } from './manifest'
 
 /** The rules of a language together with its content. */
 export interface LoadedLanguage {

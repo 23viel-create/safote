@@ -8,7 +8,7 @@ export function PlayingBars({ isPlaying, className = 'h-5' }: { isPlaying: boole
         <span
           key={delay}
           style={{ animationDelay: `-${delay}ms` }}
-          className={`h-full w-1 rounded-full ${isPlaying ? 'playing-bar bg-accent' : 'scale-y-25 bg-edge'}`}
+          className={`h-full w-1 rounded-full ${isPlaying ? 'playing-bar bg-lang' : 'scale-y-25 bg-edge'}`}
         />
       ))}
     </span>

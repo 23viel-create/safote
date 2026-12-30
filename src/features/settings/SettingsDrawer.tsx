@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { SecondaryButton } from '../../components/buttons'
+import { CloseButton, SecondaryButton } from '../../components/buttons'
 import type { ThemePreference } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
+import { WorkspacePicker } from '../home/WorkspacePicker'
 import { AiKeySection } from './AiKeySection'
 import { AllLanguagesSection } from './AllLanguagesSection'
 import { BackupSection } from './BackupSection'
@@ -42,13 +43,12 @@ export function SettingsDrawer({ onRediagnose, onClose }: SettingsDrawerProps) {
       onClose={onClose}
       className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-elevated p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink backdrop:bg-black/50"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="settings-heading" className="text-xl font-bold">
+      <div className="flex items-center gap-2">
+        <WorkspacePicker />
+        <h2 id="settings-heading" className="me-auto text-xl font-bold">
           הגדרות
         </h2>
-        <button type="button" onClick={onClose} className="touch-target text-sm text-accent">
-          סגירה
-        </button>
+        <CloseButton onClick={onClose} className="-me-3" />
       </div>
       <fieldset className="mt-3">
         <legend className="font-semibold">מראה</legend>

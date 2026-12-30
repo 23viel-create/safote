@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { Icon } from '../../components/icons'
 import { MixedText } from '../../components/MixedText'
 import { ReasonPill } from '../../components/ReasonPill'
 import { type FoundationSubject, findRelatedFoundationId } from '../../engine/foundations'
@@ -89,8 +90,10 @@ export function ItemNote({ reasonL1 }: { reasonL1: string }) {
       // The visible pill is slimmer than the area that can be pressed.
       className="touch-target focus-ring animate-enter -my-2.5 flex w-fit max-w-full items-center rounded-full"
     >
-      <span className="truncate rounded-full border border-accent bg-surface px-3 py-0.75 text-sm text-accent">
-        רענון קצר: <MixedText isPlain>{offered.titleL1}</MixedText>
+      <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-accent bg-surface px-3 py-0.75 text-sm text-accent">
+        <Icon name="hint" className="size-4" />
+        <span className="truncate">רענון קצר: <MixedText isPlain>{offered.titleL1}</MixedText>
+        </span>
       </span>
     </button>
   )

@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
-import { IconButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { IconButton, PrimaryButton, ReplayButton, SecondaryButton } from '../../components/buttons'
 import { Icon } from '../../components/icons'
 import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
@@ -231,9 +231,10 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
 
       {/* Right under the tiles rather than at the bottom, where the keyboard would cover them. */}
       <div className="flex gap-3">
-        <SecondaryButton className="flex-1" onClick={() => void playWord()}>
-          {hasFailed ? 'להשמיע' : 'להשמיע שוב'}
-        </SecondaryButton>
+        <ReplayButton
+          label={hasFailed ? 'להשמיע' : 'להשמיע שוב'}
+          onClick={() => void playWord()}
+        />
         <PrimaryButton type="submit" className="flex-1" disabled={!answer && !isComplete}>
           {answer || !onDone ? 'להמשיך' : 'לבדוק'}
         </PrimaryButton>

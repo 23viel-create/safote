@@ -3,7 +3,7 @@ import { useActivePack } from '../../components/ActivePackContext'
 import { HeardToggle } from '../../components/HeardToggle'
 import { MixedText } from '../../components/MixedText'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
-import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { PrimaryButton, ReplayButton, SecondaryButton } from '../../components/buttons'
 import { wordSeparator } from '../../engine/cjkReading'
 import { markPatternIntroduced } from '../../engine/patterns'
 import type { SentencePatternItem } from '../../languages'
@@ -64,7 +64,7 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
         </p>
       </div>
 
-      <div dir={targetDir} className="rounded-2xl border border-line bg-surface p-4">
+      <div dir={targetDir} className="card rounded-2xl p-4">
         <p className="flex flex-wrap items-start gap-x-1.5 font-reading text-xl leading-relaxed">
           {chunks.map((chunk, i) => (
             <span key={chunk} className={chunkLook(i)}>
@@ -83,7 +83,7 @@ export function PatternIntro({ item, onDone }: { item: SentencePatternItem; onDo
             : [item.intro.heard]
         }
       />
-      <SecondaryButton onClick={() => void play(audioUrls)}>להשמיע שוב</SecondaryButton>
+      <ReplayButton onClick={() => void play(audioUrls)} />
 
       <div className="mt-auto">
         <p className="text-sm text-muted">

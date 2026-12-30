@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
-import { PlayingBars } from '../../components/PlayingBars'
+import { ListenButton } from '../../components/ListenButton'
 import { TargetText } from '../../components/TargetText'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import { joinParts } from '../../engine/joining'
@@ -98,14 +98,12 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
           </TargetText>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={playWord}
-              className="pressable focus-ring flex h-24 w-24 flex-col items-center justify-center gap-2 rounded-full border border-line bg-surface active:bg-tint"
-            >
-              <PlayingBars isPlaying={playingUrl !== null} className="h-7" />
-              <span className="text-sm text-muted">{hasFailed ? 'להשמיע' : 'שוב'}</span>
-            </button>
+            <ListenButton
+              isPlaying={playingUrl !== null}
+              hasFailed={hasFailed}
+              onListen={playWord}
+              size="medium"
+            />
             <Word
               word={drill.word}
               isNumber={group.isNumerals}

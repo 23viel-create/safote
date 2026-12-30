@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { MixedText } from '../../components/MixedText'
-import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { IconButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { Icon } from '../../components/icons'
 import type { DailyPlan } from '../../engine/conductor'
 import type { SessionMode } from '../../engine/types'
 
@@ -38,21 +39,38 @@ export function FocusCard({
   const [mode, setMode] = useState(initialMode)
   const isProbeDay = plan.focus === 'probe'
   const start = () => onStart(mode)
+  const [isExplained, setIsExplained] = useState(false)
+  const reasonId = useId()
 
   return (
-    <section aria-labelledby="focus-heading" className="rounded-2xl bg-tint p-4">
-      <p className="text-sm text-muted">המיקוד של היום</p>
-      <h2 id="focus-heading" className="text-xl font-bold">
-        <MixedText>{plan.headlineL1}</MixedText>
-      </h2>
-      <p className="mt-1">{plan.rationaleL1}</p>
+    <section aria-labelledby="focus-heading" className="card rounded-3xl p-5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-lang">המיקוד של היום</p>
+          <h2 id="focus-heading" className="mt-1 text-2xl leading-tight font-bold">
+            <MixedText>{plan.headlineL1}</MixedText>
+          </h2>
+        </div>
+        <IconButton
+          aria-label="למה דווקא זה היום"
+          aria-expanded={isExplained}
+          aria-controls={reasonId}
+          onClick={() => setIsExplained(!isExplained)}
+          className="-me-3 -mt-2 shrink-0 aria-expanded:text-lang"
+        >
+          <Icon name="info" />
+        </IconButton>
+      </div>
+      <p id={reasonId} hidden={!isExplained} className="animate-enter mt-2 text-muted">
+        {plan.rationaleL1}
+      </p>
       {isProbeDay && (
         <PrimaryButton className="mt-3 w-full" onClick={onMeasure}>
           להתחיל את הבדיקה
         </PrimaryButton>
       )}
 
-      <fieldset className="mt-4">
+      <fieldset className="mt-5">
         <legend className="text-sm text-muted">
           {isProbeDay ? 'או סשן רגיל:' : 'כמה זמן יש היום?'}
         </legend>
@@ -81,7 +99,7 @@ export function FocusCard({
           <div key={id} className={id === mode ? 'animate-enter' : 'invisible'}>
             <ol aria-label="מה בסשן" className="flex flex-wrap gap-1.5 text-sm">
               {plan.sessions[id].steps.map(({ kind, labelL1 }) => (
-                <li key={kind} className="rounded-full bg-elevated px-2.5 py-0.5">
+                <li key={kind} className="rounded-full bg-canvas px-2.5 py-0.5">
                   {labelL1}
                 </li>
               ))}

@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.9 complete: Yiddish (`he-yi`), with a glossed Hebrew layer that fades, the YIVO and Hasidic pronunciations side by side, and draft audio. **All 9 of 9 languages** reach stage 12 of 12 offline. **Next:** Milestone 6.0, Capacitor Android packaging. Capacitor is not installed yet.
+**Current:** Milestone 5.9b complete: product-grade interface. Every language has its flag, letter and accent, and every exercise ends with what it moved. **9 of 21 planned languages** reach stage 12 of 12 offline. **Next:** the other 12: Hebrew itself (`he-he`, grammar and fluency) and 11 more that are still to be named. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
 
 ## Milestones
 
@@ -30,8 +30,10 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.7** — Full `he-ja` pack to stage 12: furigana over kanji only, beats, held breaths and the voice's drop in the listening layer
 - [x] **Milestone 5.7b** — Reliable app updates: automatic checks, an update banner, a check button and the build version in Settings
 - [x] **Milestone 5.8** — Full `he-am` pack to stage 12: rows of seven in the script lab, dots over long consonants that fade, twin letters accepted
-- [x] **Milestone 5.9** — Full `he-yi` pack to stage 12, the ninth and last language: 32 rewiring rules, fading glosses over words from Hebrew only, two pronunciations in the listening layer
-- [ ] **Milestone 6.0** — Capacitor Android packaging & native plugins (next)
+- [x] **Milestone 5.9** — Full `he-yi` pack to stage 12, the ninth language: 32 rewiring rules, fading glosses over words from Hebrew only, two pronunciations in the listening layer
+- [x] **Milestone 5.9b** — Product-grade interface: icons, SVG flags, an accent and a letter for each language, renamed tabs, and an end screen with bars from before to after
+- [ ] **The other 12 languages** — `he-he` (Hebrew grammar and fluency) and 11 more, to be named (next)
+- [ ] **Milestone 6.0** — Capacitor Android packaging & native plugins, after all 21 languages
 
 ## Milestone 0 notes
 
@@ -252,6 +254,17 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - All 729 clips decode, none is silent, and all play with the network blocked. The 5,522 clips of the other eight languages were compared by checksum and are unchanged. All nine together take 114.5 MB.
 - Spellings follow YIVO where the request differed: `פֿערצן` (14), `דרײַסיק` (30), `האַלב פֿיר` (3:30).
 - No database change.
+
+## Milestone 5.9b notes
+
+- **A new language** gets its look from one row in `manifest.ts` (`flagId`, `scriptGlyph`, `scriptTabLabel`, `accentColor`) and one drawing in `LanguageFlag.tsx`. Israel's flag is drawn already; the other 11 wait for the list of languages.
+- English uses the flag of the United Kingdom. Arabic and Yiddish have emblems, because no single country stands for them.
+- **Top bar:** flag, stage and settings, the same on all four tabs. Settings open over any tab, and a switch of language keeps the tab.
+- **End screen:** bars for the stage, the five tracks and automated words, only for what rose. Numbers are rounded down, and the gain is the difference of the numbers shown. When nothing rose, it says so in words.
+- A foundation card inside a daily session does not celebrate by itself; the session does, once.
+- There is no "slow" button, although an icon for pace exists: training audio plays at 1.0x and 1.12x only.
+- Checked in Chromium at 320 dark, 390 light and 1280: tabs and headers, the letter on the tab in all nine languages, and complete exercises in eight languages (sentences, letters, foundations), also with the network blocked and with reduced motion. Not checked on a phone, and nobody has listened to the new closing sound.
+- No content, recording, database schema or level rule changed.
 
 ## Open items
 

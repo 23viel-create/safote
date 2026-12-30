@@ -26,6 +26,14 @@ const MISS: Tone[] = [
   { type: 'sine', fromHz: 208, toHz: 165, durationSec: 0.2, gain: 0.07 },
 ]
 
+/** A soft rising chord, a little longer than an answer. */
+const CELEBRATION: Tone[] = [
+  { type: 'sine', fromHz: 523, toHz: 523, durationSec: 0.4, gain: 0.04 },
+  { type: 'sine', fromHz: 659, toHz: 659, delaySec: 0.1, durationSec: 0.45, gain: 0.04 },
+  { type: 'sine', fromHz: 784, toHz: 784, delaySec: 0.2, durationSec: 0.5, gain: 0.04 },
+  { type: 'sine', fromHz: 1047, toHz: 1047, delaySec: 0.32, durationSec: 0.7, gain: 0.03 },
+]
+
 const HAPTIC_MS = 10
 const ATTACK_SEC = 0.004
 const SILENCE = 0.0001
@@ -79,6 +87,10 @@ export function createWebFeedback(): FeedbackService {
     },
     miss() {
       play(MISS)
+      vibrate()
+    },
+    celebrate() {
+      play(CELEBRATION)
       vibrate()
     },
     setSoundEnabled(isEnabled) {

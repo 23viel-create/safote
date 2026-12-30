@@ -32,7 +32,7 @@ export function FoundationReference({ card }: { card: FoundationCard }) {
           <h3 className="leading-relaxed">
             <MixedText>{ruleL1}</MixedText>
           </h3>
-          <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface">
+          <ul className="mt-2 divide-y divide-line card rounded-2xl">
             {examples.map(({ target, glossL1, soundL1, audioUrl, isItalic }) => {
               const usual = transliterate(target)
               // Without a transliteration, a sound is given only where it is the point of the example.

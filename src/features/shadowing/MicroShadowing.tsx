@@ -105,7 +105,7 @@ export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProp
         {uiCopy.stressHintL1}
       </p>
 
-      <div className="my-1 rounded-2xl border border-line bg-surface p-5 leading-relaxed">
+      <div className="my-1 card rounded-2xl p-5 leading-relaxed">
         {view !== 'sound_only' && <StressedText markup={markup} className="text-2xl" />}
         {view !== 'script' && (
           <StressedText

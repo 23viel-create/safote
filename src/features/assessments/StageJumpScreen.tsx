@@ -285,9 +285,9 @@ function JumpResult({
           </PrimaryButton>
         )}
         {hasPassed ? (
-          <PrimaryButton onClick={onClose}>למסך הבית</PrimaryButton>
+          <PrimaryButton onClick={onClose}>חזרה למסך ראשי</PrimaryButton>
         ) : (
-          <SecondaryButton onClick={onClose}>למסך הבית</SecondaryButton>
+          <SecondaryButton onClick={onClose}>חזרה למסך ראשי</SecondaryButton>
         )}
       </div>
     </section>

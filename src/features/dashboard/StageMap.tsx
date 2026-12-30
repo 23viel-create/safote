@@ -6,7 +6,7 @@ import type { ProgressionSnapshot } from '../../engine/levels'
 export function StageMap({ snapshot: { currentStage } }: { snapshot: ProgressionSnapshot }) {
   const { stages } = useActivePack()
   const look = (stage: number) =>
-    stage <= currentStage ? 'bg-accent text-on-accent' : 'bg-tint text-ink'
+    stage <= currentStage ? 'bg-lang text-on-accent' : 'bg-lang-tint text-ink'
   return (
     <section aria-labelledby="map-heading">
       <h2 id="map-heading" className="text-lg font-bold">
@@ -20,7 +20,7 @@ export function StageMap({ snapshot: { currentStage } }: { snapshot: Progression
         {stages.map(({ stage }) => (
           <span
             key={stage}
-            className={`grid size-9 place-items-center rounded-full text-sm font-semibold tabular-nums ${look(stage)} ${stage === currentStage ? 'outline-2 outline-offset-2 outline-accent' : ''}`}
+            className={`grid size-9 place-items-center rounded-full text-sm font-semibold tabular-nums ${look(stage)} ${stage === currentStage ? 'outline-2 outline-offset-2 outline-lang' : ''}`}
           >
             {stage}
           </span>

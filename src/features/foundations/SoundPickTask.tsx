@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
-import { PlayingBars } from '../../components/PlayingBars'
+import { ListenButton } from '../../components/ListenButton'
 import { AnnotatedText } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
@@ -48,14 +48,11 @@ export function SoundPickTask({ item, onAnswer, onDone }: SoundPickTaskProps) {
         <MixedText>{promptL1}</MixedText>
       </h2>
       <div className="flex flex-1 flex-col items-center justify-center gap-4">
-        <button
-          type="button"
-          onClick={() => void playWord()}
-          className="pressable focus-ring flex h-32 w-32 flex-col items-center justify-center gap-3 rounded-full border border-line bg-surface active:bg-tint"
-        >
-          <PlayingBars isPlaying={playingUrl !== null} className="h-9" />
-          <span className="text-sm text-muted">{hasFailed ? 'להשמיע' : 'להשמיע שוב'}</span>
-        </button>
+        <ListenButton
+          isPlaying={playingUrl !== null}
+          hasFailed={hasFailed}
+          onListen={() => void playWord()}
+        />
         <p role="status" className="min-h-6 font-semibold">
           {isAnswered && (
             <span className={`animate-enter block ${isCorrect ? 'text-success' : 'text-warn'}`}>

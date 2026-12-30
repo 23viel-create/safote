@@ -1,10 +1,12 @@
 import { useActivePack } from '../../components/ActivePackContext'
-import { ScreenHeader } from '../../components/ScreenHeader'
+import { LanguageFlag } from '../../components/LanguageFlag'
+import { useLanguageInfo } from '../../components/useLanguageInfo'
 import { SecondaryButton } from '../../components/buttons'
 import type { TrackId } from '../../engine/types'
 import { type NorthStarId, computeNorthStars } from '../../engine/probeSchedule'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
+import { progressHeading } from '../progress/format'
 import { StageCard } from '../progress/StageCard'
 import { usePreferences } from '../settings/PreferencesContext'
 import { AdvancedModeSwitch } from '../settings/toggles'
@@ -45,6 +47,7 @@ export function DashboardScreen({
   onOpenCustomPassages,
 }: DashboardScreenProps) {
   const { tracks } = useActivePack()
+  const language = useLanguageInfo()
   const { ai } = useLearner()
   const { snapshot, stageJump } = useCoach()
   const { advancedMetricsMode } = usePreferences()
@@ -53,7 +56,10 @@ export function DashboardScreen({
 
   return (
     <>
-      <ScreenHeader title="המצב שלי וההתקדמות שלי" />
+      <h1 data-progress-heading className="mt-2 mb-5 flex items-center gap-3 text-2xl leading-tight font-bold">
+        <LanguageFlag flagId={language.flagId} className="size-9" />
+        {progressHeading(language)}
+      </h1>
       <main className="flex flex-1 flex-col gap-8 pb-6">
         <div className="flex flex-col gap-4">
           <StageCard

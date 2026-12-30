@@ -3,7 +3,7 @@ import { useActivePack } from '../../components/ActivePackContext'
 import type { NorthStarPoint, NorthStarTrend } from '../../engine/probeSchedule'
 import type { MetricView } from './metrics'
 
-const CARD = 'rounded-2xl border border-line bg-surface p-4'
+const CARD = 'card rounded-2xl p-4'
 const WIDTH = 340
 const HEIGHT = 132
 const PLOT = { left: 38, right: 326, top: 12, bottom: 108 }

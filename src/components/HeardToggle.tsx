@@ -19,8 +19,9 @@ export function HeardToggle({ items }: { items: readonly (SpokenForm | undefined
         aria-expanded={isOpen}
         aria-controls={id}
         onClick={() => setIsOpen(!isOpen)}
-        className="touch-target focus-ring flex items-center gap-1 text-sm text-accent"
+        className="touch-target focus-ring flex items-center gap-1.5 text-sm text-accent"
       >
+        <Icon name="ear" className="size-5" />
         מה נשמע בפועל
         <Icon
           name="down"

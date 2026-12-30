@@ -46,7 +46,7 @@ export function FoundationList({
                   <span
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm ${
                       card === recommended
-                        ? 'bg-accent text-on-accent'
+                        ? 'bg-lang text-on-accent'
                         : `bg-tint ${progress?.status === 'mastered' ? 'text-success' : 'text-ink'}`
                     }`}
                   >

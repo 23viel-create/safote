@@ -16,7 +16,7 @@ interface RoleListProps {
 export function RoleList({ roles, playingUrl, onPlay }: RoleListProps) {
   const { transliterate } = useScaffold()
   return (
-    <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+    <ul className="divide-y divide-line card rounded-2xl">
       {roles.map(({ soundLabelL1, whenL1, exampleWord, exampleGlossL1, exampleSoundL1, exampleScript, audioUrl }) => {
         const usual = transliterate(exampleWord)
         return (

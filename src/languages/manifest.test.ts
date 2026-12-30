@@ -9,7 +9,7 @@ const files = (folder: string) =>
 
 describe.each(languages.map((info) => [info.pairId, info] as const))('%s', (pairId, info) => {
   it('is described as it is', () => {
-    const { displayNameL1, targetDir } = getLanguagePack(pairId)
+    const { displayNameL1, targetDir, scriptSystem } = getLanguagePack(pairId)
     const seed = getSeedPack(pairId)
     const tiers = [
       ...seed.createUnits(new Date(0)).map(({ tier = 1 }) => tier),
@@ -19,7 +19,8 @@ describe.each(languages.map((info) => [info.pairId, info] as const))('%s', (pair
     const audioBytes = files(`public/audio/${pairId}`)
       .filter((path) => /\.(mp3|wav)$/.test(path))
       .reduce((sum, path) => sum + statSync(path).size, 0)
-    expect(info).toEqual({
+    expect(info.scriptTabLabel).toBe(scriptSystem.copyL1?.tabL1)
+    expect(info).toMatchObject({
       pairId,
       displayNameL1,
       targetDir,

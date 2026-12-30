@@ -13,7 +13,7 @@ export function WordsGoal() {
   return (
     <section
       aria-labelledby="words-heading"
-      className="rounded-2xl border border-line bg-surface p-4"
+      className="card rounded-2xl p-4"
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="words-heading" className="font-semibold">
@@ -32,7 +32,7 @@ export function WordsGoal() {
         className="mt-2 h-2 overflow-hidden rounded-full bg-line"
       >
         <div
-          className="animate-fill h-full rounded-full bg-accent"
+          className="animate-fill h-full rounded-full bg-lang"
           style={{ width: `${Math.min(1, words / goal) * 100}%` }}
         />
       </div>

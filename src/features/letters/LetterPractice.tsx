@@ -10,12 +10,12 @@ import {
   markLetterIntroduced,
   recordLetterAttempt,
 } from '../../engine/letters'
-import { type ProgressionSnapshot, stagePosition } from '../../engine/levels'
-import type { LetterProgress } from '../../engine/types'
+import { stagePosition } from '../../engine/levels'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
 import { SoundToggle } from '../settings/toggles'
 import { useScrollToTop } from '../shared/useScrollToTop'
+import { SessionComplete, type StartingPoint } from '../summary/SessionComplete'
 import { GlyphPair } from './GlyphPair'
 import { LetterIntro } from './LetterIntro'
 import { LetterTask } from './LetterTask'
@@ -38,14 +38,15 @@ export function LetterPractice({
   onClose: () => void
 }) {
   const { groups, symbols, copyL1 } = useActivePack().scriptSystem
-  const { letters, updateLetter, logSession } = useLearner()
+  const { letters, units, patterns, updateLetter, logSession } = useLearner()
   const { snapshot } = useCoach()
   const [round, setRound] = useState(0)
   /** Fixed at the start of a round, which must not reshuffle as answers come in. */
   const createRound = () => ({
     at: new Date(),
     snapshot,
-    letters,
+    units,
+    patterns,
     queue: buildLetterPracticeQueue({ groups, symbols }, letters, {
       ...target,
       ...(target.symbolId && { limit: SINGLE_LIMIT }),
@@ -75,7 +76,7 @@ export function LetterPractice({
   return (
     <>
       <ScreenHeader
-        title={drill ? (copyL1?.titleL1 ?? 'תרגול אותיות') : 'מה זז עכשיו'}
+        title={drill ? (copyL1?.titleL1 ?? 'תרגול אותיות') : 'סיכום התרגול'}
         closeLabel="יציאה"
         onClose={drill ? onClose : undefined}
         progress={index / start.queue.length}
@@ -111,6 +112,7 @@ export function LetterPractice({
         ) : (
           <PracticeSummary
             start={start}
+            isSingle={target.symbolId !== undefined}
             onRepeat={() => {
               setStart(createRound())
               setIndex(0)
@@ -125,55 +127,36 @@ export function LetterPractice({
 }
 
 interface PracticeSummaryProps {
-  start: {
-    snapshot: ProgressionSnapshot
-    letters: readonly LetterProgress[]
-    queue: readonly { symbolId: string }[]
-  }
+  start: StartingPoint & { queue: readonly { symbolId: string }[] }
+  /** One symbol was practiced on its own. */
+  isSingle: boolean
   onRepeat: () => void
   onClose: () => void
 }
 
-/** Each symbol of the round, and what the round did to the track. */
-function PracticeSummary({ start, onRepeat, onClose }: PracticeSummaryProps) {
-  const { tracks, scriptSystem } = useActivePack()
+/** What the round moved, and each symbol in it. */
+function PracticeSummary({ start, isSingle, onRepeat, onClose }: PracticeSummaryProps) {
+  const { symbols, copyL1 } = useActivePack().scriptSystem
   const { letters } = useLearner()
-  const { snapshot } = useCoach()
-  const { symbols } = scriptSystem
   const practiced = symbols.filter(({ id }) => start.queue.some(({ symbolId }) => symbolId === id))
   const doneCount = symbols.filter(({ id }) =>
     isLetterDone(letters.find((entry) => entry.id === id)),
   ).length
-  const track = tracks.find(({ levelSources }) => levelSources.some(({ kind }) => kind === 'letters'))
-  const levelIn = ({ tracks: list }: ProgressionSnapshot) =>
-    list.find(({ id }) => id === track?.id)?.currentLevel ?? 0
-  const [from, to] = [levelIn(start.snapshot), levelIn(snapshot)]
 
   return (
-    <section className="flex flex-1 flex-col gap-4 pt-4">
-      <div className="rounded-2xl border border-line bg-surface p-5">
-        <h2 className="text-xl font-bold tabular-nums">
-          {doneCount} מתוך {symbols.length} כבר אצלכם
-        </h2>
-        {track && (
-          <p className="mt-2 tabular-nums">
-            {track.titleL1}
-            {': '}
-            {to > from ? (
-              <span className="font-semibold text-success">
-                רמה {from}
-                <span aria-hidden="true"> ← </span>
-                <span className="sr-only"> ועכשיו </span>
-                {to}
-              </span>
-            ) : (
-              <span>רמה {to}</span>
-            )}
-          </p>
-        )}
-        <p className="mt-1 text-sm text-muted">כל סימן שמתייצב מקדם את המסלול עוד קצת.</p>
-      </div>
-      <ul className="divide-y divide-line rounded-2xl border border-line bg-surface px-5">
+    <SessionComplete
+      start={start}
+      practicedL1={`${doneCount} מתוך ${symbols.length} כבר אצלכם`}
+      actions={
+        <>
+          <PrimaryButton onClick={onRepeat}>
+            {isSingle ? 'עוד סיבוב' : 'המשך לתרגול הבא'}
+          </PrimaryButton>
+          <SecondaryButton onClick={onClose}>{copyL1?.backL1 ?? 'חזרה לאותיות'}</SecondaryButton>
+        </>
+      }
+    >
+      <ul className="divide-y divide-line card rounded-2xl px-5">
         {practiced.map((symbol) => {
           const progress = letters.find(({ id }) => id === symbol.id)
           return (
@@ -183,7 +166,7 @@ function PracticeSummary({ start, onRepeat, onClose }: PracticeSummaryProps) {
               </TargetText>
               <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-line">
                 <span
-                  className={`animate-fill block h-full rounded-full ${isLetterDone(progress) ? 'bg-success' : 'bg-accent'}`}
+                  className={`animate-fill block h-full rounded-full ${isLetterDone(progress) ? 'bg-success' : 'bg-lang'}`}
                   style={{ width: `${letterMasteryRatio(progress) * 100}%` }}
                 />
               </span>
@@ -192,10 +175,6 @@ function PracticeSummary({ start, onRepeat, onClose }: PracticeSummaryProps) {
           )
         })}
       </ul>
-      <div className="mt-auto flex flex-col gap-3">
-        <PrimaryButton onClick={onRepeat}>עוד סיבוב</PrimaryButton>
-        <SecondaryButton onClick={onClose}>{scriptSystem.copyL1?.backL1 ?? 'חזרה לאותיות'}</SecondaryButton>
-      </div>
-    </section>
+    </SessionComplete>
   )
 }

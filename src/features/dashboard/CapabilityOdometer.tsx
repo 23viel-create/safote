@@ -61,7 +61,7 @@ export function CapabilityOdometer() {
           className="h-2.5 overflow-hidden rounded-full bg-line"
         >
           <div
-            className="animate-fill h-full rounded-full bg-accent"
+            className="animate-fill h-full rounded-full bg-lang"
             style={{ width: `${percent}%` }}
           />
         </div>
@@ -72,7 +72,7 @@ export function CapabilityOdometer() {
   return (
     <section
       aria-labelledby="odometer-heading"
-      className="rounded-2xl border border-line bg-surface p-5"
+      className="card rounded-2xl p-5"
     >
       <h2 id="odometer-heading" className="font-semibold">
         מול נקודת הפתיחה שלכם

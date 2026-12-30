@@ -28,7 +28,7 @@ export function StageCard({ snapshot, onOpenTrack, jump }: StageCardProps) {
   return (
     <section
       aria-labelledby="stage-heading"
-      className="rounded-2xl border border-line bg-surface p-4"
+      className="card rounded-2xl p-4"
     >
       <p className="text-sm text-muted">
         שלב {currentStage} מתוך {stages.length}

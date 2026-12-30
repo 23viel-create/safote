@@ -36,6 +36,8 @@ Every domain table in IndexedDB is keyed by a compound primary key that starts w
 
 The same `id` can therefore exist in two pairs without collision, and all reads require a `pairId`. `settings` holds device-level preferences under plain keys (`theme`, `isSoundOn`, `advancedMetricsMode`, `activePairId`); anything about one language has a prefixed key, e.g. `he-en:pacerSpeed`.
 
+**Identity.** `languages/manifest.ts` is small and always loaded, so a language can be shown before its pack is: name, flag, letter for its tab and accent. `useLanguageInfo` reads the row of the active language. `WorkspaceProvider` sets both accent colors on one element, and `.language-accent` in `index.css` picks the one of the theme (`--lang`, `--lang-tint`). `LanguageFlag` draws a flag or an emblem as inline SVG, with letters as outlines, because some systems show emoji flags as two plain letters.
+
 **Workspaces.** `activePairId` selects the whole personal workspace. `WorkspaceProvider` mounts `LearnerProvider` with `key={pairId}`, so switching discards all React state of the previous language and loads the other one from its own rows. `computeProgressionSnapshot` and `buildDailyPlan` also drop records of any other `pairId`. An unknown stored pair falls back to the default.
 
 `weekNumber` is the probe's position in the learner's series: 0 is the baseline and each saved probe adds one. It is not a calendar week, so probes never overwrite each other; `dateIso` holds the actual time.
@@ -104,7 +106,7 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 
 `src/platform/index.ts` checks `Capacitor.isNativePlatform()` on the global object that the native shell injects, so `@capacitor/core` is not a dependency today. Until native adapters exist, both runtimes use the web adapters, which also work inside a Capacitor WebView.
 
-In Milestone 6.0:
+In Milestone 6.0, which follows the full set of 21 languages (nine exist; Hebrew itself, `he-he`, and 11 more are planned):
 
 1. Add `src/platform/native.ts` implementing the same interfaces (SQLite storage, native audio, mic, STT).
 2. Select it in `src/platform/index.ts` when the runtime is native.
@@ -133,7 +135,7 @@ Every failure is an `AIServiceError` with a `reason` (`invalid_key`, `quota`, `b
 
 `navigationService` wraps the History API. Home is the first entry and every other screen is an entry above it, so Back leads down to Home. Each entry records its depth, which lets a reload return to Home from any level.
 
-**Tabs.** `TabScreen` (`components/BottomNav.tsx`) puts the fixed bar under the four top-level screens: practice (Home), letters, foundations and progress. Home is the first history entry; the other three replace each other one step above it, so Back from any tab leads Home. Everything else, drills first of all, renders outside `TabScreen` and so has no bar. The letters opened from a track are a detail screen (`isDetail`): with a back button and without the bar. What sticks to the bottom inside a tab uses `--bottom-nav-space`.
+**Tabs.** `TabScreen` (`components/BottomNav.tsx`) puts the fixed bar under the four top-level screens: Home (`מסך ראשי`), letters, foundations and the personal screen (`מסך אישי`). All four share `TabHeader`: flag, stage and settings. Settings are an entry above the tab they were opened from (`over`). A switch of language remounts the screens, and `initialRoute` in `App.tsx` finds the same tab again. Home is the first history entry; the other three replace each other one step above it, so Back from any tab leads Home. Everything else, drills first of all, renders outside `TabScreen` and so has no bar. The letters opened from a track are a detail screen (`isDetail`): with a back button and without the bar. What sticks to the bottom inside a tab uses `--bottom-nav-space`.
 
 **Language window.** `LanguageDialog` lists `languages` from the manifest; only its list scrolls, so a new language needs no layout work. `readStage` reads the stage of a language that is not open, without writing, and `wasStarted` keeps packs of unused languages unloaded.
 
@@ -205,6 +207,7 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 - **`fsrs.ts`** — the only importer of `ts-fsrs`. It uses fractional elapsed days rather than calendar days, so results do not depend on time zone or midnight.
 - **`verifier.ts`** — lexical coverage. Bands do not overlap: fluency `[0.98, 1]`, i+1 `[0.95, 0.98)`, too hard below (values from the pack). Text with nothing to count never passes.
 - **`levels.ts`** — `computeProgressionSnapshot`: stage, track levels, lookahead caps and pace (see section 6).
+- **`progressDelta.ts`** — what rose between two marks of a learner's progress: stage, tracks and automated words, with the two places on a bar. It reads the results of `levels.ts` and changes none.
 - **`foundations.ts`** — progress of foundation cards, the next open card, and the card related to an exercise.
 - **`letters.ts`** — progress of script symbols, the letter practice queue and the letter check.
 - **`assessments.ts`** — what a diagnostic proves, monotonic promotion, and the stage jump: plan, retry rule and verdicts.
@@ -376,7 +379,9 @@ Verified passages are stored under `<pairId>:customPassages` in `settings`. They
 
 **Type.** The interface uses the system's Hebrew font. English passages use Literata (60 KB) and Arabic uses Noto Naskh Arabic (90 KB, license in `public/fonts/`). Russian uses Literata's own Cyrillic, upright and true italic (28 KB each). They are separate files with a `unicode-range`, so a browser loads them only for Cyrillic text. All are bundled and precached.
 
-**Feedback.** `platform/feedback.ts` synthesizes three quiet sounds with Web Audio (tap, right, miss) and adds a 10 ms vibration where supported. The mute setting affects sounds only, never lesson audio. `useRecorder` pauses all feedback while the microphone is open. A single click handler at the root gives every button its tap.
+**Feedback.** `platform/feedback.ts` synthesizes quiet sounds with Web Audio (tap, right, miss, and a soft chord at the end of an exercise) and adds a 10 ms vibration where supported. The mute setting affects sounds only, never lesson audio. `useRecorder` pauses all feedback while the microphone is open. A single click handler at the root gives every button its tap.
+
+**End of an exercise.** Sessions, letter practice and foundation drills keep a `StartingPoint` from before the first item. `SessionComplete` compares it with the state now: each bar starts at the old value and grows after 250 ms, with the new part in the language's accent. `Fireworks` draws on one canvas for 1.5 seconds and is never mounted with reduced motion. Nothing is celebrated when everything was skipped.
 
 **Answering.** `ChoiceButton` fires on press, not release. In the semantic drill the word card can also be swiped: the answer counts when the drag commits (56 px, or a 24 px flick), and the 120 ms exit runs afterwards. Probes accept buttons only, so that week-to-week times come from one input method. After a right answer the semantic drill moves on by itself after 1.1 s; a miss waits.
 

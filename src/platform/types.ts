@@ -288,6 +288,8 @@ export interface FeedbackService {
   success(): void
   /** An answer was wrong. */
   miss(): void
+  /** An exercise was completed. */
+  celebrate(): void
   /** Affects sounds only, not vibration or lesson audio. */
   setSoundEnabled(isEnabled: boolean): void
   /** Silences everything, so that the microphone does not pick it up. */

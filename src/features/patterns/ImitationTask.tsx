@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HeardToggle } from '../../components/HeardToggle'
+import { Icon } from '../../components/icons'
 import { MixedText } from '../../components/MixedText'
-import { PlayingBars } from '../../components/PlayingBars'
+import { ListenButton } from '../../components/ListenButton'
 import { type ScaffoldMode, ScaffoldedText } from '../../components/ScaffoldedText'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
 import type { ImitationSentence } from '../../languages'
@@ -62,14 +63,11 @@ function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0
     <section className="flex flex-1 flex-col gap-4">
       <h2 className="text-muted">הקשיבו למשפט, וענו מיד מה הבנתם.</h2>
       <div className="flex flex-1 flex-col items-center justify-center gap-4">
-        <button
-          type="button"
-          onClick={() => void listen()}
-          className="pressable focus-ring flex h-32 w-32 flex-col items-center justify-center gap-3 rounded-full border border-line bg-surface active:bg-tint"
-        >
-          <PlayingBars isPlaying={playingUrl !== null} className="h-9" />
-          <span className="text-sm text-muted">{hasFailed ? 'להשמיע' : 'להשמיע שוב'}</span>
-        </button>
+        <ListenButton
+          isPlaying={playingUrl !== null}
+          hasFailed={hasFailed}
+          onListen={() => void listen()}
+        />
         <div role="status" className="grid min-h-20 place-items-center text-center">
           {hasFailed && !isAnswered && (
             <p className="text-sm text-muted">ההשמעה לא התחילה. הקישו כדי להשמיע.</p>
@@ -147,7 +145,7 @@ function Repeat({ item, mode, onDone }: Parameters<typeof ImitationTask>[0]) {
       <h2 className="text-xl font-bold">עכשיו אמרו את המשפט בקול</h2>
       <p className="text-muted">מהזיכרון, במילים שזכורות לכם. לא חייב לצאת מדויק.</p>
 
-      <div className="grid min-h-28 place-items-center rounded-2xl border border-line bg-surface p-4 text-center">
+      <div className="grid min-h-28 place-items-center card rounded-2xl p-4 text-center">
         {isShown ? (
           <p className="animate-enter">
             <ScaffoldedText
@@ -161,8 +159,9 @@ function Repeat({ item, mode, onDone }: Parameters<typeof ImitationTask>[0]) {
           <button
             type="button"
             onClick={() => setIsShown(true)}
-            className="touch-target focus-ring px-3 text-accent"
+            className="touch-target focus-ring flex items-center gap-2 px-3 text-accent"
           >
+            <Icon name="peek" className="size-5" />
             להציג את המשפט
           </button>
         )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
-import { IconButton } from '../../components/buttons'
+import { LanguageFlag } from '../../components/LanguageFlag'
+import { CloseButton } from '../../components/buttons'
 import { Icon } from '../../components/icons'
 import { languages, loadPack } from '../../languages'
 import { offlineAudioService, storageService } from '../../platform'
@@ -100,9 +101,7 @@ export function LanguageDialog({ onClose }: { onClose: () => void }) {
         <h2 id="languages-heading" className="text-lg font-bold">
           בחירת שפה
         </h2>
-        <IconButton aria-label="סגירה" onClick={close}>
-          <Icon name="close" />
-        </IconButton>
+        <CloseButton onClick={close} />
       </header>
       <div className="relative flex min-h-0 flex-col">
         <div
@@ -110,7 +109,7 @@ export function LanguageDialog({ onClose }: { onClose: () => void }) {
           className="max-h-[min(75dvh,520px)] min-h-0 overflow-y-auto overscroll-contain px-3 py-2"
         >
           <ul ref={listRef} className="flex flex-col gap-1">
-            {languages.map(({ pairId, displayNameL1 }) => {
+            {languages.map(({ pairId, displayNameL1, flagId }) => {
               const isActive = pairId === activeId
               const info = stageOf(pairId)
               return (
@@ -121,21 +120,26 @@ export function LanguageDialog({ onClose }: { onClose: () => void }) {
                     data-language={pairId}
                     aria-pressed={isActive}
                     onClick={() => choose(pairId)}
-                    className="touch-target pressable flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-1.5 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-tint aria-pressed:border-accent aria-pressed:bg-tint"
+                    className="touch-target pressable flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent active:bg-tint aria-pressed:bg-lang-tint"
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{displayNameL1}</span>
-                      {/* The line keeps its height while the stage is being read. */}
-                      <span className="flex min-h-6 flex-wrap items-center gap-x-2 text-sm text-muted">
-                        {info && (
-                          <span className="rounded-full border border-line bg-surface px-2 text-ink tabular-nums">
-                            {info === 'new' ? 'חדשה' : `שלב ${info.stage}/${info.stageCount}`}
-                          </span>
-                        )}
-                        {offline.get(pairId)?.state === 'ready' && <span>מוכנה לאופליין</span>}
+                    <LanguageFlag flagId={flagId} className="size-7" />
+                    <span className="min-w-0 flex-1 font-semibold">{displayNameL1}</span>
+                    {info && (
+                      <span className="shrink-0 rounded-full bg-canvas px-2 py-0.5 text-sm text-ink tabular-nums">
+                        {info === 'new' ? 'חדשה' : `שלב ${info.stage}/${info.stageCount}`}
                       </span>
+                    )}
+                    {/* Both marks keep their place, so that the stages stand in one column. */}
+                    <span className="grid size-5 shrink-0 place-items-center text-success">
+                      {offline.get(pairId)?.state === 'ready' && (
+                        <span role="img" aria-label="מוכנה לאופליין" title="מוכנה לאופליין">
+                          <Icon name="verified" className="size-5" />
+                        </span>
+                      )}
                     </span>
-                    {isActive && <Icon name="check" className="size-5 text-accent" />}
+                    <span className="size-5 shrink-0 text-lang">
+                      {isActive && <Icon name="check" className="size-5" />}
+                    </span>
                   </button>
                 </li>
               )

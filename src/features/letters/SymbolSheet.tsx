@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
-import { PrimaryButton } from '../../components/buttons'
+import { CloseButton, PrimaryButton } from '../../components/buttons'
 import type { ScriptSymbol } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
 import { RawValue } from '../progress/RawValue'
@@ -56,13 +56,7 @@ export function SymbolSheet({ symbol, onPractice, onClose }: SymbolSheetProps) {
             </h2>
             <p className="text-sm text-muted">{statusText(progress)}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="touch-target focus-ring -mt-2 -me-2 shrink-0 rounded-xl px-2 text-sm text-accent"
-          >
-            סגירה
-          </button>
+          <CloseButton onClick={onClose} className="-mt-2 -me-2 shrink-0" />
         </div>
         {symbol.forms && (
           <ul className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-2">

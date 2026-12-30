@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { Icon } from '../../components/icons'
 import { findActivePhrase } from '../../engine/reading'
 import type { ReadingPassage } from '../../engine/types'
 import { audioPlaybackService } from '../../platform'
@@ -83,20 +84,34 @@ export function AudioPass({ passage, pass, autoStart, endActions }: AudioPassPro
         ) : (
           <div className="flex gap-3">
             {status === 'playing' ? (
-              <PrimaryButton className="flex-1" onClick={() => void pause()}>
-                להשהות
+              <PrimaryButton
+                aria-label="להשהות"
+                title="להשהות"
+                className="grid flex-1 place-items-center"
+                onClick={() => void pause()}
+              >
+                <Icon name="pause" />
               </PrimaryButton>
             ) : (
               <PrimaryButton
-                className="flex-1"
+                aria-label={activeIndex >= 0 ? 'להמשיך' : 'להתחיל'}
+                title={activeIndex >= 0 ? 'להמשיך' : 'להתחיל'}
+                className="grid flex-1 place-items-center"
                 disabled={status === 'loading'}
                 onClick={() => void start()}
               >
-                {activeIndex >= 0 ? 'להמשיך' : 'להתחיל'}
+                <Icon name="play" />
               </PrimaryButton>
             )}
             {activeIndex >= 0 && (
-              <SecondaryButton onClick={() => void skip()}>לדלג</SecondaryButton>
+              <SecondaryButton
+                aria-label="לדלג"
+                title="לדלג"
+                className="grid place-items-center"
+                onClick={() => void skip()}
+              >
+                <Icon name="next" />
+              </SecondaryButton>
             )}
           </div>
         )}

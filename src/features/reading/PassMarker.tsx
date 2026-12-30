@@ -11,7 +11,7 @@ export function PassMarker({ pass, count = 3 }: { pass: PassNumber; count?: 2 | 
           key={number}
           aria-current={number === pass ? 'step' : undefined}
           className={`rounded-full px-3 py-1 transition-colors duration-160 ${
-            number === pass ? 'bg-tint font-semibold text-accent' : 'text-muted'
+            number === pass ? 'bg-lang-tint font-semibold text-lang' : 'text-muted'
           }`}
         >
           <bdi>{LABELS[number]}</bdi>

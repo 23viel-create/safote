@@ -21,7 +21,7 @@ const levelOf = ({ tracks }: ProgressionSnapshot, id: TrackId) => {
 export function LevelChanges({ before, after, trackIds, misses = {} }: LevelChangesProps) {
   const { tracks, coachCopy } = useActivePack()
   return (
-    <ul className="divide-y divide-line rounded-2xl border border-line bg-surface px-5">
+    <ul className="divide-y divide-line card rounded-2xl px-5">
       {tracks
         .filter(({ id }) => trackIds?.includes(id) ?? true)
         .map(({ id, titleL1 }) => {

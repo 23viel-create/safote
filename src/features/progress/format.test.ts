@@ -1,13 +1,23 @@
 import { expect, it } from 'vitest'
 import type { ProgressionSnapshot } from '../../engine/levels'
-import { getLanguagePack, listLanguagePacks } from '../../languages/allPacks'
-import { paceLine, percentPair, shortStageTitle } from './format'
+import { languages } from '../../languages'
+import { paceLine, progressHeading } from './format'
 
-it('shows a small gain with one decimal, and an unchanged value without', () => {
-  expect(percentPair(0.34, 0.36)).toEqual(['34%', '36%'])
-  expect(percentPair(0.341, 0.347)).toEqual(['34.1%', '34.7%'])
-  expect(percentPair(0.341, 0.341)).toEqual(['34%', '34%'])
-  expect(percentPair(0.99, 0.999)).toEqual(['99.0%', '99.9%'])
+it('names the language in natural Hebrew', () => {
+  expect(languages.map(progressHeading)).toEqual([
+    'ההתקדמות שלך באנגלית',
+    'ההתקדמות שלך בערבית מדוברת',
+    'ההתקדמות שלך ברוסית',
+    'ההתקדמות שלך בצרפתית',
+    'ההתקדמות שלך בספרדית',
+    'ההתקדמות שלך בסינית מנדרינית',
+    'ההתקדמות שלך ביפנית',
+    'ההתקדמות שלך באמהרית',
+    'ההתקדמות שלך ביידיש',
+  ])
+  expect(progressHeading({ displayNameL1: 'עברית' })).toBe('ההתקדמות שלך בעברית')
+  // An article would have to merge with the preposition.
+  expect(languages.filter(({ displayNameL1 }) => /^ה/.test(displayNameL1))).toEqual([])
 })
 
 it('states the pace only when there is one', () => {
@@ -21,15 +31,4 @@ it('states the pace only when there is one', () => {
   expect(paceLine(snapshot(80, 30), 5)).toBe('בקצב שלכם: עוד ~80 סשנים לשלב 3')
   expect(paceLine(snapshot(null, null), 2)).toContain('אחרי שלושה סשנים')
   expect(paceLine(snapshot(null, null), 9)).toContain('תתעדכן')
-})
-
-it('shortens every stage title without breaking its marks', () => {
-  for (const { pairId } of listLanguagePacks()) {
-    for (const { titleL1 } of getLanguagePack(pairId).stages) {
-      const short = shortStageTitle(titleL1)
-      expect(short.length, titleL1).toBeGreaterThan(3)
-      expect(short.split('{').length, titleL1).toBe(short.split('}').length)
-      expect(short).not.toMatch(/[()]/)
-    }
-  }
 })

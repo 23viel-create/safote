@@ -10,6 +10,7 @@ import {
 import { useActivePack } from '../../components/ActivePackContext'
 import { AidedLetters } from '../../components/AidedLetters'
 import { HeardToggle } from '../../components/HeardToggle'
+import { CloseButton } from '../../components/buttons'
 import { MixedText } from '../../components/MixedText'
 import { RubyWord } from '../../components/AnnotatedText'
 import { useScaffold } from '../../components/ScaffoldContext'
@@ -289,13 +290,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
             ) : (
               <p className="font-semibold">{selectedPhrase.glossL1}</p>
             )}
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="touch-target -m-3 shrink-0 text-sm text-accent"
-            >
-              סגירה
-            </button>
+            <CloseButton onClick={() => setSelected(null)} className="-m-3 shrink-0" />
           </div>
           {explanation?.heard &&
             (explanation.heard.variants !== undefined || explanation.heard.soundL1 !== peekedToken?.ruby) && (

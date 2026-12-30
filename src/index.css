@@ -40,7 +40,7 @@
 :root {
   color-scheme: light;
   --bg: #f3eee4;
-  --surface: #faf7f0;
+  --surface: #fcfaf5;
   --surface-elevated: #fdfbf6;
   --border: #dcd3c3;
   /* Outlines that must be noticed, such as inputs and answers: at least 3:1. */
@@ -56,6 +56,7 @@
   --warn: #96481f;
   --tint: #e0e8e3;
   --highlight: #c9dfdc;
+  --card-shadow: 0 1px 2px rgb(62 50 28 / 0.06), 0 4px 14px rgb(62 50 28 / 0.06);
 }
 
 /* Calm Charcoal. The attribute is always set; "system" is resolved in `platform/theme.ts`. */
@@ -76,6 +77,20 @@
   --warn: #dfa078;
   --tint: #26373b;
   --highlight: #2f4d53;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 14px rgb(0 0 0 / 0.16);
+}
+
+/*
+ * The accent of the active language, from `languages/manifest.ts`. The workspace sets both
+ * colors on one element, and the theme picks. Buttons keep the accent of the app.
+ */
+.language-accent {
+  --lang: var(--lang-light);
+  --lang-tint: color-mix(in srgb, var(--lang) 12%, var(--surface-elevated));
+}
+
+:root[data-theme='dark'] .language-accent {
+  --lang: var(--lang-dark);
 }
 
 @theme inline {
@@ -96,7 +111,10 @@
   --color-warn: var(--warn);
   --color-tint: var(--tint);
   --color-highlight: var(--highlight);
-  --animate-enter: enter 140ms ease-out both;
+  --color-lang: var(--lang);
+  --color-lang-tint: var(--lang-tint);
+  --shadow-card: var(--card-shadow);
+  --animate-enter: enter 160ms ease-out both;
   --animate-pop: pop 130ms ease-out;
   --animate-fill: fill 500ms ease-out;
 }
@@ -299,6 +317,13 @@ rt {
   --bottom-nav-height: 4rem;
   --bottom-nav-space: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
   padding-bottom: var(--bottom-nav-height);
+}
+
+/* A quiet raised surface. The border is seen only where the system replaces all colors. */
+@utility card {
+  border: 1px solid transparent;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
 }
 
 @utility touch-target {

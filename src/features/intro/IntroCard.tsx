@@ -3,7 +3,7 @@ import { useActivePack } from '../../components/ActivePackContext'
 import { SpokenLine } from '../../components/SpokenLine'
 import { SpokenSound } from '../../components/SpokenSound'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
-import { SecondaryButton } from '../../components/buttons'
+import { ReplayButton } from '../../components/buttons'
 import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
 import { markUnitIntroduced } from '../../engine/fsrs'
@@ -62,7 +62,7 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
           className="font-reading"
         />
       </div>
-      <SecondaryButton onClick={() => void play([metadata.audioUrl])}>להשמיע שוב</SecondaryButton>
+      <ReplayButton onClick={() => void play([metadata.audioUrl])} />
       <button
         type="button"
         onClick={confirm}

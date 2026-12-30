@@ -1,5 +1,4 @@
 import { useActivePack } from '../../components/ActivePackContext'
-import { ScreenHeader } from '../../components/ScreenHeader'
 import { useLearner } from '../learner/LearnerContext'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { FoundationList } from './FoundationList'
@@ -15,7 +14,7 @@ export function FoundationsScreen({ onOpenCard }: FoundationsScreenProps) {
   useScrollToTop('foundations')
   return (
     <>
-      <ScreenHeader title="יסודות ומבנה" />
+      <h1 className="mt-2 mb-2 text-2xl font-bold">יסודות ומבנה</h1>
       <main className="flex flex-1 flex-col gap-8 pb-6">
         <p className="text-muted">
           כללים קצרים לקרוא ולתרגל. אפשר לפתוח כל נושא, בכל סדר, ולחזור אליו מתי שרוצים.

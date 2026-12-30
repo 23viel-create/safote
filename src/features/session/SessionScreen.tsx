@@ -4,7 +4,7 @@ import { useActivePack } from '../../components/ActivePackContext'
 import { foundationBlock, planPatterns, trackBlock } from '../../engine/conductor'
 import { stagePosition } from '../../engine/levels'
 import type { PlanStepKind, SessionMode, TrackId } from '../../engine/types'
-import { PrimaryButton } from '../../components/buttons'
+import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { FoundationLesson } from '../foundations/FoundationLesson'
 import { RefresherProvider } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
@@ -22,7 +22,7 @@ import { DrillRunner } from '../warmup/DrillRunner'
 import { type DrillKind, buildDrillSteps, buildFocusedSteps } from '../warmup/buildDrillSteps'
 import { PassagePicker } from './PassagePicker'
 import { SessionProgressContext } from './SessionProgress'
-import { SessionSummary } from './SessionSummary'
+import { SessionComplete } from '../summary/SessionComplete'
 
 /** Exercises built on a passage. */
 type PassageBlock = 'reading' | 'shadowing' | 'speaking'
@@ -45,7 +45,7 @@ const TITLES: Record<Block, string> = {
   shadowing: 'חזרה בקול',
   speaking: 'דיבור בסבבים',
   focus: 'תרגול ממוקד',
-  done: 'מה זז היום',
+  done: 'סיכום התרגול',
 }
 
 const isDrill = (focus: Focus): focus is DrillKind =>
@@ -54,11 +54,13 @@ const isDrill = (focus: Focus): focus is DrillKind =>
 interface SessionScreenProps {
   launch: Launch
   onExit: () => void
+  /** Starts another session in place of this one. */
+  onNext: (launch: Launch) => void
   /** Shows a foundation card over the session. */
   onOpenCard: (cardId: string) => void
 }
 
-export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps) {
+export function SessionScreen({ launch, onExit, onNext, onOpenCard }: SessionScreenProps) {
   const pack = useActivePack()
   const { units, letters, patterns, passages, seed, hvptAccuracy, logSession } = useLearner()
   const { snapshot, plan, planTrack } = useCoach()
@@ -83,6 +85,8 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
     launch.focus || blocks.includes('reading') ? null : (start.plan.passage?.passageId ?? null),
   )
   const completedRef = useRef<string[]>([])
+  /** Whether anything was completed, as opposed to skipped. */
+  const [isEarned, setIsEarned] = useState(false)
   const block = blocks[blockIndex] ?? 'done'
   const passage = passages.find(({ id }) => id === passageId)
   const { mode } = start.plan
@@ -118,10 +122,19 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
 
   const advance = (...completed: string[]) => {
     completedRef.current = [...completedRef.current, ...completed]
+    if (completed.length > 0) setIsEarned(true)
     if (blockIndex + 1 >= blocks.length) saveLog()
     setBlockProgress(0)
     setBlockIndex(blockIndex + 1)
   }
+
+  /** After a long or a calm session there is nothing more to ask for today. */
+  const nextLaunch: Launch | null = launch.track
+    ? planTrack(launch.track) && launch
+    : launch.focus || launch.mode === 'micro'
+      ? { mode: 'micro' }
+      : null
+  const exitLabel = launch.track ? 'חזרה למסלול' : 'חזרה למסך ראשי'
 
   return (
     <SessionProgressContext value={setBlockProgress}>
@@ -139,10 +152,12 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
           <FoundationLesson
             key={card.id}
             card={card}
+            isInSession
             onNext={(next) => (next ? setCardId(next) : advance())}
             onExit={onExit}
             onDrilled={(id) => {
               completedRef.current = [...completedRef.current, foundationBlock(id)]
+              setIsEarned(true)
             }}
             renderActions={() => <PrimaryButton onClick={() => advance()}>להמשיך</PrimaryButton>}
           />
@@ -209,11 +224,22 @@ export function SessionScreen({ launch, onExit, onOpenCard }: SessionScreenProps
             onSkip={() => advance()}
           />
         )}
-        {block === 'done' && <SessionSummary
+        {block === 'done' && (
+          <SessionComplete
             start={start}
-            closeLabel={launch.track ? 'חזרה למסלול' : 'למסך הבית'}
-            onClose={onExit}
-          />}
+            isEarned={isEarned}
+            actions={
+              nextLaunch ? (
+                <>
+                  <PrimaryButton onClick={() => onNext(nextLaunch)}>המשך לתרגול הבא</PrimaryButton>
+                  <SecondaryButton onClick={onExit}>{exitLabel}</SecondaryButton>
+                </>
+              ) : (
+                <PrimaryButton onClick={onExit}>{exitLabel}</PrimaryButton>
+              )
+            }
+          />
+        )}
       </main>
       </RefresherProvider>
     </SessionProgressContext>

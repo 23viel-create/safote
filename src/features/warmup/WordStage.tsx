@@ -57,7 +57,7 @@ export function WordStage({
       onPointerMove={drag}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      className="grid h-44 shrink-0 touch-pan-y place-items-center overflow-hidden rounded-2xl border border-line bg-surface px-4 text-center select-none *:col-start-1 *:row-start-1"
+      className="grid h-44 shrink-0 touch-pan-y place-items-center overflow-hidden card rounded-2xl px-4 text-center select-none *:col-start-1 *:row-start-1"
     >
       {isPlaying !== undefined && !isExiting && (
         <div style={{ transform: `translateX(${dragPx}px)` }}>
