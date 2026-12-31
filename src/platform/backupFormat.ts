@@ -106,6 +106,17 @@ const spokenForm = shape({
   variants: optional(list(shape({ labelL1: text, soundL1: text }))),
 })
 
+/** Backups from before the stories had typed checks hold open questions. */
+const storyCheck: Check = (value, path) => {
+  const type = isRecord(value) ? value.type : undefined
+  shape({ id: name, prompt: text })(value, path)
+  if (type === undefined) shape({ expectedConcepts: list(list(text)), modelAnswer: text })(value, path)
+  else if (type === 'locate_sentence') shape({ correctSentenceIndex: count })(value, path)
+  else if (type === 'meaning_choice') {
+    shape({ options: list(text), correctIndex: count, explanationL1: text })(value, path)
+  } else fail(`${path}.type`)
+}
+
 /** What a record of each table must hold for the app to work with it. */
 const RECORDS: Record<keyof StorageSnapshot, Check> = {
   lexicalUnits: shape({
@@ -193,9 +204,7 @@ const RECORDS: Record<keyof StorageSnapshot, Check> = {
     shadowingSentenceIndices: list(count),
     speakingPromptL1: text,
     speakingCues: list(text),
-    comprehensionQuestions: list(
-      shape({ id: name, prompt: text, expectedConcepts: list(list(text)), modelAnswer: text }),
-    ),
+    comprehensionQuestions: list(storyCheck),
   }),
   probes: shape({
     pairId: name,

@@ -25,20 +25,6 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 2, 5],
     speakingPromptL1: 'ספרו על טיול: איך נסעתם, מה ראיתם, ומה הפתיע אתכם.',
     speakingCues: ['家族 と 旅行 に', '入って みる と', '写真 を 撮りました'],
-    comprehensionQuestions: [
-      {
-        id: 'fire-mountain-1',
-        prompt: 'מה הבת אמרה על העשן?',
-        expectedConcepts: [['コーヒー', 'קפה']],
-        modelAnswer: '「 山 が コーヒー を 作って いる 」 と 言いました 。',
-      },
-      {
-        id: 'fire-mountain-2',
-        prompt: 'מה היא צילמה?',
-        expectedConcepts: [['猫', 'חתולים', 'חתול']],
-        modelAnswer: '猫 の 写真 を 百枚 撮りました 。',
-      },
-    ],
   },
   {
     id: 'cooking-lesson',
@@ -65,20 +51,6 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 3, 8],
     speakingPromptL1: 'הסבירו איך מכינים מאכל פשוט: מה לוקחים, מה עושים קודם, ומה אחר כך.',
     speakingCues: ['卵 を 三つ', '少し 入れて 、 混ぜます', '食べて みる と'],
-    comprehensionQuestions: [
-      {
-        id: 'cooking-lesson-1',
-        prompt: 'מה היא רצתה לעשות ולא הרשו לה?',
-        expectedConcepts: [['座って', 'לשבת', 'ישיבה', '食べて', 'לאכול']],
-        modelAnswer: '座って 料理 を したかった です 。',
-      },
-      {
-        id: 'cooking-lesson-2',
-        prompt: 'איך יצא האוכל?',
-        expectedConcepts: [['甘く', 'おいしい', 'מתוק', 'טעים']],
-        modelAnswer: '甘くて おいしい です 。',
-      },
-    ],
   },
   {
     id: 'rained-on',
@@ -104,20 +76,6 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 2, 5],
     speakingPromptL1: 'ספרו על יום שבו הכול השתבש, ואיך הוא נגמר.',
     speakingCues: ['雨 に 降られました', '待たされました', '最後 は'],
-    comprehensionQuestions: [
-      {
-        id: 'rained-on-1',
-        prompt: 'מה עשה האח בבוקר?',
-        expectedConcepts: [['牛乳', '飲まれ', 'חלב', 'שתה']],
-        modelAnswer: '牛乳 を 全部 飲みました 。',
-      },
-      {
-        id: 'rained-on-2',
-        prompt: 'איך האח פיצה עליו?',
-        expectedConcepts: [['ケーキ', '買って', 'עוגה', 'קנה', 'חלב']],
-        modelAnswer: '牛乳 と ケーキ を 買って きました 。',
-      },
-    ],
   },
   {
     id: 'good-listener',
@@ -144,20 +102,6 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 4, 9],
     speakingPromptL1: 'ספרו על אדם שנעים לדבר איתו. מה הוא עושה אחרת?',
     speakingCues: ['相談 します', 'それ は 大変 です ね', '聞いて いる'],
-    comprehensionQuestions: [
-      {
-        id: 'good-listener-1',
-        prompt: 'למה כולם מתייעצים דווקא איתו?',
-        expectedConcepts: [['聞いて', '待ちます', 'מקשיב', 'הקשבה', 'מחכה', 'סבלנ']],
-        modelAnswer: 'ちゃんと 聞いて くれます 。',
-      },
-      {
-        id: 'good-listener-2',
-        prompt: 'מי מצא את התשובה?',
-        expectedConcepts: [['自分', '私', 'היא', 'בעצמה', 'לבד']],
-        modelAnswer: '自分 で 答え が 分かりました 。',
-      },
-    ],
   },
   {
     id: 'we-will-consider',
@@ -184,19 +128,5 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 4, 8],
     speakingPromptL1: 'ספרו על פעם שלא הבנתם רמז, או שמישהו לא הבין את שלכם.',
     speakingCues: ['「 検討します 」 と 言いました', '今日 は ちょっと', 'また 今度'],
-    comprehensionQuestions: [
-      {
-        id: 'we-will-consider-1',
-        prompt: 'מה הלקוח באמת התכוון לומר?',
-        expectedConcepts: [['いいえ', 'לא', 'סירוב', 'מסרב']],
-        modelAnswer: 'たぶん 「 いいえ 」 です 。',
-      },
-      {
-        id: 'we-will-consider-2',
-        prompt: 'למה המנהל שיבח את דני בסוף?',
-        expectedConcepts: [['分かりました', 'ちょっと', 'הבין', 'רמז', 'הסירוב', 'קרא את האווירה']],
-        modelAnswer: '「 ちょっと 」 の 意味 が 分かりました 。',
-      },
-    ],
   },
 ]

@@ -149,11 +149,18 @@ export interface AudioRecording {
   /** Mono samples in −1..1 for analysis, at 16 kHz or the device's rate if that is lower. */
   pcmSamples: Float32Array
   sampleRate: number
+  /**
+   * What the recognizer of the browser understood, best guess first; empty if it heard no
+   * words, and `null` if it was not used or could not be reached.
+   */
+  transcripts: Promise<readonly string[] | null>
 }
 
 export interface RecordingOptions {
   /** Called about 20 times a second while recording, with the current loudness as 0..1. */
   onLevel?: (level01: number) => void
+  /** BCP 47 code. Also asks the recognizer of the browser what was said, if there is one. */
+  recognizeLang?: string
 }
 
 export interface AudioRecorderService {
@@ -168,15 +175,32 @@ export interface AudioRecorderService {
   dispose(): Promise<void>
 }
 
+/** One attempt that is being listened to. Never rejects. */
+export interface SpeechListener {
+  /** Stops listening. Resolves with the guesses, or `null` when it did not work. */
+  finish(): Promise<readonly string[] | null>
+  cancel(): void
+}
+
 /**
- * Optional. For soft keyword/concept matching in guided dialogues ONLY —
- * never for scoring pronunciation.
+ * Optional, and only online. Its text is compared softly with the words that were asked for
+ * (`engine/speechMatch.ts`); it never judges how a sound was pronounced.
  */
 export interface SpeechToTextService {
   isAvailable(): boolean
-  start(lang: string): Promise<void>
-  /** Stops listening and returns the transcript. */
-  stop(): Promise<string>
+  listen(lang: string, track?: MediaStreamTrack): SpeechListener
+}
+
+export interface DecodedClip {
+  /** Mono samples in −1..1. */
+  samples: Float32Array
+  sampleRate: number
+}
+
+/** Reads the samples of clips that belong to the app. Works offline from the saved files. */
+export interface ClipDecoder {
+  /** `null` when the clip cannot be read. */
+  decode(url: string, range?: { startMs: number; endMs: number }): Promise<DecodedClip | null>
 }
 
 /** One correction of a first-language transfer error. */

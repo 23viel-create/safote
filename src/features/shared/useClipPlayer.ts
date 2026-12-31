@@ -34,15 +34,18 @@ export function useClipPlayer() {
 
   /**
    * @param onStart Called when the first clip becomes audible.
+   * @param gapMs Silence between one clip and the next.
    * @returns Whether every clip played to its end without being replaced or stopped.
    */
-  const play = useCallback(async (clips: readonly Clip[], onStart?: () => void) => {
+  const play = useCallback(async (clips: readonly Clip[], onStart?: () => void, gapMs = 0) => {
     const run = ++currentRun
     setHasFailed(false)
     setPlayingUrl(null)
     try {
       await audioPlaybackService.setPlaybackRate(1)
       for (const [i, clip] of clips.entries()) {
+        if (i > 0 && gapMs > 0) await new Promise((resolve) => setTimeout(resolve, gapMs))
+        if (run !== currentRun) return false
         const url = typeof clip === 'string' ? clip : clip.url
         await audioPlaybackService.load(url)
         if (run !== currentRun) return false

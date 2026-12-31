@@ -46,25 +46,6 @@ Et on revient samedi prochain. » | ואנחנו חוזרים בשבת הבאה.
     shadowingSentenceIndices: [4, 8, 12, 17],
     speakingPromptL1: 'ספרו על ערב שהשתבש לטובה: לאן התכוונתם להגיע, איפה הייתם בסוף ומה עשיתם שם.',
     speakingCues: ['fête', 'samedi', 'fatigué', 'salon', 'jouer'],
-    comprehensionQuestions: [
-      {
-        id: 'the-wrong-party-1',
-        prompt: 'מה הייתה הטעות של ז׳ולי ושל המספר?',
-        expectedConcepts: [
-          ['numéro', 'deux', 'douze', 'maison', 'כתובת', 'מספר', 'בית', 'הבית', 'בית לא נכון', 'טעו בבית', 'שתיים', 'מספר שתיים'],
-        ],
-        modelAnswer: 'Ils sont au numéro deux, et la fête est au numéro douze.',
-      },
-      {
-        id: 'the-wrong-party-2',
-        prompt: 'מה עשו שם, ומתי הם חוזרים?',
-        expectedConcepts: [
-          ['cartes', 'jouer', 'קלפים', 'שיחקו', 'בקלפים', 'שיחקו קלפים'],
-          ['samedi', 'prochain', 'שבת', 'בשבת', 'בשבת הבאה', 'שבת הבאה'],
-        ],
-        modelAnswer: 'Ils ont joué aux cartes. Ils reviennent samedi prochain.',
-      },
-    ],
   },
   {
     id: 'stone-soup',
@@ -112,23 +93,6 @@ C'ét(aient) les voisins. » | אלה היו השכנים.״`,
     shadowingSentenceIndices: [1, 5, 12, 15],
     speakingPromptL1: 'ספרו איך מכינים אוכל שאתם אוהבים, ומה כל אחד מביא כשמבשלים יחד.',
     speakingCues: ['soupe', 'pain', 'carottes', 'table', 'voisins'],
-    comprehensionQuestions: [
-      {
-        id: 'stone-soup-1',
-        prompt: 'מה הנוסע ביקש בהתחלה?',
-        expectedConcepts: [
-          ['eau', 'מים', 'רק מים'],
-          ['casserole', 'סיר', 'וסיר', 'סיר גדול'],
-        ],
-        modelAnswer: "Il demande de l'eau et une grande casserole.",
-      },
-      {
-        id: 'stone-soup-2',
-        prompt: 'לפי הנוסע, מה היה באמת חשוב?',
-        expectedConcepts: [['voisins', 'village', 'שכנים', 'השכנים', 'הכפר', 'האנשים', 'לעשות יחד']],
-        modelAnswer: 'Le plus important, ce sont les voisins.',
-      },
-    ],
   },
   {
     id: 'stuck-in-the-lift',
@@ -174,25 +138,6 @@ J'ai pris l'escalier. | עליתי במדרגות.`,
     shadowingSentenceIndices: [0, 4, 14, 19],
     speakingPromptL1: 'ספרו על יום שבו משהו השתבש: מה היה הרקע, ומה פתאום קרה.',
     speakingCues: ['ascenseur', 'lumière', 'fleurs', 'porte', 'escalier'],
-    comprehensionQuestions: [
-      {
-        id: 'stuck-in-the-lift-1',
-        prompt: 'מה מארק תכנן לעשות באותו ערב?',
-        expectedConcepts: [
-          ['mariage', 'demander', 'נישואים', 'נישואין', 'להציע נישואים', 'להציע נישואין', 'להתחתן'],
-        ],
-        modelAnswer: 'Il allait demander sa copine en mariage.',
-      },
-      {
-        id: 'stuck-in-the-lift-2',
-        prompt: 'מה החברה ראתה כשהדלת נפתחה?',
-        expectedConcepts: [
-          ['genou', 'genoux', 'ברכיים', 'ברך', 'על הברכיים', 'כורע', 'כרע'],
-          ['fleurs', 'femme', 'פרחים', 'הפרחים', 'אישה', 'אישה אחרת', 'עם הפרחים'],
-        ],
-        modelAnswer: 'Marc était à genoux devant une autre femme, avec les fleurs.',
-      },
-    ],
   },
   {
     id: 'notes-on-the-door',
@@ -239,23 +184,6 @@ Et on ne s'écrit plus. On se parle. | ואנחנו כבר לא כותבים. מ
     shadowingSentenceIndices: [2, 5, 9, 15],
     speakingPromptL1: 'ספרו על משהו שמפריע לכם אצל שכן או עמית, ואיך הייתם מבקשים ממנו בעדינות לשנות.',
     speakingCues: ['immeuble', 'bruit', 'voisin', 'escalier', 'samedi'],
-    comprehensionQuestions: [
-      {
-        id: 'notes-on-the-door-1',
-        prompt: 'מי ניגן בפסנתר, ולמה דווקא בלילה?',
-        expectedConcepts: [
-          ['fille', 'ילדה', 'ילדה קטנה', 'הילדה'],
-          ['peur', 'פחד', 'מפחדת', 'פחדה', 'מתביישת', 'שלא ישמעו', 'מפחדת שישמעו'],
-        ],
-        modelAnswer: "Une petite fille joue la nuit, parce qu'elle a peur que les gens l'écoutent.",
-      },
-      {
-        id: 'notes-on-the-door-2',
-        prompt: 'מה השתנה בבניין בסוף?',
-        expectedConcepts: [['parle', 'parler', 'מדברים', 'מדברים אחד עם השני', 'הם מדברים', 'לא כותבים']],
-        modelAnswer: 'Maintenant, les voisins se parlent.',
-      },
-    ],
   },
   {
     id: 'the-job-interview',
@@ -302,24 +230,5 @@ Et je prends le vélo. | ואני בא באופניים. | Et j'prends l'vélo |
     shadowingSentenceIndices: [3, 6, 14, 19],
     speakingPromptL1: 'ספרו לחבר על פגישה או ריאיון שהלכו אחרת ממה שתכננתם. השתמשו במילות קישור של שיחה.',
     speakingCues: ['entretien', 'métro', 'bureau', 'pied', 'phrases'],
-    comprehensionQuestions: [
-      {
-        id: 'the-job-interview-1',
-        prompt: 'מי ראיין אותו?',
-        expectedConcepts: [
-          ['type', 'métro', 'מטרו', 'מהמטרו', 'האיש מהמטרו', 'הטיפוס מהמטרו', 'מי שדרך עליו'],
-        ],
-        modelAnswer: "C'était le type du métro.",
-      },
-      {
-        id: 'the-job-interview-2',
-        prompt: 'איך הוא יגיע לעבודה מיום שני, ומה הסוג של אנשים שמחפשים שם?',
-        expectedConcepts: [
-          ['vélo', 'אופניים', 'באופניים'],
-          ['honnêtes', 'ישרים', 'כנים', 'אנשים ישרים', 'אנשים כנים'],
-        ],
-        modelAnswer: 'Il prend le vélo. Au bureau, on cherche des gens honnêtes.',
-      },
-    ],
   },
 ]

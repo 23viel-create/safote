@@ -1,4 +1,3 @@
-import type { ComprehensionQuestion } from '../../../engine/types'
 import { advancedPassages } from './passageSourcesAdvanced'
 
 export interface PassageSource {
@@ -12,7 +11,6 @@ export interface PassageSource {
   shadowingSentenceIndices: number[]
   speakingPromptL1: string
   speakingCues: string[]
-  comprehensionQuestions: ComprehensionQuestion[]
 }
 
 /** The first story has no word from Hebrew at all. */
@@ -63,20 +61,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 4, 5],
     speakingPromptL1: 'ספרו מה יש אצלכם בבית: מי גר שם, מה אוכלים היום, ומי תמיד רעב.',
     speakingCues: ['איך וווין', 'מיר האָבן', 'הײַנט עסן מיר', 'הונגעריק'],
-    comprehensionQuestions: [
-      {
-        id: 'hungry-dog-1',
-        prompt: 'מי אכל את הבשר?',
-        expectedConcepts: [['הונט', 'דער הונט', 'כלב', 'הכלב']],
-        modelAnswer: 'דער הונט האָט געגעסן דאָס פֿלייש.',
-      },
-      {
-        id: 'hungry-dog-2',
-        prompt: 'מה המשפחה אוכלת בסוף?',
-        expectedConcepts: [['ברויט', 'לחם', 'רק לחם']],
-        modelAnswer: 'זיי עסן ברויט.',
-      },
-    ],
   },
   {
     id: 'shabes-guest',
@@ -122,20 +106,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 4, 9],
     speakingPromptL1: 'ספרו על ארוחה במשפחה: מי יושב ליד השולחן, מה אוכלים, ומי אומר ״עוד קצת״.',
     speakingCues: ['די משפּחה', 'בײַם טיש', 'נאָך אַ ביסל', 'שבת'],
-    comprehensionQuestions: [
-      {
-        id: 'shabes-guest-1',
-        prompt: 'למה דוד בא דווקא אליהם?',
-        expectedConcepts: [['אַליין', 'ווײַט', 'לבד', 'הוא לבד', 'רחוק', 'גר רחוק', 'המשפחה רחוקה', 'חבר', 'חבר של האח']],
-        modelAnswer: 'ער איז אַליין, און זײַן משפּחה וווינט ווײַט.',
-      },
-      {
-        id: 'shabes-guest-2',
-        prompt: 'מה סבתא רוצה ממנו?',
-        expectedConcepts: [['עסן', 'עס', 'לאכול', 'שיאכל', 'שיאכל עוד', 'שיאכל הרבה', 'לאכול עוד']],
-        modelAnswer: 'זי וויל אַז ער זאָל עסן.',
-      },
-    ],
   },
   {
     id: 'gut-and-git',
@@ -181,20 +151,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 5, 7],
     speakingPromptL1: 'ספרו על שתי דרכים לומר אותו דבר: אצלכם בבית ואצל אחרים.',
     speakingCues: ['בײַ אונדז זאָגט מען', 'אַנדערש', 'דאָס זעלבע', 'איך רעד'],
-    comprehensionQuestions: [
-      {
-        id: 'gut-and-git-1',
-        prompt: 'מה שרה הבינה בהתחלה מהמילה ששמעה?',
-        expectedConcepts: [['גיט', 'געבן', 'נותן', 'לתת', 'שמישהו נותן', 'מישהו נותן', 'הוא נותן']],
-        modelAnswer: 'זי האָט געמיינט אַז עמעצער גיט עפּעס.',
-      },
-      {
-        id: 'gut-and-git-2',
-        prompt: 'מה זהה אצל כולם?',
-        expectedConcepts: [['שרײַבן', 'שרײַבט', 'כתיב', 'הכתיב', 'הכתיבה', 'כותבים', 'איך שכותבים', 'כתיבה', 'לכתוב']],
-        modelAnswer: 'אַלע שרײַבן גלײַך.',
-      },
-    ],
   },
   {
     id: 'apple-market',
@@ -238,20 +194,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 8, 12],
     speakingPromptL1: 'אתם בשוק: שאלו כמה זה עולה, התמקחו קצת, ושאלו מה השעה.',
     speakingCues: ['וויפֿל קאָסט', 'נישט קיין', 'וויפֿל איז דער זייגער', 'האַלב פֿיר'],
-    comprehensionQuestions: [
-      {
-        id: 'apple-market-1',
-        prompt: 'למה המוכר השני זול יותר?',
-        expectedConcepts: [['נישט קיין עפּל', 'אין תפוחים', 'כי אין לו תפוחים', 'אין לו תפוחים', 'כבר אין תפוחים', 'אין לו', 'נגמרו', 'נגמרו התפוחים']],
-        modelAnswer: 'ער האָט שוין נישט קיין עפּל.',
-      },
-      {
-        id: 'apple-market-2',
-        prompt: 'למה משה איחר אתמול לאוטובוס?',
-        expectedConcepts: [['האַלב פֿינף', 'האַלב פֿיר', 'ארבע וחצי', 'בא בארבע וחצי', 'לא הבין את השעה', 'טעה בשעה', 'התבלבל בשעה', 'חצי', 'בשעה']],
-        modelAnswer: 'ער איז געקומען האַלב פֿינף, נישט האַלב פֿיר.',
-      },
-    ],
   },
   {
     id: 'key-under-lamp',
@@ -295,20 +237,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 5, 8],
     speakingPromptL1: 'ספרו על משהו שאיבדתם: מה זה היה, איפה חיפשתם, ואיפה מצאתם.',
     speakingCues: ['איך זוך', 'אונטער', 'אויפֿן טיש', 'בײַ דער טיר'],
-    comprehensionQuestions: [
-      {
-        id: 'key-under-lamp-1',
-        prompt: 'איפה בערל באמת איבד את המפתח?',
-        expectedConcepts: [['טיר', 'בײַ דער טיר', 'דלת', 'ליד הדלת', 'ליד הדלת שלו', 'ליד הבית', 'בבית שלו']],
-        modelAnswer: 'בײַ זײַן טיר.',
-      },
-      {
-        id: 'key-under-lamp-2',
-        prompt: 'אז למה הוא מחפש מתחת למנורה?',
-        expectedConcepts: [['ליכטיק', 'פֿינצטער', 'מואר', 'כי מואר', 'יש אור', 'אור', 'כי יש שם אור', 'חשוך', 'שם חשוך', 'כי שם חשוך']],
-        modelAnswer: 'ווײַל דאָ איז ליכטיק.',
-      },
-    ],
   },
   ...advancedPassages,
 ]

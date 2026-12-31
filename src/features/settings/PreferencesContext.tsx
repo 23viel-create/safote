@@ -26,6 +26,8 @@ interface PreferencesValue extends Preferences {
   setSoundOn: (isSoundOn: boolean) => void
   setAdvancedMetricsMode: (isOn: boolean) => void
   setActivePairId: (pairId: string) => void
+  setStoryIntroSkipped: (isSkipped: boolean) => void
+  setSpeechCheckOnline: (isOnline: boolean) => void
 }
 
 const PreferencesContext = createContext<PreferencesValue | null>(null)
@@ -47,6 +49,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     theme: themeService.current(),
     isSoundOn: true,
     advancedMetricsMode: false,
+    isStoryIntroSkipped: false,
+    isSpeechCheckOnline: true,
     activePairId: null,
   }))
   const [isLoaded, setIsLoaded] = useState(false)
@@ -101,6 +105,16 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     save({ activePairId: next })
   }, [])
 
+  const setStoryIntroSkipped = useCallback((next: boolean) => {
+    setPreferences((previous) => ({ ...previous, isStoryIntroSkipped: next }))
+    save({ isStoryIntroSkipped: next })
+  }, [])
+
+  const setSpeechCheckOnline = useCallback((next: boolean) => {
+    setPreferences((previous) => ({ ...previous, isSpeechCheckOnline: next }))
+    save({ isSpeechCheckOnline: next })
+  }, [])
+
   const value = useMemo(
     () => ({
       ...preferences,
@@ -110,6 +124,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setSoundOn,
       setAdvancedMetricsMode,
       setActivePairId,
+      setStoryIntroSkipped,
+      setSpeechCheckOnline,
     }),
     [
       preferences,
@@ -119,6 +135,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setSoundOn,
       setAdvancedMetricsMode,
       setActivePairId,
+      setStoryIntroSkipped,
+      setSpeechCheckOnline,
     ],
   )
   return <PreferencesContext value={value}>{children}</PreferencesContext>

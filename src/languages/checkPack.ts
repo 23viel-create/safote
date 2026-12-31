@@ -12,13 +12,24 @@ import {
 import { passageBlock } from '../engine/passageOrder'
 import { countFrameSlots, createPatternProgress } from '../engine/patterns'
 import { splitSentences } from '../engine/prosody'
-import type { WeeklyTransferProbe } from '../engine/types'
+import {
+  MEANING_OPTION_COUNT,
+  selectWordHunt,
+  splitStoryWords,
+} from '../engine/storyChecks'
+import type {
+  LocateSentenceCheck,
+  MeaningChoiceCheck,
+  ReadingPassage,
+  WeeklyTransferProbe,
+} from '../engine/types'
 import { verifyLexicalCoverage } from '../engine/verifier'
 import { THEMES, accentContrasts } from './accentContrast'
 import { clipFile, isWindowsSafe } from './clipFile'
 import { tierOfStage } from './contentTiers'
 import type { LoadedLanguage } from './index'
 import { FLAG_IDS, type LanguageInfo } from './manifest'
+import { huntMeaning } from './storyChecks'
 
 /**
  * What every pack must keep, whatever its language. The same rules serve `npm run check-pack`,
@@ -182,6 +193,10 @@ function infoProblems({ info, pack, seed }: CheckedPack, css: string): string[] 
   if (!FLAG_IDS.includes(info.flagId)) problems.push(`meta.ts: no flag "${info.flagId}"`)
   // Counted as a reader sees them: a letter with its points is one.
   if ([...new Intl.Segmenter().segment(info.scriptGlyph)].length !== 1) problems.push(`meta.ts: scriptGlyph "${info.scriptGlyph}" is not one letter`)
+  const { speechRecognitionLang: heardAs } = info
+  if (heardAs !== undefined && !(/^[a-z]{2,3}-[A-Z]{2}$/.test(heardAs) && heardAs.split('-')[0] === pack.l2Code.split('-')[0])) {
+    problems.push(`meta.ts: speechRecognitionLang "${heardAs}" is not a region of ${pack.l2Code}`)
+  }
   // An article would have to merge with the preposition in "your progress in ...".
   if (info.displayNameL1.startsWith('ה')) problems.push('meta.ts: displayNameL1 starts with an article')
   for (const theme of THEMES) {
@@ -243,9 +258,8 @@ function textProblems({ pack, seed, jobs }: CheckedPack): string[] {
       problems.push(`${kind} "${id}" covers ${(coverageRatio * 100).toFixed(1)}%; no entry for: ${unknownLemmas.join(', ')}`)
     }
   }
-  for (const { id, kind, phrases, verifiedCoverage, comprehensionQuestions, shadowingSentenceIndices } of seed.passages) {
+  for (const { id, phrases, verifiedCoverage, shadowingSentenceIndices } of seed.passages) {
     cover('passage', id, phrases.map(({ text }) => text).join(pack.isUnspaced ? '' : ' '), verifiedCoverage)
-    if (kind !== 'dialogue' && !comprehensionQuestions.length) problems.push(`passage "${id}" has no questions`)
     const count = splitSentences(phrases).length
     if (shadowingSentenceIndices.some((i) => i < 0 || i >= count)) problems.push(`passage "${id}" repeats a sentence beyond its ${count}`)
   }
@@ -265,6 +279,54 @@ function textProblems({ pack, seed, jobs }: CheckedPack): string[] {
   const titles = new Set(seed.passages.map(({ title }) => title))
   for (const { id, text } of seed.semanticProbeItems) if (practised.has(text)) problems.push(`probe word "${id}" is heard in practice`)
   for (const { id, title } of seed.probePassages) if (titles.has(title)) problems.push(`probe "${id}" has the title of a passage`)
+  return problems
+}
+
+/** Longer than this, and three answers do not fit a phone at a glance. */
+const MAX_OPTION_LENGTH = 70
+
+/** The three checks at the end of every story, all graded on the device. */
+function storyProblems({ pack, seed }: CheckedPack): string[] {
+  const units = seed.createUnits(NOW)
+  const meaningOf = huntMeaning(seed)
+  const problemsOf = ({ phrases, comprehensionQuestions: checks }: ReadingPassage): string[] => {
+    const wrong: string[] = []
+    const story = splitStoryWords(phrases, pack)
+    if (story.parts.some((parts, i) => parts.map(({ text }) => text).join('') !== phrases[i]!.text)) {
+      wrong.push('loses text when it is split into words')
+    }
+    const hunt = selectWordHunt(phrases, units, pack, meaningOf, story)
+    if (!hunt) wrong.push('has no word of the lexicon to look for')
+    else if (meaningOf(hunt.unitId)!.includes(units.find((unit) => unit.id === hunt.unitId)!.text)) {
+      wrong.push(`gives away the word "${hunt.unitId}" in its meaning`)
+    }
+
+    const locate = checks.filter((check) => check.type === 'locate_sentence')
+    const choice = checks.filter((check) => check.type === 'meaning_choice')
+    if (locate.length !== 1 || choice.length !== 1 || checks.length !== 2) {
+      return [...wrong, 'needs one locate_sentence and one meaning_choice']
+    }
+    const [{ prompt, correctSentenceIndex }] = locate as [LocateSentenceCheck]
+    const count = splitSentences(phrases).length
+    if (!prompt.trim()) wrong.push('asks nothing in locate_sentence')
+    if (!Number.isInteger(correctSentenceIndex) || correctSentenceIndex < 0 || correctSentenceIndex >= count) {
+      wrong.push(`looks for sentence ${correctSentenceIndex}, and has ${count}`)
+    }
+    const [{ prompt: question, options, correctIndex, explanationL1 }] = choice as [MeaningChoiceCheck]
+    if (!question.trim() || !explanationL1.trim()) wrong.push('needs a question and an explanation in meaning_choice')
+    if (options.length !== MEANING_OPTION_COUNT || repeated(options).length || options.some((option) => !option.trim())) {
+      wrong.push(`needs ${MEANING_OPTION_COUNT} different answers in meaning_choice`)
+    }
+    if (options.some(({ length }) => length > MAX_OPTION_LENGTH)) wrong.push(`has an answer above ${MAX_OPTION_LENGTH} characters`)
+    if (!Number.isInteger(correctIndex) || !options[correctIndex]) wrong.push(`has no answer ${correctIndex}`)
+    return wrong
+  }
+  const stories = seed.passages.filter(({ kind }) => kind !== 'dialogue')
+  const problems = stories.flatMap((story) => problemsOf(story).map((problem) => `story "${story.id}" ${problem}`))
+  const ids = new Set(units.map(({ id }) => id))
+  for (const id of seed.unclearInStories ?? []) if (!ids.has(id)) problems.push(`unclearInStories names "${id}", which does not exist`)
+  const places = new Set(stories.flatMap(({ comprehensionQuestions }) => comprehensionQuestions.flatMap((check) => (check.type === 'meaning_choice' ? [check.correctIndex] : []))))
+  if (stories.length > MEANING_OPTION_COUNT && places.size < MEANING_OPTION_COUNT) problems.push('the right answer of meaning_choice is never in some place')
   return problems
 }
 
@@ -351,6 +413,7 @@ export function checkPack(checked: CheckedPack, css: string): Record<string, str
     'unique ids': idProblems(checked),
     'words of passages and probes': textProblems(checked),
     'braces in texts': braceProblems(checked),
+    'checks of stories': storyProblems(checked),
     drills: drillProblems(checked),
     'names of clips': clipProblems(checked),
   }

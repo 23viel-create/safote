@@ -9,7 +9,7 @@ import { BackupSection } from './BackupSection'
 import { OfflineSection } from './OfflineSection'
 import { usePreferences } from './PreferencesContext'
 import { VersionSection } from './VersionSection'
-import { AdvancedModeSwitch } from './toggles'
+import { AdvancedModeSwitch, SpeechCheckSwitch, StoryIntroSwitch } from './toggles'
 
 const REASSURANCE = 'רמות שכבר השגתם לעולם לא יורדות.'
 
@@ -82,7 +82,9 @@ export function SettingsDrawer({ onRediagnose, onClose }: SettingsDrawerProps) {
           className="size-6 shrink-0 accent-(--accent)"
         />
       </label>
-      <div className="mt-3">
+      <div className="mt-3 flex flex-col gap-3">
+        <StoryIntroSwitch />
+        <SpeechCheckSwitch />
         <AdvancedModeSwitch />
       </div>
       <div className="mt-4 border-t border-line pt-4">

@@ -666,6 +666,34 @@ export interface ComprehensionQuestion {
   modelAnswer: string
 }
 
+/**
+ * Finding the sentence of a story that proves something. Answered inside the text, so it can be
+ * graded without a word of open writing.
+ */
+export interface LocateSentenceCheck {
+  type: 'locate_sentence'
+  id: string
+  /** Written in L1. */
+  prompt: string
+  /** Position in `splitSentences(passage.phrases)`. */
+  correctSentenceIndex: number
+}
+
+/** One short question about the meaning of a story, with three plausible answers in L1. */
+export interface MeaningChoiceCheck {
+  type: 'meaning_choice'
+  id: string
+  /** Written in L1. */
+  prompt: string
+  options: readonly string[]
+  correctIndex: number
+  /** One sentence shown after the answer. */
+  explanationL1: string
+}
+
+/** What a pack writes for each story. The hunt for a word is made by the engine instead. */
+export type StoryCheck = LocateSentenceCheck | MeaningChoiceCheck
+
 export interface ReadingPassage {
   id: string
   pairId: string
@@ -686,7 +714,8 @@ export interface ReadingPassage {
   speakingPromptL1: string
   /** Brief L2 keywords that trigger recall; never full sentences to read aloud. */
   speakingCues: string[]
-  comprehensionQuestions: ComprehensionQuestion[]
+  /** One of each kind for a story; none for a dialogue or a generated text. */
+  comprehensionQuestions: readonly StoryCheck[]
 }
 
 /** Build-time guided dialogue step (Milestone 4). */

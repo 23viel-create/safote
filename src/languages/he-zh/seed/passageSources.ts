@@ -1,4 +1,3 @@
-import type { ComprehensionQuestion } from '../../../engine/types'
 import { latePassages } from './passageSourcesLate'
 
 export interface PassageSource {
@@ -11,7 +10,6 @@ export interface PassageSource {
   shadowingSentenceIndices: number[]
   speakingPromptL1: string
   speakingCues: string[]
-  comprehensionQuestions: ComprehensionQuestion[]
 }
 
 const earlyPassages: readonly PassageSource[] = [
@@ -47,20 +45,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 1, 5],
     speakingPromptL1: 'ספרו על היום שלכם: מתי קמים, מה עושים, ומתי חוזרים.',
     speakingCues: ['我 早上 …… 点 起床', '然后', '晚上 我 ……'],
-    comprehensionQuestions: [
-      {
-        id: 'my-day-1',
-        prompt: 'איך הוא מגיע לעבודה?',
-        expectedConcepts: [['走路', '十 分钟', 'ברגל', 'הולך', 'הליכה', 'עשר דקות']],
-        modelAnswer: '走路 ， 十 分钟 。',
-      },
-      {
-        id: 'my-day-2',
-        prompt: 'מה החתול עושה בערב?',
-        expectedConcepts: [['坐', '看着', '桌子', 'יושב', 'מסתכל', 'על השולחן', 'שולחן']],
-        modelAnswer: '猫 坐 在 桌子 上 ， 看着 他 写 字 。',
-      },
-    ],
   },
   {
     id: 'a-cup-of-coffee',
@@ -92,20 +76,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 4, 5],
     speakingPromptL1: 'הזמינו משהו בבית קפה: מה, באיזה גודל, וכמה זה עולה.',
     speakingCues: ['我 要 一 杯 ……', '多少 钱 ？', '谢谢'],
-    comprehensionQuestions: [
-      {
-        id: 'a-cup-of-coffee-1',
-        prompt: 'כמה עלה הקפה?',
-        expectedConcepts: [['二十五', '25', 'עשרים וחמש', 'עשרים וחמישה']],
-        modelAnswer: '二十五 块 。',
-      },
-      {
-        id: 'a-cup-of-coffee-2',
-        prompt: 'מה הוא קיבל במתנה?',
-        expectedConcepts: [['蛋糕', 'עוגה', 'חתיכת עוגה']],
-        modelAnswer: '一 块 蛋糕 。',
-      },
-    ],
   },
   {
     id: 'the-market-cat',
@@ -138,20 +108,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 3, 4],
     speakingPromptL1: 'אתם בשוק: שאלו כמה עולים התפוחים, ובקשו הנחה.',
     speakingCues: ['苹果 怎么 卖 ？', '太 贵 了', '便宜 一点儿 吧'],
-    comprehensionQuestions: [
-      {
-        id: 'the-market-cat-1',
-        prompt: 'כמה עלו התפוחים בסוף?',
-        expectedConcepts: [['四 块 五', '4.5', '4.50', 'ארבע וחצי', 'ארבעה וחצי', 'ארבע חמישים']],
-        modelAnswer: '四 块 五 一 斤 。',
-      },
-      {
-        id: 'the-market-cat-2',
-        prompt: 'למה הילדה אומרת שצריך לקרוא לחתול ״חמש־חמש״?',
-        expectedConcepts: [['鱼', '一 条', '五 条', 'דג', 'דגים', 'עוד דג', 'חמישה דגים']],
-        modelAnswer: '因为 今天 它 吃 了 五 条 鱼 。',
-      },
-    ],
   },
   {
     id: 'new-job',
@@ -183,20 +139,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 1, 3],
     speakingPromptL1: 'ספרו על היום הראשון בעבודה או בלימודים: איפה זה היה, ומי עזר לכם.',
     speakingCues: ['我 在 …… 工作', '我 很 紧张', '同事 帮 我'],
-    comprehensionQuestions: [
-      {
-        id: 'new-job-1',
-        prompt: 'מה הייתה הבעיה עם המחשב?',
-        expectedConcepts: [['打不开', '不 开', 'לא נדלק', 'לא נפתח', 'לא עבד', 'לא עובד']],
-        modelAnswer: '电脑 打不开 。',
-      },
-      {
-        id: 'new-job-2',
-        prompt: 'למה הוא נרגע בסוף?',
-        expectedConcepts: [['听不懂', '没 听懂', 'לא מבינה', 'גם היא לא מבינה', 'גם היא', 'לא מבינים']],
-        modelAnswer: '因为 小王 有时候 也 听不懂 。',
-      },
-    ],
   },
   {
     id: 'train-to-beijing',
@@ -226,20 +168,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 1, 3],
     speakingPromptL1: 'ספרו על נסיעה: מתי, במה, לאן, ואת מי פגשתם.',
     speakingCues: ['我 坐 火车 去 ……', '…… 点 开', '我 旁边 坐着 ……'],
-    comprehensionQuestions: [
-      {
-        id: 'train-to-beijing-1',
-        prompt: 'מה היה בתיק הגדול?',
-        expectedConcepts: [['吃 的 东西', '东西', '喜欢 吃', 'אוכל', 'דברים שהבן אוהב', 'דברים לאכול']],
-        modelAnswer: '他 儿子 喜欢 吃 的 东西 。',
-      },
-      {
-        id: 'train-to-beijing-2',
-        prompt: 'מה הבן עושה בבייג׳ינג?',
-        expectedConcepts: [['工作', 'עובד', 'עבודה']],
-        modelAnswer: '他 在 北京 工作 。',
-      },
-    ],
   },
 ]
 

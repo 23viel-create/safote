@@ -417,8 +417,6 @@ describe('passages', () => {
     if (isDialogue(passage)) {
       expect(passage.phrases.length).toBeGreaterThanOrEqual(4)
       expect(passage.phrases.length).toBeLessThanOrEqual(6)
-    } else {
-      expect(passage.comprehensionQuestions).toHaveLength(2)
     }
   })
 

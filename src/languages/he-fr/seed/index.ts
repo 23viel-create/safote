@@ -22,6 +22,7 @@ export const heFrSeed: SeedPack = {
   patterns: seedPatterns,
   foundations: seedFoundations,
   passages: buildSeedPassages(heFrPack),
+  unclearInStories: ['le-monde', 'c-est-a-dire'],
   hvpt: seedHvpt,
   probePassages: buildSeedProbePassages(heFrPack),
   semanticProbeItems: seedSemanticProbeItems,

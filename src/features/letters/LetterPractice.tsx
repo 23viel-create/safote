@@ -5,6 +5,7 @@ import { TargetText } from '../../components/TargetText'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import {
   buildLetterPracticeQueue,
+  type LetterDrill,
   isLetterDone,
   letterMasteryRatio,
   markLetterIntroduced,
@@ -55,6 +56,7 @@ export function LetterPractice({
   const [start, setStart] = useState(createRound)
   const [index, setIndex] = useState(0)
   const answeredRef = useRef(false)
+  const [results, setResults] = useState<LetterResults>(NO_LETTER_RESULTS)
   const drill = start.queue[index]
 
   useScrollToTop(`${round}-${index}`)
@@ -101,6 +103,11 @@ export function LetterPractice({
               symbol={symbol}
               group={groups.find(({ id }) => id === symbol.groupId)!}
               onAnswer={(isCorrect) => {
+                setResults(({ answered, correct, missed }) => ({
+                  answered: answered + 1,
+                  correct: correct + (isCorrect ? 1 : 0),
+                  missed: isCorrect ? missed : [...missed, drill],
+                }))
                 updateLetter(symbol.id, (current) =>
                   recordLetterAttempt(current, isCorrect, new Date()),
                 )
@@ -113,8 +120,11 @@ export function LetterPractice({
           <PracticeSummary
             start={start}
             isSingle={target.symbolId !== undefined}
-            onRepeat={() => {
-              setStart(createRound())
+            results={results}
+            onRepeat={(missed) => {
+              const next = createRound()
+              setStart(missed ? { ...next, queue: [...missed] } : next)
+              setResults(NO_LETTER_RESULTS)
               setIndex(0)
               setRound(round + 1)
             }}
@@ -126,16 +136,26 @@ export function LetterPractice({
   )
 }
 
+interface LetterResults {
+  answered: number
+  correct: number
+  missed: readonly LetterDrill[]
+}
+
+const NO_LETTER_RESULTS: LetterResults = { answered: 0, correct: 0, missed: [] }
+
 interface PracticeSummaryProps {
   start: StartingPoint & { queue: readonly { symbolId: string }[] }
   /** One symbol was practiced on its own. */
   isSingle: boolean
-  onRepeat: () => void
+  results: LetterResults
+  /** A new round, or exactly these once more. */
+  onRepeat: (missed?: readonly LetterDrill[]) => void
   onClose: () => void
 }
 
 /** What the round moved, and each symbol in it. */
-function PracticeSummary({ start, isSingle, onRepeat, onClose }: PracticeSummaryProps) {
+function PracticeSummary({ start, isSingle, results, onRepeat, onClose }: PracticeSummaryProps) {
   const { symbols, copyL1 } = useActivePack().scriptSystem
   const { letters } = useLearner()
   const practiced = symbols.filter(({ id }) => start.queue.some(({ symbolId }) => symbolId === id))
@@ -147,14 +167,23 @@ function PracticeSummary({ start, isSingle, onRepeat, onClose }: PracticeSummary
     <SessionComplete
       start={start}
       practicedL1={`${doneCount} מתוך ${symbols.length} כבר אצלכם`}
-      actions={
+      results={{
+        answered: results.answered,
+        correct: results.correct,
+        isVerified: false,
+        missed: results.missed,
+      }}
+      onRetry={() => onRepeat(results.missed.length > 0 ? results.missed : undefined)}
+      actions={(isRetryFirst) => (
         <>
-          <PrimaryButton onClick={onRepeat}>
-            {isSingle ? 'עוד סיבוב' : 'המשך לתרגול הבא'}
-          </PrimaryButton>
+          {!isRetryFirst && (
+            <PrimaryButton onClick={() => onRepeat()}>
+              {isSingle ? 'עוד סיבוב' : 'המשך לתרגול הבא'}
+            </PrimaryButton>
+          )}
           <SecondaryButton onClick={onClose}>{copyL1?.backL1 ?? 'חזרה לאותיות'}</SecondaryButton>
         </>
-      }
+      )}
     >
       <ul className="divide-y divide-line card rounded-2xl px-5">
         {practiced.map((symbol) => {

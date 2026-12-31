@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { PrimaryButton } from '../../components/buttons'
 import { ItemNote, useRefresher } from '../foundations/RefresherContext'
 import { IntroCard } from '../intro/IntroCard'
 import { useLearner } from '../learner/LearnerContext'
 import { useReportProgress } from '../session/SessionProgress'
+import { ItemScope } from '../session/SessionResults'
 import { HvptDrill } from './HvptDrill'
 import { OrthographicDrill } from './OrthographicDrill'
 import { SemanticFlash } from './SemanticFlash'
@@ -21,6 +22,8 @@ export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
   const [steps] = useState(createSteps)
   const [index, setIndex] = useState(0)
   const step = steps[index]
+
+  const item = useMemo(() => ({ kind: 'drill', step: step! }) as const, [step])
 
   useReportProgress(steps.length > 0 ? index / steps.length : 0)
 
@@ -41,6 +44,7 @@ export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
   const unit = step.kind === 'hvpt' ? undefined : units.find(({ id }) => id === step.unitId)
 
   return (
+    <ItemScope item={item}>
     <div key={index} className="animate-enter flex flex-1 flex-col gap-3">
       <ItemNote reasonL1={step.reasonL1} />
       {step.kind === 'hvpt' && <HvptDrill trial={step.trial} onDone={next} />}
@@ -48,5 +52,6 @@ export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
       {step.kind === 'orthographic' && unit && <OrthographicDrill unit={unit} onDone={next} />}
       {step.kind === 'semantic' && unit && <SemanticFlash unit={unit} onDone={next} />}
     </div>
+    </ItemScope>
   )
 }

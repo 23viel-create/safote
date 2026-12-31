@@ -22,6 +22,9 @@ import { DrillRunner } from '../warmup/DrillRunner'
 import { type DrillKind, buildDrillSteps, buildFocusedSteps } from '../warmup/buildDrillSteps'
 import { PassagePicker } from './PassagePicker'
 import { SessionProgressContext } from './SessionProgress'
+import { StoryChecks } from '../reading/StoryChecks'
+import { FoundationDrill } from '../foundations/FoundationDrill'
+import { type MissedItem, ResultsProvider, useResultsCollector } from './SessionResults'
 import { SessionComplete } from '../summary/SessionComplete'
 
 /** Exercises built on a passage. */
@@ -34,6 +37,14 @@ export type Launch =
   | { mode: SessionMode; focus: Focus; track?: undefined }
   /** A short session for one track. */
   | { mode: 'micro'; focus?: undefined; track: TrackId }
+  /** Only what went wrong in the session `origin`. */
+  | {
+      mode: 'micro'
+      focus?: undefined
+      track?: undefined
+      retry: readonly MissedItem[]
+      origin: Launch
+    }
 
 type Block = PlanStepKind | 'focus' | 'done'
 
@@ -46,6 +57,14 @@ const TITLES: Record<Block, string> = {
   speaking: 'דיבור בסבבים',
   focus: 'תרגול ממוקד',
   done: 'סיכום התרגול',
+}
+
+/** The block that asks a missed item again. */
+const RETRY_BLOCK: Record<MissedItem['kind'], Block> = {
+  foundation: 'foundation',
+  drill: 'words',
+  pattern: 'patterns',
+  story: 'reading',
 }
 
 const isDrill = (focus: Focus): focus is DrillKind =>
@@ -73,8 +92,14 @@ export function SessionScreen({ launch, onExit, onNext, onOpenCard }: SessionScr
     // A track session is offered only when there is one.
     plan: (launch.track && planTrack(launch.track)) || plan.sessions[launch.mode],
   }))
+  const retry = 'retry' in launch ? launch.retry : null
+  const missedOf = <K extends MissedItem['kind']>(kind: K) =>
+    (retry ?? []).filter((item): item is Extract<MissedItem, { kind: K }> => item.kind === kind)
+  const { results, recorder } = useResultsCollector()
   const [blocks] = useState<Block[]>(() =>
-    launch.focus === undefined
+    retry
+      ? [...new Set(retry.map(({ kind }) => RETRY_BLOCK[kind]))]
+      : launch.focus === undefined
       ? start.plan.steps.map(({ kind }) => kind)
       : [isDrill(launch.focus) ? 'focus' : launch.focus],
   )
@@ -90,8 +115,12 @@ export function SessionScreen({ launch, onExit, onNext, onOpenCard }: SessionScr
   const block = blocks[blockIndex] ?? 'done'
   const passage = passages.find(({ id }) => id === passageId)
   const { mode } = start.plan
-  const [cardId, setCardId] = useState(start.plan.foundation?.cardId)
+  const [cardId, setCardId] = useState(
+    retry ? missedOf('foundation')[0]?.cardId : start.plan.foundation?.cardId,
+  )
   const card = seed.foundations.find(({ id }) => id === cardId)
+
+  const missedPassage = passages.find(({ id }) => id === missedOf('story')[0]?.passageId)
 
   const isTalkFirst = openPassages(passages, start.snapshot.currentStage, 'reading').every(isDialogue)
   const readingTitle = (isTalkFirst && pack.coachCopy.stepLabels.dialogue) || TITLES.reading
@@ -128,16 +157,26 @@ export function SessionScreen({ launch, onExit, onNext, onOpenCard }: SessionScr
     setBlockIndex(blockIndex + 1)
   }
 
+  /** Done, but nothing for the log: a repeated check proves less than the first one. */
+  const advanceRepeated = () => {
+    setIsEarned(true)
+    advance()
+  }
+
   /** After a long or a calm session there is nothing more to ask for today. */
-  const nextLaunch: Launch | null = launch.track
+  const nextLaunch: Launch | null = retry
+    ? { mode: 'micro' }
+    : launch.track
     ? planTrack(launch.track) && launch
     : launch.focus || launch.mode === 'micro'
       ? { mode: 'micro' }
       : null
-  const exitLabel = launch.track ? 'חזרה למסלול' : 'חזרה למסך ראשי'
+  const origin = 'origin' in launch ? launch.origin : launch
+  const exitLabel = origin.track ? 'חזרה למסלול' : 'חזרה למסך ראשי'
 
   return (
     <SessionProgressContext value={setBlockProgress}>
+      <ResultsProvider value={recorder}>
       <RefresherProvider onOpenCard={onOpenCard}>
       <ScreenHeader
         title={block === 'reading' ? readingTitle : TITLES[block]}
@@ -148,7 +187,22 @@ export function SessionScreen({ launch, onExit, onNext, onOpenCard }: SessionScr
       />
 
       <main className="flex flex-1 flex-col pb-5">
-        {block === 'foundation' && card && (
+        {block === 'foundation' && card && retry && (
+          <FoundationDrill
+            key={card.id}
+            card={card}
+            itemIds={missedOf('foundation').flatMap((item) =>
+              item.cardId === card.id ? [item.itemId] : [],
+            )}
+            onFinish={() => {
+              const cardIds = [...new Set(missedOf('foundation').map((item) => item.cardId))]
+              const nextCard = cardIds[cardIds.indexOf(card.id) + 1]
+              if (nextCard) setCardId(nextCard)
+              else advanceRepeated()
+            }}
+          />
+        )}
+        {block === 'foundation' && card && !retry && (
           <FoundationLesson
             key={card.id}
             card={card}
@@ -164,7 +218,11 @@ export function SessionScreen({ launch, onExit, onNext, onOpenCard }: SessionScr
         )}
         {block === 'words' && (
           <DrillRunner
-            createSteps={() => buildDrillSteps(start.plan, drillSource)}
+            createSteps={() =>
+              retry
+                ? missedOf('drill').map(({ step }) => step)
+                : buildDrillSteps(start.plan, drillSource)
+            }
             onFinish={() => advance(block)}
           />
         )}
@@ -193,11 +251,20 @@ export function SessionScreen({ launch, onExit, onNext, onOpenCard }: SessionScr
                 : start.plan.patterns
             }
             load={launch.focus || launch.track ? FULL_LOAD : mode === 'micro' ? SHORT_LOAD : BRIDGE_LOAD}
+            repeated={retry ? missedOf('pattern').map(({ step }) => step) : undefined}
             onFinish={() => advance('patterns')}
             onSkip={() => advance()}
           />
         )}
-        {block === 'reading' && (
+        {block === 'reading' && retry && missedPassage && (
+          <StoryChecks
+            passage={missedPassage}
+            silentReadingMs={null}
+            repeated={missedOf('story').map(({ check }) => check)}
+            onDone={advanceRepeated}
+          />
+        )}
+        {block === 'reading' && !retry && (
           <ReadingStudio
             isCalm={mode === 'receptive_only'}
             planned={start.plan.passage}
@@ -228,8 +295,18 @@ export function SessionScreen({ launch, onExit, onNext, onOpenCard }: SessionScr
           <SessionComplete
             start={start}
             isEarned={isEarned}
-            actions={
-              nextLaunch ? (
+            results={results}
+            onRetry={() =>
+              onNext(
+                results.missed.length > 0
+                  ? { mode: 'micro', retry: results.missed, origin }
+                  : origin,
+              )
+            }
+            actions={(isRetryFirst) =>
+              isRetryFirst ? (
+                <SecondaryButton onClick={onExit}>{exitLabel}</SecondaryButton>
+              ) : nextLaunch ? (
                 <>
                   <PrimaryButton onClick={() => onNext(nextLaunch)}>המשך לתרגול הבא</PrimaryButton>
                   <SecondaryButton onClick={onExit}>{exitLabel}</SecondaryButton>
@@ -242,6 +319,7 @@ export function SessionScreen({ launch, onExit, onNext, onOpenCard }: SessionScr
         )}
       </main>
       </RefresherProvider>
+      </ResultsProvider>
     </SessionProgressContext>
   )
 }

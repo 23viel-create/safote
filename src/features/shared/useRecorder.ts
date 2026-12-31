@@ -36,14 +36,18 @@ export function useRecorder() {
     [],
   )
 
-  /** Returns whether recording has begun; otherwise `problem` says why not. */
-  const start = useCallback(async (): Promise<boolean> => {
+  /**
+   * @param recognizeLang Also asks the recognizer of the browser for the words.
+   * @returns Whether recording has begun; otherwise `problem` says why not.
+   */
+  const start = useCallback(async (recognizeLang?: string): Promise<boolean> => {
     setProblem(null)
     setStatus('starting')
     feedbackService.setPaused(true)
     try {
       await audioRecorderService.start({
         onLevel: (level01) => levelListenersRef.current.forEach((listener) => listener(level01)),
+        ...(recognizeLang && { recognizeLang }),
       })
       setStatus('recording')
       return true

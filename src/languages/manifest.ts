@@ -23,6 +23,11 @@ export interface LanguageInfo {
   readonly scriptTabLabel?: string
   /** Marks what is active and what was achieved. At least 4.5:1 on every surface of its theme. */
   readonly accentColor: { readonly light: string; readonly dark: string }
+  /**
+   * What the browser's speech recognition calls this language, such as `es-ES`. Left out where it
+   * is not reliable: then speaking is compared with the recording, on the device alone.
+   */
+  readonly speechRecognitionLang?: string
 }
 
 /** One for each of the 21 planned languages, all drawn already. */

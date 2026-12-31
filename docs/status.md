@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.10b complete: a new language is added without touching a shared file. **10 of 21 planned languages** (`he-en` to `he-he`) reach stage 12 of 12 offline. **Next:** Milestones 5.11 to 5.21, the other 11, in parallel waves of two or three branches. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
+**Current:** Milestone 5.10c complete: a monkey that reacts, speaking that is checked, and stories with three graded checks, in all languages. **10 of 21 planned languages** (`he-en` to `he-he`) reach stage 12 of 12 offline. **Next:** Milestones 5.11 to 5.21, the other 11, in parallel waves of two or three branches. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
 
 ## Milestones
 
@@ -34,6 +34,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.9b** — Product-grade interface: icons, SVG flags, an accent and a letter for each language, renamed tabs, and an end screen with bars from before to after
 - [x] **Milestone 5.10** — Full `he-he` pack to stage 12, for native speakers: response time after right answers, three tiers from error to myth, labels without "translation"
 - [x] **Milestone 5.10b** — Language factory: languages, voices and tests found by folder, all 21 flags, and three tools (`check-pack`, `qa-audio.py`, `smoke-browser.mjs`)
+- [x] **Milestone 5.10c** — Living monkey and clear verdicts, speaking check from 50% likeness with a local fallback, guided stories with three checks
 - [ ] **Milestone 5.11** — `he-tl` (טאגאלוג), `order: 11`, flag `ph`
 - [ ] **Milestone 5.12** — `he-uk` (אוקראינית), `order: 12`, flag `ua`
 - [ ] **Milestone 5.13** — `he-pt` (פורטוגזית), `order: 13`, flag `br`
@@ -49,7 +50,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 ## Milestone 0 notes
 
-- `SpeechToTextService` is an unavailable stub.
+- `SpeechToTextService` was an unavailable stub. Milestone 5.10c added browser recognition in `speechRecognition.ts`.
 - `ts-fsrs` stays on 5.4.2 because 6.x requires Node ≥ 24.
 
 ## Milestone 1 notes
@@ -301,7 +302,21 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - **New fonts:** Greek (18 KB) and `ă ș ț` (3 KB). Styles for Thai, Devanagari and Hangul use the fonts of the device and have not been tried with real text yet.
 - Checked in Chromium with the new script: `he-he` with `he-es`, `he-ar` and `he-ja`. Not checked on a phone.
 
+## Milestone 5.10c notes
+
+- **For a new language:** write `seed/storyChecks.ts` (one `locate_sentence` and one `meaning_choice` for each story), and set `speechRecognitionLang` where browsers recognize the language well. `check-pack` and `packContract.test.ts` report what is missing. The rest comes by itself.
+- **Recording stays raw samples.** The request named `MediaRecorder`; it was not used, because it had failed on real microphones and was replaced earlier for that reason.
+- **The local check compares rhythm and length, not words.** In a trial, 59% of other sentences passed it, so the learner still confirms by ear.
+- **The sad monkey also ends a perfect exercise in which nothing rose,** as the rule was requested.
+- **Found on the way:** `c'est` in French stories was linked to `c'est-à-dire`. Fixed in the link only.
+- No clip was recorded or changed: all 6,994 have the checksums they had before. Level rules, ids and the database schema are unchanged.
+- The files loaded on start grew by 11 KB (217 KB compressed).
+- Checked in Chromium with a simulated microphone and recognizer, in the ten languages. Not checked on a phone, above all whether the microphone and the recognizer work at the same time there.
+
 ## Open items
+
+- **The 200 written story checks need review** by speakers of each language, together with the stories.
+- **Speaking on real phones:** try a silent, a wrong and a right attempt, on Android and iOS, online and offline.
 
 - **`he-he` needs a Hebrew language editor's review.** Nobody has checked the rulings (above all what is marked red and what is marked as a myth), the vowel points or the clips by ear. Listen first to the pairs `אני יעשה`, `אני מֵכִיר` and `ותיק`.
 

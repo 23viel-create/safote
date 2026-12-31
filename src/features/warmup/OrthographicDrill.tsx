@@ -11,6 +11,8 @@ import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
 import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
+import { useSessionResults } from '../session/SessionResults'
+import { ItemVerdict, VerdictSlot } from '../shared/ItemVerdict'
 import { useClipPlayer } from '../shared/useClipPlayer'
 import { useSilentFade } from '../shared/useSilentFade'
 import { useTaughtText } from '../shared/useTaughtText'
@@ -27,8 +29,10 @@ export function OrthographicDrill({ unit, onDone }: { unit: LexicalUnit; onDone:
   const pack = useActivePack()
   const { updateUnit } = useLearner()
   const { noteMiss } = useRefresher()
+  const { record } = useSessionResults()
 
   const review = ({ isCorrect, isSlow }: OrthographicAnswer) => {
+    record(isCorrect)
     // No RT is passed on purpose: typing time would distort the unit's semantic RT.
     updateUnit(unit.id, (current) =>
       recordReadingRecall(
@@ -171,19 +175,17 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
       )}
 
       {onDone && (
-        <div role="status" className="h-14 text-center">
+        <VerdictSlot>
           {answer && (
-            <div className="animate-enter">
-              <p className={`font-semibold ${answer.isCorrect ? 'text-success' : 'text-warn'}`}>
-                {answer.isCorrect ? 'נכון' : 'כך כותבים את המילה'}
-              </p>
-              {answer.isCorrect && variants.length > 0 && (
-                <p data-spelling-hint className="text-sm text-muted">
-                  <MixedText isPlain>{variants.join('. ')}</MixedText>
-                </p>
-              )}
-              {!answer.isCorrect && (
-                <p className="text-sm text-muted">
+            <ItemVerdict isCorrect={answer.isCorrect}>
+              {answer.isCorrect ? (
+                variants.length > 0 && (
+                  <p data-spelling-hint className="text-muted">
+                    <MixedText isPlain>{variants.join('. ')}</MixedText>
+                  </p>
+                )
+              ) : (
+                <p className="text-muted">
                   כתבתם:{' '}
                   <TargetText>
                     {letters.map(({ text, isRight }, i) =>
@@ -196,11 +198,12 @@ export function OrthographicTask({ unit, onAnswer, onDone }: OrthographicTaskPro
                       ),
                     )}
                   </TargetText>
+                  . הכתיב הנכון למעלה.
                 </p>
               )}
-            </div>
+            </ItemVerdict>
           )}
-        </div>
+        </VerdictSlot>
       )}
 
       {bank && (

@@ -78,26 +78,6 @@ but a *bet*ter *ques*tion. | אלא שאלה טובה יותר.
     shadowingSentenceIndices: [2, 3, 5],
     speakingPromptL1: 'ספרו על הישיבה של יום שני ועל מה שהשתנה בה.',
     speakingCues: ['two long hours', 'one simple question', 'half an hour', 'coffee and stories'],
-    comprehensionQuestions: [
-      {
-        id: 'monday-meeting-q1',
-        prompt: 'למה המספר ניהל את הישיבה, ומה הוא עשה בהתחלה?',
-        expectedConcepts: [
-          ['ill', 'sick', 'not there'],
-          ['question', 'ask', 'need'],
-        ],
-        modelAnswer: 'The head of the office was ill, and he asked one simple question.',
-      },
-      {
-        id: 'monday-meeting-q2',
-        prompt: 'מה מנהלת המשרד חשבה על הישיבות הארוכות, וכמה זמן נפגשים היום?',
-        expectedConcepts: [
-          ['bored', 'not like', 'not enjoy'],
-          ['half', 'short', 'less'],
-        ],
-        modelAnswer: 'She was bored too, and now they meet for half an hour.',
-      },
-    ],
   },
   {
     id: 'music-at-ten',
@@ -167,26 +147,6 @@ that it was *her* i*de*a. | שזה היה הרעיון שלה.
     shadowingSentenceIndices: [1, 4, 7],
     speakingPromptL1: 'ספרו על השכן מלמעלה ועל המוזיקה שלו.',
     speakingCues: ['loud music at ten', 'cake', 'old photo', 'dancing at seven'],
-    comprehensionQuestions: [
-      {
-        id: 'music-at-ten-q1',
-        prompt: 'למה המוזיקה הייתה חזקה כל כך, ולמה האיש השמיע אותה דווקא בעשר?',
-        expectedConcepts: [
-          ['hear', 'old', 'ear'],
-          ['dance', 'wife', 'woman'],
-        ],
-        modelAnswer: 'He cannot hear well, and he danced to this music with his wife at ten.',
-      },
-      {
-        id: 'music-at-ten-q2',
-        prompt: 'מה הציעה הבת, ומה המשפחה עושה עכשיו בערבים?',
-        expectedConcepts: [
-          ['seven', 'early', 'earlier', 'dance'],
-          ['cake', 'kitchen', 'story', 'listen', 'eat', 'visit'],
-        ],
-        modelAnswer: 'She asked him to play it at seven. Now they eat cake with him and listen to his stories.',
-      },
-    ],
   },
   {
     id: 'too-much-salt',
@@ -255,26 +215,6 @@ Do *not* *tell* her." | לא לספר לה.״
     shadowingSentenceIndices: [0, 3, 9],
     speakingPromptL1: 'ספרו על האב, על המטבח ועל המחברת הקטנה.',
     speakingCues: ['black rice', 'too much salt', 'a small book', 'every Friday'],
-    comprehensionQuestions: [
-      {
-        id: 'too-much-salt-q1',
-        prompt: 'למה האב התחיל לבשל, ומה לא הצליח לו? נסו להיזכר בדבר אחד.',
-        expectedConcepts: [
-          ['arm', 'hurt'],
-          ['rice', 'chicken', 'salt', 'black'],
-        ],
-        modelAnswer: 'My mother hurt her arm. The rice was black and the chicken had too much salt.',
-      },
-      {
-        id: 'too-much-salt-q2',
-        prompt: 'מה הוא רשם במחברת, ומה קורה היום בימי שישי?',
-        expectedConcepts: [
-          ['long', 'hot', 'much', 'everything', 'wrong', 'food'],
-          ['cook', 'together'],
-        ],
-        modelAnswer: 'He wrote down everything: how long, how hot and how much. Now they cook together.',
-      },
-    ],
   },
   {
     id: 'second-price',
@@ -342,26 +282,6 @@ or to *have* the *plate*. | או שתהיה לי הצלחת.
     shadowingSentenceIndices: [2, 3, 6],
     speakingPromptL1: 'ספרו על הצלחת הכחולה ועל שני המחירים שלה.',
     speakingCues: ['blue plate', 'half the price', 'an hour later', 'to win or have'],
-    comprehensionQuestions: [
-      {
-        id: 'second-price-q1',
-        prompt: 'מה המספר רצה לקנות, ולמה הוא הלך משם?',
-        expectedConcepts: [
-          ['plate'],
-          ['price', 'high', 'expensive', 'half', 'call', 'less'],
-        ],
-        modelAnswer: 'He wanted a blue plate for his mother, but the price was too high.',
-      },
-      {
-        id: 'second-price-q2',
-        prompt: 'למי מיועד המחיר הראשון, ולמי המחיר השני?',
-        expectedConcepts: [
-          ['win'],
-          ['plate', 'want it', 'buy'],
-        ],
-        modelAnswer: 'The first price is for a person who wants to win, and the second is for a person who wants the plate.',
-      },
-    ],
   },
   {
     id: 'last-shop',
@@ -427,26 +347,6 @@ on the *door*: | על הדלת:
     shadowingSentenceIndices: [1, 6, 10],
     speakingPromptL1: 'ספרו על החנות האחרונה ברחוב ועל הרדיו של הבחורה.',
     speakingCues: ['old radios', 'a coffee company', "the aunt's radio", 'a new line'],
-    comprehensionQuestions: [
-      {
-        id: 'last-shop-q1',
-        prompt: 'מה החבר הציע לדוד לעשות עם החנות, ולמה?',
-        expectedConcepts: [
-          ['rent', 'coffee', 'close'],
-          ['money', 'less work', 'work'],
-        ],
-        modelAnswer: 'He told him to rent the shop to a coffee company and have more money.',
-      },
-      {
-        id: 'last-shop-q2',
-        prompt: 'למה הבחורה בכתה, ומה חדש היום בחנות?',
-        expectedConcepts: [
-          ['aunt', 'voice', 'radio', 'listen'],
-          ['coffee', 'line', 'door'],
-        ],
-        modelAnswer: 'She heard the voice that her aunt used to listen to. Today the shop also has coffee.',
-      },
-    ],
   },
   {
     id: 'four-pages',
@@ -514,25 +414,5 @@ that I *send*. | שאני שולחת.
     shadowingSentenceIndices: [0, 9, 10],
     speakingPromptL1: 'ספרו על מה שהמספרת כתבה לאחיה, ועל מה שהיא עושה היום.',
     speakingCues: ['two in the morning', 'Saturday call', 'one missing line', 'one night'],
-    comprehensionQuestions: [
-      {
-        id: 'four-pages-q1',
-        prompt: 'למה היא כתבה לאחיה, ולמה לא שלחה את מה שכתבה?',
-        expectedConcepts: [
-          ['hurt', 'forget', 'day', 'sorry'],
-          ['tired', 'bed', 'sleep', 'book'],
-        ],
-        modelAnswer: 'He forgot an important day and hurt her. She was too tired to send the pages.',
-      },
-      {
-        id: 'four-pages-q2',
-        prompt: 'איזו שורה הייתה חסרה, ומה היא עושה היום לפני שהיא שולחת?',
-        expectedConcepts: [
-          ['miss'],
-          ['night', 'wait', 'keep', 'morning'],
-        ],
-        modelAnswer: 'The line was "I miss you". Now she keeps the pages for one night.',
-      },
-    ],
   },
 ]

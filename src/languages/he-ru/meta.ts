@@ -10,4 +10,5 @@ export const meta: LanguageInfo = {
   flagId: 'ru',
   scriptGlyph: 'Я',
   accentColor: { light: '#46549c', dark: '#b0b9f0' },
+  speechRecognitionLang: 'ru-RU',
 }

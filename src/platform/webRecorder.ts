@@ -1,7 +1,13 @@
 import { RecorderError, classifyMicrophoneError, logFailure } from './errors'
 import { ANALYSIS_RATE, encodeWav, resample } from './pcm'
 import { type PcmCapture, openPcmCapture } from './pcmCapture'
-import type { AudioRecorderService, RecordingOptions } from './types'
+import { webSpeechToText } from './speechRecognition'
+import type {
+  AudioRecorderService,
+  RecordingOptions,
+  SpeechListener,
+  SpeechToTextService,
+} from './types'
 
 const CONSTRAINTS: MediaStreamConstraints = {
   // Automatic gain would lift the background during pauses and hide them from analysis.
@@ -10,6 +16,7 @@ const CONSTRAINTS: MediaStreamConstraints = {
 
 interface ActiveRecording {
   capture: PcmCapture
+  listener: SpeechListener | null
   release(): void
 }
 
@@ -27,7 +34,9 @@ async function openMicrophone(): Promise<MediaStream> {
   }
 }
 
-export function createWebRecorder(): AudioRecorderService {
+export function createWebRecorder(
+  recognizer: SpeechToTextService = webSpeechToText,
+): AudioRecorderService {
   let active: ActiveRecording | null = null
   /** Changes whenever an attempt is superseded, so that its late results are dropped. */
   let generation = 0
@@ -35,12 +44,13 @@ export function createWebRecorder(): AudioRecorderService {
 
   const abandon = () => {
     generation++
+    active?.listener?.cancel()
     active?.release()
     active = null
   }
 
   return {
-    async start({ onLevel }: RecordingOptions = {}) {
+    async start({ onLevel, recognizeLang }: RecordingOptions = {}) {
       abandon()
       const attempt = generation
       const stream = await openMicrophone()
@@ -52,7 +62,11 @@ export function createWebRecorder(): AudioRecorderService {
       try {
         if (attempt === generation) capture = await openPcmCapture(stream, onLevel)
         if (attempt !== generation || !capture) throw new RecorderError('cancelled')
-        active = { capture, release }
+        const listener =
+          recognizeLang && recognizer.isAvailable()
+            ? recognizer.listen(recognizeLang, stream.getTracks()[0])
+            : null
+        active = { capture, listener, release }
       } catch (error) {
         release()
         throw error
@@ -61,9 +75,11 @@ export function createWebRecorder(): AudioRecorderService {
 
     async stop() {
       if (!active) throw new RecorderError('not_recording')
-      const { capture, release } = active
+      const { capture, listener, release } = active
       active = null
       const attempt = generation
+      // Asked to finish while its track is still alive.
+      const transcripts = listener?.finish() ?? Promise.resolve(null)
       // The microphone and the engine close only after the last samples have arrived.
       const recorded = await capture.finish().finally(release)
       if (attempt !== generation) throw new RecorderError('cancelled')
@@ -83,6 +99,7 @@ export function createWebRecorder(): AudioRecorderService {
         durationMs: (recorded.samples.length / recorded.sampleRate) * 1000,
         pcmSamples: samples,
         sampleRate,
+        transcripts,
       }
     },
 

@@ -44,23 +44,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 7, 10],
     speakingPromptL1: 'ספרו על הערב הראשון בדירה: מה הם חיפשו, מה מצאו במקום זה, ומי צלצל בדלת.',
     speakingCues: ['коро́бка', 'письмо́', 'сосе́дка', 'суп'],
-    comprehensionQuestions: [
-      {
-        id: 'first-evening-1',
-        prompt: 'מה הם מצאו בקופסה שכתוב עליה ״מטבח״?',
-        expectedConcepts: [['письма', 'письмо', 'מכתבים', 'מכתב', 'המכתבים', 'מכתבים ישנים', 'מכתבי אהבה']],
-        modelAnswer: 'Они́ нашли́ ста́рые пи́сьма.',
-      },
-      {
-        id: 'first-evening-2',
-        prompt: 'מי צלצל בדלת, ומה היא הביאה?',
-        expectedConcepts: [
-          ['соседка', 'שכנה', 'השכנה'],
-          ['суп', 'хлеб', 'מרק', 'לחם', 'אוכל'],
-        ],
-        modelAnswer: 'Э́то была́ сосе́дка. Она́ принесла́ суп и хлеб.',
-      },
-    ],
   },
   {
     id: 'grandmothers-soup',
@@ -106,23 +89,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 2, 9],
     speakingPromptL1: 'ספרו איך הכינו את הבורשט: את מי הוא שאל, מה השתבש, ומה אימא אמרה בסוף.',
     speakingCues: ['борщ', 'свёкла', 'ма́ма', 'соль'],
-    comprehensionQuestions: [
-      {
-        id: 'grandmothers-soup-1',
-        prompt: 'מה הוא שכח בפעם הראשונה?',
-        expectedConcepts: [['уксус', 'חומץ', 'החומץ', 'את החומץ']],
-        modelAnswer: 'Он забы́л у́ксус.',
-      },
-      {
-        id: 'grandmothers-soup-2',
-        prompt: 'מה נעשה אדום, ומה אימא אמרה שחסר בבורשט?',
-        expectedConcepts: [
-          ['кухня', 'руки', 'מטבח', 'המטבח', 'ידיים', 'הידיים'],
-          ['соль', 'соли', 'מלח', 'המלח'],
-        ],
-        modelAnswer: 'Ку́хня и ру́ки бы́ли кра́сными, а в борще́ бы́ло ма́ло со́ли.',
-      },
-    ],
   },
   {
     id: 'strict-boss',
@@ -167,23 +133,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 5, 9],
     speakingPromptL1: 'ספרו על המנהל: מה הוא כתב, מה היא חשבה כל הלילה, ומה הוא באמת רצה.',
     speakingCues: ['нача́льник', 'оши́бка', 'дочь', 'иври́т'],
-    comprehensionQuestions: [
-      {
-        id: 'strict-boss-1',
-        prompt: 'למה המנהל ביקש לדבר איתה?',
-        expectedConcepts: [['дочь', 'дочери', 'иврит', 'помочь', 'בת', 'הבת', 'לבת', 'עברית', 'לעזור', 'שיעורים']],
-        modelAnswer: 'Его́ до́чери нужна́ была́ по́мощь с иври́том.',
-      },
-      {
-        id: 'strict-boss-2',
-        prompt: 'מה המנהל עושה כשהן מדברות, וממה גם הוא מפחד?',
-        expectedConcepts: [
-          ['слушает', 'повторяет', 'מקשיב', 'חוזר', 'יושב', 'חוזר בשקט', 'לומד'],
-          ['ошибок', 'ошибка', 'ошибки', 'טעויות', 'טעות', 'מטעויות', 'לטעות'],
-        ],
-        modelAnswer: 'Он слу́шает и ти́хо повторя́ет. Он бои́тся оши́бок.',
-      },
-    ],
   },
   {
     id: 'road-to-the-lake',
@@ -227,25 +176,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [3, 5, 7],
     speakingPromptL1: 'ספרו על הנסיעה: לאן הם רצו להגיע, לאן הגיעו, ומה האיש בכפר סיפר להם.',
     speakingCues: ['о́зеро', 'доро́га', 'дере́вня', 'мёд'],
-    comprehensionQuestions: [
-      {
-        id: 'road-to-the-lake-1',
-        prompt: 'למה הם לא הגיעו לאגם?',
-        expectedConcepts: [
-          ['проехали', 'дорога', 'עברו', 'עברו אותו', 'פספסו', 'פיספסו', 'טעו', 'טעו בדרך', 'הדרך', 'הלכו לאיבוד'],
-        ],
-        modelAnswer: 'Они́ прое́хали его́.',
-      },
-      {
-        id: 'road-to-the-lake-2',
-        prompt: 'מה האיש מכין כל חייו, ולמה לא משעמם לו?',
-        expectedConcepts: [
-          ['мёд', 'мед', 'דבש'],
-          ['люди', 'приезжают', 'אנשים', 'אורחים', 'באים אליו', 'מבקרים', 'מטיילים'],
-        ],
-        modelAnswer: 'Он де́лает мёд. Лю́ди са́ми к нему́ приезжа́ют.',
-      },
-    ],
   },
   {
     id: 'he-never-says-no',
@@ -288,24 +218,5 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [3, 6, 11],
     speakingPromptL1: 'ספרו על מישה: איך הוא מסרב, מה קרה בלילה, ומה היה שונה הפעם.',
     speakingCues: ['сосе́д', 'кран', 'ключ', 'чай'],
-    comprehensionQuestions: [
-      {
-        id: 'he-never-says-no-1',
-        prompt: 'מה קרה בלילה, ולמי היא התקשרה?',
-        expectedConcepts: [
-          ['кран', 'вода', 'ברז', 'הברז', 'מים', 'המים', 'הצפה', 'נזילה'],
-          ['миша', 'мише', 'сосед', 'соседу', 'מישה', 'למישה', 'שכן', 'השכן', 'לשכן'],
-        ],
-        modelAnswer: 'Слома́лся кран, и она́ позвони́ла сосе́ду Ми́ше.',
-      },
-      {
-        id: 'he-never-says-no-2',
-        prompt: 'איך מישה אומר ״לא״ בדרך כלל?',
-        expectedConcepts: [
-          ['наверное', 'подумать', 'удовольствием', 'вежливо', 'כנראה', 'צריך לחשוב', 'בשמחה', 'בנימוס', 'מנומס', 'בעקיפין'],
-        ],
-        modelAnswer: 'Он говори́т «наве́рное» и́ли «на́до поду́мать».',
-      },
-    ],
   },
 ]

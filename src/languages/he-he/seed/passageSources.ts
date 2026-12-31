@@ -4,7 +4,7 @@ import { advancedPassages } from './passageSourcesAdvanced'
 export interface PassageSource
   extends Pick<
     ReadingPassage,
-    'id' | 'title' | 'shadowingSentenceIndices' | 'speakingPromptL1' | 'speakingCues' | 'comprehensionQuestions'
+    'id' | 'title' | 'shadowingSentenceIndices' | 'speakingPromptL1' | 'speakingCues'
   > {
   fromStage: number
   speakerId: string
@@ -57,20 +57,6 @@ const basicPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 4],
     speakingPromptL1: 'ספרו מה אתם תעשו השבוע, ומה יעשה מישהו אחר. החליפו בין {אני} ל{הוא}.',
     speakingCues: ['אני אעשה', 'אני אלך', 'הוא יעשה'],
-    comprehensionQuestions: [
-      {
-        id: 'my-week-1',
-        prompt: 'למה דנה כותבת את המייל?',
-        expectedConcepts: [['חופשה', 'יוצאת לחופש', 'חופש', 'נוסעת לצפון', 'לא תהיה', 'נוסעת']],
-        modelAnswer: 'היא יוצאת לחופשה מיום רביעי, ומסבירה מה ייעשה עד אז.',
-      },
-      {
-        id: 'my-week-2',
-        prompt: 'מי יענה להודעות כשדנה לא תהיה?',
-        expectedConcepts: [['איתן']],
-        modelAnswer: 'איתן יענה במקומה.',
-      },
-    ],
   },
   {
     id: 'moving-day',
@@ -119,20 +105,6 @@ const basicPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 5],
     speakingPromptL1: 'ספרו על מעבר דירה או על קנייה גדולה: כמה היה מכל דבר, כמה זה עלה ומתי.',
     speakingCues: ['שלושה חדרים', 'שתי עגלות', 'חמש שעות'],
-    comprehensionQuestions: [
-      {
-        id: 'moving-day-1',
-        prompt: 'מה התעכב בבוקר של המעבר?',
-        expectedConcepts: [['ארגזים', 'הארגזים', 'חיכו לארגזים', 'עוד ארגזים', 'קרטונים']],
-        modelAnswer: 'הארגזים. הגיעו רק חמישה, והשאר באו רק בעשר.',
-      },
-      {
-        id: 'moving-day-2',
-        prompt: 'של מי היו האופניים, ומה הוא ביקש?',
-        expectedConcepts: [['פתק', 'בעל האופניים', 'להשאיר', 'שיבוא', 'לשמור', 'שלושה ימים', 'לקחת אותם']],
-        modelAnswer: 'של אדם שהשאיר פתק, וביקש להשאיר אותם עוד שלושה ימים.',
-      },
-    ],
   },
   {
     id: 'meeting-summary',
@@ -177,20 +149,6 @@ const basicPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 6],
     speakingPromptL1: 'סכמו ישיבה או שיחה שהייתה לכם: מי השתתף, מה הוחלט ומתי נפגשים שוב.',
     speakingCues: ['שלושת הנציגים', 'שתי האפשרויות', 'שלוש השנים האחרונות'],
-    comprehensionQuestions: [
-      {
-        id: 'meeting-summary-1',
-        prompt: 'מה הוחלט על הטיול?',
-        expectedConcepts: [['שלושה ימים', '3 ימים', 'עם לינה', 'חמישה במאי', 'במאי']],
-        modelAnswer: 'טיול של שלושה ימים עם לינה, שיוצא בחמישה במאי.',
-      },
-      {
-        id: 'meeting-summary-2',
-        prompt: 'מה יעשה מי שקשה לו לשלם?',
-        expectedConcepts: [['מחנכת', 'למחנכת', 'יפנה', 'לפנות', 'ידבר עם']],
-        modelAnswer: 'יפנה אל המחנכת עד סוף השבוע, והפנייה תישאר חסויה.',
-      },
-    ],
   },
   {
     id: 'open-evening',
@@ -235,20 +193,6 @@ const basicPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 7],
     speakingPromptL1: 'הנחו אורחים שבאים אליכם: מה לעשות בכניסה, איפה לשבת וממה להיזהר.',
     speakingCues: ['היכנסו', 'הישארו', 'אני מכיר'],
-    comprehensionQuestions: [
-      {
-        id: 'open-evening-1',
-        prompt: 'מה הייתה ההפתעה בסוף הערב?',
-        expectedConcepts: [['בעל פה', 'סיפור', 'בלי להביט', 'בלי הדף', 'ידע את כולו', 'זכר']],
-        modelAnswer: 'יונתן סיפר סיפור שלם בעל פה.',
-      },
-      {
-        id: 'open-evening-2',
-        prompt: 'למה אימא מרוצה מהמילה שעל השלט?',
-        expectedConcepts: [['כנסו', 'לאסוף', 'אספו', 'את מי', 'משמעות אחרת', 'נכונה', 'תקין', 'תקנית', 'פירוש אחר']],
-        modelAnswer: 'כי ״כנסו״ פירושו אספו, ואז היה צריך לשאול את מי.',
-      },
-    ],
   },
   {
     id: 'babysitter-note',
@@ -296,20 +240,6 @@ const basicPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 7],
     speakingPromptL1: 'הסבירו לשמרטפית או לשכן מה לעשות בבית כשאתם לא שם.',
     speakingCues: ['היא ישנה', 'צריך למלא', 'אפשר לתת'],
-    comprehensionQuestions: [
-      {
-        id: 'babysitter-note-1',
-        prompt: 'מה צריך לעשות אם התינוקת בוכה?',
-        expectedConcepts: [['בקבוק', 'לתת לה', 'למלא']],
-        modelAnswer: 'לתת לה את הבקבוק הקטן, מלא עד הקו השני.',
-      },
-      {
-        id: 'babysitter-note-2',
-        prompt: 'למה יעל מבקשת לא להעיר את אורי כשהם יחזרו?',
-        expectedConcepts: [['קם', 'כריך', 'שעה', 'לא חזר לישון', 'לא נרדם', 'הסביר', 'נשאר ער', 'דיבר']],
-        modelAnswer: 'בפעם הקודמת הוא קם, הכין כריך ודיבר איתם שעה שלמה.',
-      },
-    ],
   },
 ]
 

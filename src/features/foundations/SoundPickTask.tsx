@@ -9,6 +9,7 @@ import { TargetText } from '../../components/TargetText'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import type { SoundPickItem } from '../../languages'
 import { feedbackService } from '../../platform'
+import { AnswerPair, ItemVerdict, VerdictSlot } from '../shared/ItemVerdict'
 import { useClipPlayer } from '../shared/useClipPlayer'
 
 interface SoundPickTaskProps {
@@ -53,22 +54,25 @@ export function SoundPickTask({ item, onAnswer, onDone }: SoundPickTaskProps) {
           hasFailed={hasFailed}
           onListen={() => void playWord()}
         />
-        <p role="status" className="min-h-6 font-semibold">
-          {isAnswered && (
-            <span className={`animate-enter block ${isCorrect ? 'text-success' : 'text-warn'}`}>
-              {isCorrect ? 'נכון: ' : 'שמעתם '}
-              <TargetText>
+      </div>
+      <VerdictSlot>
+        {isAnswered && (
+          <ItemVerdict isCorrect={isCorrect}>
+            <p className="text-muted">
+              שמעתם:{' '}
+              <TargetText className="text-ink">
                 <AnnotatedText text={word} moment="always" />
               </TargetText>
-              {!isCorrect && options[answer] !== word && (
-                <>
-                  , כמו <TargetText>{options[answer]}</TargetText>
-                </>
-              )}
-            </span>
-          )}
-        </p>
-      </div>
+            </p>
+            {!isCorrect && (
+              <AnswerPair
+                given={<TargetText>{options[choice]}</TargetText>}
+                expected={<TargetText>{options[answer]}</TargetText>}
+              />
+            )}
+          </ItemVerdict>
+        )}
+      </VerdictSlot>
       <div dir={targetDir} className="grid grid-cols-2 gap-3">
         {options.map((option, i) => (
           <ChoiceButton

@@ -1,6 +1,7 @@
 import { containsLemmaRun, toLemmas } from '../../../engine/lemmas'
 import type { LanguagePack, PhraseChunk, ReadingPassage } from '../../../engine/types'
 import { verifyLexicalCoverage } from '../../../engine/verifier'
+import { storyChecksOf } from '../../storyChecks'
 import { transliterate } from '../transliterate'
 import { audioManifest, audioUrl } from './audioPaths'
 import { lexiconSources } from './lexiconSources'
@@ -11,6 +12,7 @@ import {
   passageSources,
   phraseText,
 } from './passageSources'
+import { storyChecks } from './storyChecks'
 import { knownLemmas } from './wordForms'
 
 export const passagePath = (id: string) => `passages/${id}`
@@ -87,6 +89,6 @@ export const buildSeedPassages = (pack: LanguagePack): ReadingPassage[] => [
       source.phrases.map(([prosodyMarkup, glossL1]) => ({ prosodyMarkup, glossL1 })),
       pack,
     ),
-    comprehensionQuestions: source.comprehensionQuestions,
+    comprehensionQuestions: storyChecksOf(storyChecks, source.id),
   })),
 ]

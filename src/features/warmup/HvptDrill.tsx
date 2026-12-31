@@ -12,6 +12,8 @@ import { MixedText } from '../../components/MixedText'
 import { feedbackService } from '../../platform'
 import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
+import { useSessionResults } from '../session/SessionResults'
+import { AnswerPair, ItemVerdict, VerdictSlot } from '../shared/ItemVerdict'
 import { useClipPlayer } from '../shared/useClipPlayer'
 import type { HvptTrial } from './buildDrillSteps'
 
@@ -21,6 +23,7 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
   const { uiCopy, targetDir, l1Dir } = pack
   const { canRead } = useScaffold()
   const { noteMiss } = useRefresher()
+  const { record } = useSessionResults()
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const [hasHeard, setHasHeard] = useState(false)
   const [choice, setChoice] = useState<number | null>(null)
@@ -30,8 +33,15 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
   const urls = trial.words.map((word, i) =>
     seed.hvpt.audioUrl(word, trial.regions?.[i]?.speakerId ?? trial.speakerId),
   )
-  const answerRegion = trial.regions?.[trial.answer]?.labelL1
   const answerUrl = urls[trial.answer]!
+
+  /** What an answer is called: its region, its meaning where both are spelled alike, or itself. */
+  const nameOf = (index: number) => {
+    const region = trial.regions?.[index]?.labelL1
+    if (region) return region
+    if (trial.spelled && trial.meaningsL1) return `״${trial.meaningsL1[index]}״`
+    return <TargetText>{trial.words[index]}</TargetText>
+  }
 
   const isDraft = seed.clipInfo?.(answerUrl)?.source === 'synthetic_placeholder'
 
@@ -42,6 +52,7 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
   const answer = (index: number) => {
     if (index === trial.answer) feedbackService.success()
     else feedbackService.miss()
+    record(index === trial.answer)
     setChoice(index)
     recordHvpt(trial.contrastId, index === trial.answer)
     if (index !== trial.answer) noteMiss({ kind: 'sound', contrastId: trial.contrastId })
@@ -74,24 +85,14 @@ export function HvptDrill({ trial, onDone }: { trial: HvptTrial; onDone: () => v
           hasFailed={hasFailed}
           onListen={() => void playAnswer()}
         />
-        <p role="status" className="h-6 font-semibold">
-          {isAnswered && (
-            <span className={`animate-enter block ${isCorrect ? 'text-success' : 'text-warn'}`}>
-              {isCorrect ? (
-                'נכון'
-              ) : (
-                <MixedText isPlain>
-                  {answerRegion
-                    ? `הפעם זה היה ${answerRegion}`
-                    : trial.spelled && trial.meaningsL1
-                      ? `הפעם זה היה ״${trial.meaningsL1[trial.answer]}״`
-                      : `הפעם זו הייתה {${trial.words[trial.answer]}}`}
-                </MixedText>
-              )}
-            </span>
-          )}
-        </p>
       </div>
+      <VerdictSlot>
+        {isAnswered && (
+          <ItemVerdict isCorrect={isCorrect}>
+            {!isCorrect && <AnswerPair given={nameOf(choice)} expected={nameOf(trial.answer)} />}
+          </ItemVerdict>
+        )}
+      </VerdictSlot>
 
       <p className="h-5 text-center text-sm text-muted">
         {isAnswered && 'הקישו על כל תשובה כדי להשוות ביניהן'}

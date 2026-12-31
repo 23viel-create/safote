@@ -11,4 +11,5 @@ export const meta: LanguageInfo = {
   scriptGlyph: '汉',
   scriptTabLabel: 'סימנים',
   accentColor: { light: '#a23030', dark: '#f0a49c' },
+  speechRecognitionLang: 'zh-CN',
 }

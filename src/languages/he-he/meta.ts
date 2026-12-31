@@ -11,4 +11,5 @@ export const meta: LanguageInfo = {
   scriptGlyph: 'א',
   scriptTabLabel: 'כתיב והגייה',
   accentColor: { light: '#0f6674', dark: '#8fd0dc' },
+  speechRecognitionLang: 'he-IL',
 }

@@ -11,4 +11,5 @@ export const meta: LanguageInfo = {
   scriptGlyph: 'あ',
   scriptTabLabel: 'סימנים',
   accentColor: { light: '#9b3360', dark: '#f0a5c2' },
+  speechRecognitionLang: 'ja-JP',
 }

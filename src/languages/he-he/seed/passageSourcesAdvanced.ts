@@ -46,20 +46,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 5],
     speakingPromptL1: 'עדכנו את הצוות בפרויקט: מה קרה בשבוע שעבר, על מה זה השפיע ומה יקרה אם תהיה תקלה.',
     speakingCues: ['בשבוע שעבר', 'השפיעה על', 'מאחר שהלקוחות מחכים'],
-    comprehensionQuestions: [
-      {
-        id: 'project-update-1',
-        prompt: 'למה מתחילים בקבוצה קטנה?',
-        expectedConcepts: [['לקוחות', 'מחכים', 'מורכב', 'תקלות', 'לבדוק']],
-        modelAnswer: 'כי הכלי מורכב והלקוחות מחכים, וכך אפשר לגלות תקלות מוקדם.',
-      },
-      {
-        id: 'project-update-2',
-        prompt: 'מה כל צוות צריך לעשות?',
-        expectedConcepts: [['רשימה', 'נתונים', 'לעבור על', 'להשלים', 'לבדוק את הנתונים']],
-        modelAnswer: 'לעבור על הרשימה שלו, כי חלק מהנתונים הישנים אינם מלאים.',
-      },
-    ],
   },
   {
     id: 'the-corrector',
@@ -110,20 +96,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 10],
     speakingPromptL1: 'ספרו על מישהו שמתקן אתכם. מה מהתיקונים שלו נכון, ומה בעצם מיותר?',
     speakingCues: ['את אותו הסיפור', 'הרוב קבעו', 'שתי הצורות תקינות'],
-    comprehensionQuestions: [
-      {
-        id: 'the-corrector-1',
-        prompt: 'למה אנשים התחילו לדבר פחות בארוחות?',
-        expectedConcepts: [['תיקן', 'מתקן', 'דוד צבי', 'תיקונים', 'העיר']],
-        modelAnswer: 'כי דוד צבי תיקן אותם כל הזמן, גם כשלא טעו.',
-      },
-      {
-        id: 'the-corrector-2',
-        prompt: 'מה השתנה אצל הדוד בסוף?',
-        expectedConcepts: [['רק דבר אחד', 'פעם אחת', 'בודק', 'מתקשר לרוני', 'שואל את רוני', 'פחות', 'דבר אחד']],
-        modelAnswer: 'הוא מתקן רק דבר אחד בכל ארוחה, ובודק קודם עם רוני.',
-      },
-    ],
   },
   {
     id: 'the-lease',
@@ -173,20 +145,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 7],
     speakingPromptL1: 'ספרו על דירה ששכרתם או על דבר שהשאלתם: מי נתן, מי קיבל, ומה סיכמתם.',
     speakingCues: ['שכרתי דירה', 'לוויתי מאחותי', 'השאלתי לחנה'],
-    comprehensionQuestions: [
-      {
-        id: 'the-lease-1',
-        prompt: 'איזה סעיף היה חשוב לחנה?',
-        expectedConcepts: [['לימון', 'להשקות', 'ישקה', 'העץ']],
-        modelAnswer: 'שהשוכר ישקה את הלימון.',
-      },
-      {
-        id: 'the-lease-2',
-        prompt: 'מי הלוותה כסף, ולמי?',
-        expectedConcepts: [['אחותו', 'אחות', 'האחות', 'לאחיה']],
-        modelAnswer: 'האחות הלוותה למספר אלפיים שקלים.',
-      },
-    ],
   },
   {
     id: 'spelling-editorial',
@@ -242,20 +200,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 6],
     speakingPromptL1: 'הסבירו לחבר את הבלם של הכתיב: מתי מוסיפים י׳, ומתי לא.',
     speakingCues: ['שומעים חיריק, כותבים י׳', 'שווא נח', 'לא מוסיפים כלום'],
-    comprehensionQuestions: [
-      {
-        id: 'spelling-editorial-1',
-        prompt: 'מתי לא מוסיפים י׳, גם אם שומעים חיריק?',
-        expectedConcepts: [['שווא נח', 'שווא', 'שמחה', 'מספר', 'סוגרת']],
-        modelAnswer: 'כשמייד אחרי התנועה יש שווא נח, כמו בשמחה ובמספר.',
-      },
-      {
-        id: 'spelling-editorial-2',
-        prompt: 'איפה לדעת הכותבת חשוב להקפיד, ואיפה לא?',
-        expectedConcepts: [['רשמי', 'מסמך', 'קורות חיים', 'שלט', 'הודעה', 'לחברה']],
-        modelAnswer: 'במסמך רשמי, בקורות חיים ובשלט כן. בהודעה לחברה לא.',
-      },
-    ],
   },
   {
     id: 'the-barber',
@@ -306,19 +250,5 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 9],
     speakingPromptL1: 'ספרו על בעל מקצוע שאתם מכירים. שתי דקות, אחר כך דקה וחצי, ובסוף דקה, בלי מילות פקק.',
     speakingCues: ['ספר שכתב ספר', 'לקוח ותיק', 'מתוך הרגל'],
-    comprehensionQuestions: [
-      {
-        id: 'the-barber-1',
-        prompt: 'על מה הספר שכתב דוד?',
-        expectedConcepts: [['אנשים', 'לקוחות', 'הלקוחות', 'סיפורים']],
-        modelAnswer: 'על האנשים שהסתפרו אצלו, לא על תספורות.',
-      },
-      {
-        id: 'the-barber-2',
-        prompt: 'איך דוד עזר לשר?',
-        expectedConcepts: [['נאום', 'קיצר', 'לקצר', 'ארוכה', 'פתיחה', 'קצר']],
-        modelAnswer: 'הוא אמר לו שהפתיחה של הנאום ארוכה מדי, והשר קיצר.',
-      },
-    ],
   },
 ]

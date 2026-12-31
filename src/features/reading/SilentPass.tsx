@@ -5,6 +5,8 @@ import { Icon } from '../../components/icons'
 import { buildPacerTimeline, isPlausibleReading, pacerRate } from '../../engine/reading'
 import type { ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
+import { useMinimumTime } from './useMinimumTime'
+import { minPassMs } from '../../engine/storyChecks'
 import { speedUnitText } from '../shared/speedUnitText'
 import { PassageText } from './PassageText'
 import { StudioControls } from './StudioControls'
@@ -52,6 +54,9 @@ export function SilentPass({ passage, onFinish }: SilentPassProps) {
     setPacerSpeed(speed)
   }
 
+  // Even the fastest pacer takes this long, so an earlier press is a skip.
+  const canFinish = useMinimumTime(isRunning ? minPassMs((unitCount / range.max) * 60_000) : null)
+
   const finish = () => {
     const elapsedMs = performance.now() - startedAtRef.current
     onFinish(isPlausibleReading(unitCount, elapsedMs, pack) ? elapsedMs : null)
@@ -88,7 +93,9 @@ export function SilentPass({ passage, onFinish }: SilentPassProps) {
           />
         </label>
         {isRunning ? (
-          <PrimaryButton onClick={finish}>סיימתי לקרוא</PrimaryButton>
+          <PrimaryButton disabled={!canFinish} onClick={finish}>
+            סיימתי מעבר
+          </PrimaryButton>
         ) : (
           <PrimaryButton onClick={() => setIsRunning(true)}>להתחיל לקרוא</PrimaryButton>
         )}

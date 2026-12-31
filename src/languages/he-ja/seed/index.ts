@@ -23,6 +23,7 @@ export const heJaSeed: SeedPack = {
   patterns: seedPatterns,
   foundations: seedFoundations,
   passages: buildSeedPassages(heJaPack),
+  unclearInStories: ['miru', 'iru'],
   hvpt: seedHvpt,
   probePassages: buildSeedProbePassages(heJaPack),
   semanticProbeItems: seedSemanticProbeItems,

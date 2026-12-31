@@ -29,20 +29,6 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 3, 5],
     speakingPromptL1: 'ספרו על יום שבו מזג האוויר הפתיע אתכם: איפה הייתם, ומה עשיתם.',
     speakingCues: ['突然 下雨 了', '我 没 带 ……', '然后'],
-    comprehensionQuestions: [
-      {
-        id: 'one-umbrella-1',
-        prompt: 'למה הוא חיכה בכניסה לחברה?',
-        expectedConcepts: [['下雨', '没 带 伞', '伞', 'גשם', 'ירד גשם', 'לא הייתה לו מטרייה', 'מטרייה']],
-        modelAnswer: '下雨 了 ， 他 没 带 伞 。',
-      },
-      {
-        id: 'one-umbrella-2',
-        prompt: 'מה הוא קנה למוחרת, ואיזה?',
-        expectedConcepts: [['大 的 伞', '伞', 'מטרייה', 'מטרייה גדולה']],
-        modelAnswer: '他 买 了 一 把 很 大 的 伞 。',
-      },
-    ],
   },
   {
     id: 'where-is-my-phone',
@@ -73,20 +59,6 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 1, 6],
     speakingPromptL1: 'ספרו על משהו שחיפשתם: איפה חיפשתם, ואיפה הוא היה בסוף.',
     speakingCues: ['我 找 了 ……', '没 找到', '找到 了 ！'],
-    comprehensionQuestions: [
-      {
-        id: 'where-is-my-phone-1',
-        prompt: 'איך הם מצאו את הטלפון?',
-        expectedConcepts: [['打 电话', '听见', '音乐', 'התקשר', 'התקשרו', 'שמעו', 'מוזיקה', 'צלצול']],
-        modelAnswer: '朋友 打 电话 ， 他们 听见 了 音乐 。',
-      },
-      {
-        id: 'where-is-my-phone-2',
-        prompt: 'איפה הוא היה?',
-        expectedConcepts: [['冰箱', '牛奶 旁边', 'מקרר', 'במקרר', 'ליד החלב', 'בתוך המקרר']],
-        modelAnswer: '在 冰箱 里 ， 在 牛奶 旁边 。',
-      },
-    ],
   },
   {
     id: 'the-old-tree',
@@ -116,20 +88,6 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 1, 7],
     speakingPromptL1: 'תארו בית שאתם זוכרים מהילדות: איפה הוא, מה יש בו, ומה עשיתם שם.',
     speakingCues: ['小时候 我 住 在 ……', '前面 有 ……', '一边 …… 一边 ……'],
-    comprehensionQuestions: [
-      {
-        id: 'the-old-tree-1',
-        prompt: 'מי שתל את העץ?',
-        expectedConcepts: [['外公', 'סבא']],
-        modelAnswer: '外公 种的 。',
-      },
-      {
-        id: 'the-old-tree-2',
-        prompt: 'למה הבית לא נמכר?',
-        expectedConcepts: [['树', 'העץ', 'עץ', 'בגלל העץ']],
-        modelAnswer: '因为 外婆 不 卖 那 棵 树 。',
-      },
-    ],
   },
   {
     id: 'who-pays',
@@ -158,20 +116,6 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 1, 5],
     speakingPromptL1: 'אתם במסעדה עם חברים סינים, ורוצים להזמין. מה תגידו כשהם מתנגדים?',
     speakingCues: ['今天 我 请客', '别客气', '下次 你 来'],
-    comprehensionQuestions: [
-      {
-        id: 'who-pays-1',
-        prompt: 'מי שילם בסוף?',
-        expectedConcepts: [['小张', 'שיאו־ג׳אנג', 'שיאו ג׳אנג', 'ג׳אנג', 'מי שישב בשקט', 'מי ששתה תה']],
-        modelAnswer: '小张 付 的 。',
-      },
-      {
-        id: 'who-pays-2',
-        prompt: 'מתי הוא שילם?',
-        expectedConcepts: [['洗手间', 'שירותים', 'לשירותים', 'כשהלך לשירותים']],
-        modelAnswer: '他 去 洗手间 的 时候 。',
-      },
-    ],
   },
   {
     id: 'taxi-driver',
@@ -200,19 +144,5 @@ export const latePassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 3, 5],
     speakingPromptL1: 'אתם במונית וממהרים: פנו לנהג בכבוד, אמרו לאן, ובקשו בעדינות למהר.',
     speakingCues: ['师傅 ， 麻烦 您 ……', '能 稍微 快 一点儿 吗 ？', '辛苦了'],
-    comprehensionQuestions: [
-      {
-        id: 'taxi-driver-1',
-        prompt: 'למה הנוסע מיהר?',
-        expectedConcepts: [['火车', '五 点 半', 'רכבת', 'הרכבת', 'הרכבת יוצאת', 'חמש וחצי']],
-        modelAnswer: '他 的 火车 五 点 半 开 。',
-      },
-      {
-        id: 'taxi-driver-2',
-        prompt: 'איך הנהג פתר את הבעיה?',
-        expectedConcepts: [['小 路', 'דרך צדדית', 'דרך קטנה', 'דרך אחרת', 'קיצור דרך']],
-        modelAnswer: '他 走 了 一 条 小 路 。',
-      },
-    ],
   },
 ]

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { useScaffold } from '../../components/ScaffoldContext'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
@@ -26,6 +26,8 @@ interface SpeakingRoundProps {
   /** Brief L2 keywords, if any. */
   cues?: readonly string[]
   recorder: Recorder
+  /** Shown until the round begins. */
+  notice?: ReactNode
   onFinish: (take: RoundTake) => void
   skipLabel?: string
   onSkip: () => void
@@ -38,6 +40,7 @@ export function SpeakingRound({
   prompt,
   cues = [],
   recorder,
+  notice,
   onFinish,
   skipLabel = 'לדלג על הדיבור',
   onSkip,
@@ -107,6 +110,7 @@ export function SpeakingRound({
         <LevelWave recorder={recorder} />
       </div>
 
+      {phase === 'ready' && notice}
       {phase === 'ready' && <MicProblem problem={problem} />}
       {phase !== 'ready' ? (
         <PrimaryButton disabled={phase === 'done'} onClick={() => void finish()}>

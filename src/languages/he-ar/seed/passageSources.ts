@@ -1,5 +1,4 @@
 import { stripProsody } from '../../../engine/prosody'
-import type { ComprehensionQuestion } from '../../../engine/types'
 import { advancedDialogues, advancedPassages } from './passageSourcesAdvanced'
 
 /**
@@ -35,7 +34,6 @@ export interface DialogueSource extends CommonSource {
 
 export interface PassageSource extends CommonSource {
   phrases: readonly SourcePhrase[]
-  comprehensionQuestions: ComprehensionQuestion[]
 }
 
 export const phraseText = (markup: string) => stripProsody(markup)
@@ -250,23 +248,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 2, 4],
     speakingPromptL1: 'ספרו על הביקור אצל הדוד: כמה ספלים היו, ולמה הוא לא ישן.',
     speakingCues: ['عمي', 'فنجان تالت', 'ما نمتش'],
-    comprehensionQuestions: [
-      {
-        id: 'third-cup-1',
-        prompt: 'אצל מי הוא היה, ומה הם שתו?',
-        expectedConcepts: [
-          ['عم', 'דוד', 'הדוד', 'לדוד', 'דודו'],
-          ['قهوة', 'קפה'],
-        ],
-        modelAnswer: 'عند عمه، وشربوا قهوة.',
-      },
-      {
-        id: 'third-cup-2',
-        prompt: 'מה קרה לו בלילה?',
-        expectedConcepts: [['نام', 'نمتش', 'ישן', 'נרדם', 'לישון', 'ער']],
-        modelAnswer: 'ما نامش من القهوة.',
-      },
-    ],
   },
   {
     id: 'bread-or-meat',
@@ -291,23 +272,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 4, 6],
     speakingPromptL1: 'ספרו מה דני ביקש, מה הוא קיבל, ומה הוא יודע היום.',
     speakingCues: ['السوق', 'لحم', 'خبز', 'الفرن'],
-    comprehensionQuestions: [
-      {
-        id: 'bread-or-meat-1',
-        prompt: 'מה דני רצה, ומה הוא קיבל?',
-        expectedConcepts: [
-          ['خبز', 'לחם'],
-          ['لحم', 'בשר'],
-        ],
-        modelAnswer: 'بدّه خبز، بس أخد لحم.',
-      },
-      {
-        id: 'bread-or-meat-2',
-        prompt: 'איך המוכר הגיב?',
-        expectedConcepts: [['ضحك', 'צחק', 'לצחוק', 'התחיל לצחוק', 'הצחיק']],
-        modelAnswer: 'البياع ضحك، وأعطاه شوية لحم.',
-      },
-    ],
   },
   {
     id: 'the-office-key',
@@ -334,23 +298,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 2, 6],
     speakingPromptL1: 'ספרו על המפתח: איפה חיפשו אותו, מה עשו בינתיים, ואיפה הוא היה.',
     speakingCues: ['المفتاح', 'الجار', 'شاي', 'الشنطة'],
-    comprehensionQuestions: [
-      {
-        id: 'the-office-key-1',
-        prompt: 'איפה היה המפתח?',
-        expectedConcepts: [['شنطة', 'شنطتها', 'תיק', 'בתיק', 'התיק', 'התיק שלה', 'בתיקה']],
-        modelAnswer: 'المفتاح كان بشنطتها.',
-      },
-      {
-        id: 'the-office-key-2',
-        prompt: 'מה השכן הציע לה, ועל מה הם דיברו?',
-        expectedConcepts: [
-          ['شاي', 'תה'],
-          ['شغل', 'أولاد', 'עבודה', 'העבודה', 'ילדים', 'הילדים'],
-        ],
-        modelAnswer: 'شربوا شاي، وحكوا عن الشغل وعن الأولاد.',
-      },
-    ],
   },
   {
     id: 'late-doctor',
@@ -374,25 +321,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 5, 6],
     speakingPromptL1: 'ספרו על הדרך לרופא: מה היה ברחוב, מה הנהג סיפר, ומה התברר בסוף.',
     speakingCues: ['موعد', 'السواق', 'متأخر', 'أخوه'],
-    comprehensionQuestions: [
-      {
-        id: 'late-doctor-1',
-        prompt: 'למה הוא איחר?',
-        expectedConcepts: [
-          ['سيارات', 'مليان', 'شارع', 'מכוניות', 'פקק', 'פקקים', 'עומס', 'מלא', 'תנועה'],
-        ],
-        modelAnswer: 'الشارع كان مليان سيارات.',
-      },
-      {
-        id: 'late-doctor-2',
-        prompt: 'מי היה הנהג, ומי עוד איחר?',
-        expectedConcepts: [
-          ['أخوه', 'אח', 'אחיו', 'האח'],
-          ['دكتور', 'רופא', 'הרופא', 'דוקטור', 'הדוקטור'],
-        ],
-        modelAnswer: 'السواق طلع أخو الدكتور، والدكتور كمان وصل متأخر.',
-      },
-    ],
   },
   ...advancedPassages,
 ]

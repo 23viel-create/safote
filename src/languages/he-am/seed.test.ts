@@ -470,11 +470,6 @@ describe('passages', () => {
     expect(passage.phrases.some(({ heard }) => heard)).toBe(true)
     const sentences = splitSentences(passage.phrases)
     for (const index of passage.shadowingSentenceIndices) expect(sentences[index]).toBeDefined()
-    expect(passage.comprehensionQuestions).toHaveLength(2)
-    for (const { prompt, modelAnswer } of passage.comprehensionQuestions) {
-      expectL1(prompt)
-      expectAmharic(modelAnswer)
-    }
   })
 
   it.each(seed.passages.map((passage) => [passage.id, passage] as const))(

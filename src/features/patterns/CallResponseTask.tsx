@@ -22,6 +22,11 @@ import { RawValue } from '../progress/RawValue'
 import { RootText } from '../scaffold/RootText'
 import { usePreferences } from '../settings/PreferencesContext'
 import { LevelWave } from '../shared/LevelWave'
+import { useSessionResults } from '../session/SessionResults'
+import { SpokenWords } from '../speaking/SpeakingCheck'
+import { type SpeechVerdict, hasSpeech, judgeSpeech } from '../speaking/judgeSpeech'
+import { COMPARE_GAP_MS, useRecognizeLang } from '../speaking/useSpeakingCheck'
+import { ItemVerdict } from '../shared/ItemVerdict'
 import { ResponseLatency } from '../shared/ResponseLatency'
 import { MicProblem } from '../shared/MicProblem'
 import { type Clip, useClipPlayer } from '../shared/useClipPlayer'
@@ -47,8 +52,8 @@ interface CallResponseTaskProps {
 
 /**
  * Someone says a social formula, and the learner answers aloud before the time is up. The time
- * gets shorter with every reply that made it. Whether the words were right is for the learner
- * to hear, next to the model: nothing here judges speech.
+ * gets shorter with every reply that made it. A recorded reply is played after the model and
+ * compared with it. Another reply may be just as right, so the learner has the last word.
  */
 export function CallResponseTask({
   patternId,
@@ -67,6 +72,10 @@ export function CallResponseTask({
   const [phase, setPhase] = useState<'ready' | 'call' | 'reply' | 'compare'>('ready')
   const [latencyMs, setLatencyMs] = useState<number | null>(null)
   const [ownClip, setOwnClip] = useState<Clip | null>(null)
+  /** `undefined` until the reply was compared; `null` when it was not recorded. */
+  const [verdict, setVerdict] = useState<SpeechVerdict | null>()
+  const recognizeLang = useRecognizeLang()
+  const { record, verify } = useSessionResults()
   // Fixed for the item, since the answer shortens the next target.
   const [targetMs] = useState(() => latencyTargetOf(patterns.find(({ id }) => id === patternId)!))
   const timesRef = useRef({ recordingAtMs: 0, dueAtMs: 0 })
@@ -75,7 +84,7 @@ export function CallResponseTask({
 
   const begin = async (withVoice: boolean) => {
     if (withVoice) {
-      if (!(await recorder.start())) return
+      if (!(await recorder.start(recognizeLang()))) return
       timesRef.current.recordingAtMs = performance.now()
     }
     isVoiceRef.current = withVoice
@@ -112,22 +121,35 @@ export function CallResponseTask({
     setPhase('compare')
     stopClips()
     const { recordingAtMs, dueAtMs } = timesRef.current
+    let judged: Promise<SpeechVerdict | null> = Promise.resolve(null)
+    let own: Clip | null = null
+    let isHeard = false
     if (isVoiceRef.current) {
       const recording = await recorder.stop()
       if (recording) {
         const fromMs = Math.max(0, dueAtMs - recordingAtMs)
         const onsetMs = findSpeechOnsetMs(recording.pcmSamples, recording.sampleRate, fromMs)
         setLatencyMs(onsetMs)
-        setOwnClip({
+        own = {
           url: recording.url,
           startMs: Math.max(0, fromMs + (onsetMs ?? 0) - LEAD_IN_MS),
           endMs: recording.durationMs,
-        })
+        }
+        setOwnClip(own)
+        const { pcmSamples, sampleRate } = recording
+        // Only what came after the call, which the microphone may have heard too.
+        const samples = pcmSamples.subarray(Math.round((fromMs / 1000) * sampleRate))
+        isHeard = hasSpeech({ samples, sampleRate })
+        const target = { text: reply, clip: replyAudioUrl }
+        judged = judgeSpeech({ samples, sampleRate }, recording.transcripts, target, true)
       }
     } else if (repliedAtMs !== null) {
       setLatencyMs(Math.max(0, repliedAtMs - dueAtMs))
     }
-    void play([replyAudioUrl])
+    // Without a recording there is nothing to wait for.
+    if (!own) setVerdict(null)
+    await play(isHeard && own ? [replyAudioUrl, own] : [replyAudioUrl], undefined, COMPARE_GAP_MS)
+    if (own) setVerdict(await judged)
   }
   const finishRef = useRef(finish)
   useEffect(() => {
@@ -139,17 +161,20 @@ export function CallResponseTask({
     return () => clearTimeout(timer)
   }, [phase, targetMs])
 
+  const isAccepted = verdict != null && verdict.kind !== 'silent' && verdict.kind !== 'heard' && verdict.isAccepted
   const answer = useCallback(
     (isCorrect: boolean) => {
       updatePattern(patternId, (current) =>
         applyCallResponse(current, { latencyMs, isCorrect }, new Date()),
       )
+      record(isCorrect)
+      if (isCorrect && isAccepted) verify()
       if (isCorrect) feedbackService.success()
       else feedbackService.miss()
       stopClips()
       onDone()
     },
-    [updatePattern, patternId, latencyMs, stopClips, onDone],
+    [updatePattern, patternId, latencyMs, stopClips, onDone, record, verify, isAccepted],
   )
 
   const isBusy = recorder.status === 'starting' || recorder.status === 'processing'
@@ -168,6 +193,7 @@ export function CallResponseTask({
             <Line text={call} glossL1={callL1} echoRoot={echoRoot} mode={mode} />
             <Line text={reply} glossL1={replyL1} echoRoot={echoRoot} mode={mode} isMain />
             <HeardToggle items={[callHeard, replyHeard]} />
+            {verdict && <ReplyVerdict verdict={verdict} />}
           </div>
         ) : (
           <>
@@ -221,32 +247,57 @@ export function CallResponseTask({
       {phase === 'compare' ? (
         <div className="flex flex-col gap-3">
           <div role="group" aria-label="להשוות לדגם" className="grid grid-cols-3 gap-2">
-            <SecondaryButton className="px-2!" onClick={() => void play([replyAudioUrl])}>
+            <SecondaryButton
+              className="px-2!"
+              disabled={verdict === undefined}
+              onClick={() => void play([replyAudioUrl])}
+            >
               הדגם
             </SecondaryButton>
             <SecondaryButton
               className="px-2!"
-              disabled={ownClip === null}
+              disabled={ownClip === null || verdict === undefined}
               onClick={() => ownClip && void play([ownClip])}
             >
               אני
             </SecondaryButton>
             <SecondaryButton
               className="px-2!"
-              disabled={ownClip === null}
-              onClick={() => ownClip && void play([replyAudioUrl, ownClip])}
+              disabled={ownClip === null || verdict === undefined}
+              onClick={() => ownClip && void play([replyAudioUrl, ownClip], undefined, COMPARE_GAP_MS)}
             >
               ברצף
             </SecondaryButton>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <SecondaryButton data-own-feedback disabled={isBusy} onClick={() => answer(false)}>
-              עוד לא
-            </SecondaryButton>
-            <PrimaryButton data-own-feedback disabled={isBusy} onClick={() => answer(true)}>
-              אמרתי את זה
+          {verdict?.kind === 'silent' ? (
+            <PrimaryButton data-own-feedback onClick={() => answer(false)}>
+              להמשיך
             </PrimaryButton>
-          </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <SecondaryButton
+                data-own-feedback
+                disabled={isBusy || verdict === undefined}
+                onClick={() => answer(false)}
+              >
+                עוד לא
+              </SecondaryButton>
+              <PrimaryButton
+                data-own-feedback
+                className="px-2!"
+                disabled={isBusy || verdict === undefined}
+                onClick={() => answer(true)}
+              >
+                {verdict == null || verdict.kind === 'heard'
+                  ? 'אמרתי את זה'
+                  : !verdict.isAccepted
+                    ? 'הזיהוי שגה — אמרתי נכון'
+                    : verdict.kind === 'rhythm'
+                      ? 'הגייה תואמת'
+                      : 'להמשיך'}
+              </PrimaryButton>
+            </div>
+          )}
         </div>
       ) : phase === 'ready' ? (
         <div className="flex flex-col gap-3">
@@ -286,6 +337,35 @@ export function CallResponseTask({
         </div>
       )}
     </section>
+  )
+}
+
+/** What the comparison of the reply with the model found. */
+function ReplyVerdict({ verdict }: { verdict: SpeechVerdict }) {
+  if (verdict.kind === 'heard') return null
+  if (verdict.kind === 'silent') {
+    return <ItemVerdict isCorrect={false} isBrief title="לא נשמע דיבור ברור" />
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <ItemVerdict
+        isCorrect={verdict.isAccepted}
+        title={
+          !verdict.isAccepted
+            ? 'לא דומה מספיק לדגם'
+            : verdict.kind === 'words'
+              ? 'התקבל'
+              : 'הקצב והאורך תואמים'
+        }
+      >
+        {verdict.kind === 'rhythm' && (
+          <p data-local-check className="text-xs text-muted">
+            בדיקה מקומית (אופליין)
+          </p>
+        )}
+      </ItemVerdict>
+      {verdict.kind === 'words' && <SpokenWords words={verdict.words} />}
+    </div>
   )
 }
 

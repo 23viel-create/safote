@@ -1,4 +1,3 @@
-import type { ComprehensionQuestion } from '../../../engine/types'
 import { advancedPassages } from './passageSourcesAdvanced'
 
 export interface PassageSource {
@@ -16,7 +15,6 @@ export interface PassageSource {
   shadowingSentenceIndices: number[]
   speakingPromptL1: string
   speakingCues: string[]
-  comprehensionQuestions: ComprehensionQuestion[]
 }
 
 export const passageSources: readonly PassageSource[] = [
@@ -67,20 +65,6 @@ Gaston ferme les‿yeux. | גסטון עוצם עיניים.`,
     shadowingSentenceIndices: [4, 7, 13, 15],
     speakingPromptL1: 'ספרו על המקום הקבוע שלכם בשכונה: מתי אתם שם, מה אתם מזמינים ומי עוד בא.',
     speakingCues: ['café', 'matin', 'chaise', 'fenêtre', 'gentil'],
-    comprehensionQuestions: [
-      {
-        id: 'morning-at-the-cafe-1',
-        prompt: 'מה הבעיה הבוקר?',
-        expectedConcepts: [['chat', 'gaston', 'חתול', 'החתול', 'גסטון', 'החתול בבית הקפה', 'החתול שלה']],
-        modelAnswer: 'Son chat est dans le café.',
-      },
-      {
-        id: 'morning-at-the-cafe-2',
-        prompt: 'למה גסטון לא אוכל בבית בערב?',
-        expectedConcepts: [['mange', 'jambon', 'אוכל', 'נקניק', 'כבר אכל', 'אוכל בבית הקפה', 'שבע']],
-        modelAnswer: 'Il mange du jambon au café, tous les jours.',
-      },
-    ],
   },
   {
     id: 'the-cake',
@@ -127,20 +111,6 @@ quand‿il faut apporter un gâteau. » | מתי צריך להביא עוגה.״
     shadowingSentenceIndices: [2, 5, 9, 13],
     speakingPromptL1: 'ספרו על משהו שניסיתם לבשל, מה צריך בשביל זה ואיך זה יצא.',
     speakingCues: ['gâteau', 'cuisine', 'marché', 'sucre', 'facile'],
-    comprehensionQuestions: [
-      {
-        id: 'the-cake-1',
-        prompt: 'מה לוקאס שם בעוגה בטעות?',
-        expectedConcepts: [['sel', 'מלח', 'את המלח', 'המלח']],
-        modelAnswer: 'Il a mis du sel.',
-      },
-      {
-        id: 'the-cake-2',
-        prompt: 'מה היה בתיק של סבתא?',
-        expectedConcepts: [['gâteau', 'chocolat', 'עוגה', 'עוגת שוקולד', 'שוקולד', 'עוגה אחרת']],
-        modelAnswer: 'Il y a un gâteau au chocolat dans son sac.',
-      },
-    ],
   },
   {
     id: 'the-voice-upstairs',
@@ -185,20 +155,6 @@ avec sa sœur, ils vont‿être quatre. | עם אחותו, הם יהיו ארב�
     shadowingSentenceIndices: [1, 4, 9, 17],
     speakingPromptL1: 'ספרו על השכנים שלכם: מי גר לידכם, מה שומעים מהדירה שלהם ומתי דיברתם לאחרונה.',
     speakingCues: ['voisin', 'soir', 'voix', 'porte', 'chanter'],
-    comprehensionQuestions: [
-      {
-        id: 'the-voice-upstairs-1',
-        prompt: 'של מי הקול ששר?',
-        expectedConcepts: [['oiseau', 'ציפור', 'הציפור', 'של ציפור', 'ציפור כחולה']],
-        modelAnswer: "C'est la voix d'un oiseau bleu.",
-      },
-      {
-        id: 'the-voice-upstairs-2',
-        prompt: 'איפה אחותו של השכן?',
-        expectedConcepts: [['hôpital', 'חולים', 'בית חולים', 'בבית החולים', 'בית החולים']],
-        modelAnswer: "Elle est à l'hôpital.",
-      },
-    ],
   },
   {
     id: 'the-magic-word',
@@ -244,20 +200,6 @@ si je dis bonjour deux fois ? » | אם אני אומרת שלום פעמיים?
     shadowingSentenceIndices: [7, 12, 14, 18],
     speakingPromptL1: 'ספרו מה אומרים כשנכנסים לחנות בצרפת, ומה עושים אחרת בישראל.',
     speakingCues: ['bonjour', 'baguette', 'boulangerie', 'merci', 'journée'],
-    comprehensionQuestions: [
-      {
-        id: 'the-magic-word-1',
-        prompt: 'מה דנה שכחה לעשות ביום הראשון?',
-        expectedConcepts: [['bonjour', 'שלום', 'לומר שלום', 'להגיד שלום', 'לברך']],
-        modelAnswer: "Elle n'a pas dit bonjour.",
-      },
-      {
-        id: 'the-magic-word-2',
-        prompt: 'מה היא קיבלה ביום השני?',
-        expectedConcepts: [['croissant', 'cadeau', 'קרואסון', 'מתנה', 'קרואסון במתנה', 'קרואסון קטן']],
-        modelAnswer: 'La boulangère lui donne un petit croissant.',
-      },
-    ],
   },
   {
     id: 'three-children-one-plane',
@@ -302,20 +244,6 @@ puis elle regarde les‿enfants. | ואז על הילדים.
     shadowingSentenceIndices: [3, 8, 14, 16],
     speakingPromptL1: 'ספרו על טיסה או נסיעה עם המשפחה או עם חברים: מתי יצאתם, מי היה ומה קרה בדרך.',
     speakingCues: ['avion', 'enfants', 'billets', 'ensemble', 'parents'],
-    comprehensionQuestions: [
-      {
-        id: 'three-children-one-plane-1',
-        prompt: 'למה הוגו בא לשבת עם הילדים?',
-        expectedConcepts: [['chien', 'כלב', 'הכלב', 'בגלל הכלב', 'יש להם כלב', 'אין לו כלב']],
-        modelAnswer: "Il n'a pas de chien, et eux, ils ont un chien.",
-      },
-      {
-        id: 'three-children-one-plane-2',
-        prompt: 'איפה הכלב היה?',
-        expectedConcepts: [['sac', 'תיק', 'בתיק', 'בתוך התיק', 'התיק']],
-        modelAnswer: 'Il est dans le sac du plus petit.',
-      },
-    ],
   },
   ...advancedPassages,
 ]

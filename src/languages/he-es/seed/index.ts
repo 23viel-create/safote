@@ -22,6 +22,7 @@ export const heEsSeed: SeedPack = {
   patterns: seedPatterns,
   foundations: seedFoundations,
   passages: buildSeedPassages(heEsPack),
+  unclearInStories: ['hay', 'viste'],
   hvpt: seedHvpt,
   probePassages: buildSeedProbePassages(heEsPack),
   semanticProbeItems: seedSemanticProbeItems,

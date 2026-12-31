@@ -375,7 +375,6 @@ describe('passages', () => {
     expect(passage.phrases.some(({ heard }) => heard)).toBe(true)
     const sentences = splitSentences(passage.phrases)
     for (const index of passage.shadowingSentenceIndices) expect(sentences[index]).toBeDefined()
-    expect(passage.comprehensionQuestions).toHaveLength(2)
   })
 
   it('keeps eight probe passages without points, and 30 probe words, out of practice', () => {

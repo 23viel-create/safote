@@ -42,20 +42,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 3, 4],
     speakingPromptL1: 'ספרו על יום שבו הכול השתבש: מתי קמתם, איך נסעתם, ולאן הגעתם בסוף.',
     speakingCues: ['איך בין אויפֿגעשטאַנען', 'איך האָב געוואַרט', 'איך בין געקומען', 'דערנאָך'],
-    comprehensionQuestions: [
-      {
-        id: 'wrong-wedding-1',
-        prompt: 'איך הוא הבין שהוא בחתונה הלא נכונה?',
-        expectedConcepts: [['נישט געקענט', 'חתן', 'יאַנקל', 'לא הכיר את החתן', 'החתן', 'לא הכיר', 'הכלה', 'לא מכיר את החתן', 'שם החתן']],
-        modelAnswer: 'ער האָט נישט געקענט דעם חתן און די כּלה.',
-      },
-      {
-        id: 'wrong-wedding-2',
-        prompt: 'מה האישה מציעה לו לעשות לפני שהוא הולך?',
-        expectedConcepts: [['קוכן', 'עסן', 'עוגה', 'לאכול עוגה', 'לאכול', 'לאכול את העוגה', 'שיאכל עוגה']],
-        modelAnswer: 'ער זאָל עסן דעם קוכן.',
-      },
-    ],
   },
   {
     id: 'goat-in-the-house',
@@ -98,20 +84,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 6, 10],
     speakingPromptL1: 'ספרו על משהו שנראה קשה עד שנעשה קשה יותר. השתמשו ב״כי״ וב״ש-״.',
     speakingCues: ['עס איז אַזוי', 'אַז איך', 'ווײַל', 'איך האַלט עס נישט אויס'],
-    comprehensionQuestions: [
-      {
-        id: 'goat-in-the-house-1',
-        prompt: 'מה הייתה הבעיה של האיש?',
-        expectedConcepts: [['ענג', 'נישט שלאָפֿן', 'צפוף', 'צפיפות', 'צפוף בבית', 'לא יכול לישון', 'חדר אחד', 'אין מקום', 'בית קטן']],
-        modelAnswer: 'אין שטוב איז געווען ענג.',
-      },
-      {
-        id: 'goat-in-the-house-2',
-        prompt: 'מה באמת השתנה בחדר בסוף הסיפור?',
-        expectedConcepts: [['גאָרנישט', 'כלום', 'שום דבר', 'לא השתנה', 'לא השתנה כלום', 'אותו דבר', 'רק ההרגשה', 'העז יצאה', 'הוציא את העז']],
-        modelAnswer: 'גאָרנישט. די שטוב איז די זעלבע.',
-      },
-    ],
   },
   {
     id: 'new-student',
@@ -156,20 +128,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [3, 4, 9],
     speakingPromptL1: 'ספרו על פעם שלא הבנתם משהו: מה זה היה, את מי שאלתם, ומי הסביר לכם.',
     speakingCues: ['איך האָב נישט פֿאַרשטאַנען', 'ער האָט מיר מסביר געווען', 'איך האָב געפֿרעגט', 'דערנאָך'],
-    comprehensionQuestions: [
-      {
-        id: 'new-student-1',
-        prompt: 'למה יוסף ישב לבד?',
-        expectedConcepts: [['נישט פֿאַרשטאַנען', 'געשעמט', 'לא הבין', 'לא הבין את השיעור', 'התבייש', 'התבייש לשאול', 'כי לא הבין']],
-        modelAnswer: 'ער האָט נישט פֿאַרשטאַנען דעם שיעור.',
-      },
-      {
-        id: 'new-student-2',
-        prompt: 'מה מתברר על התלמידים האחרים?',
-        expectedConcepts: [['נישט פֿאַרשטאַנען', 'קיינער', 'גם הם לא הבינו', 'לא הבינו', 'אף אחד לא הבין', 'גם לא הבינו', 'שגם הם לא הבינו']],
-        modelAnswer: 'קיינער האָט נישט פֿאַרשטאַנען.',
-      },
-    ],
   },
   {
     id: 'honest-broker',
@@ -211,20 +169,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 4, 8],
     speakingPromptL1: 'ספרו על מילה שהבנתם לא נכון, ומה היא אומרת באמת.',
     speakingCues: ['וואָס הייסט', 'איך האָב געמיינט', 'אַן עבֿירה', 'אויף ייִדיש'],
-    comprehensionQuestions: [
-      {
-        id: 'honest-broker-1',
-        prompt: 'מה המתווך התכוון כשאמר {עבֿירה}?',
-        expectedConcepts: [['אַ שאָד', 'שאָד', 'חבל', 'שחבל', 'בזבוז', 'פספוס', 'שחבל לא לקנות']],
-        modelAnswer: 'אַ שאָד נישט צו קויפֿן.',
-      },
-      {
-        id: 'honest-broker-2',
-        prompt: 'מה סבתא חושבת על העסקה?',
-        expectedConcepts: [['פֿרײַער', 'גזלן', 'נישׂרף', 'יקר', 'יקר מדי', 'פראייר', 'שהוא פראייר', 'גנבה', 'המחיר גבוה', 'כועסת', 'גזל', 'שהמתווך גזלן']],
-        modelAnswer: 'זי מיינט אַז ער איז אַ פֿרײַער.',
-      },
-    ],
   },
   {
     id: 'bus-to-bney-brak',
@@ -268,19 +212,5 @@ yi-hm1 > און אַ סך וואָס רעדן ווי איך!” | והרבה ש�
     shadowingSentenceIndices: [1, 3, 7],
     speakingPromptL1: 'ספרו על שיחה עם אדם זר בנסיעה: מי ישב לידכם, מה הוא שאל, ומה הפתיע אתכם.',
     speakingCues: ['לעבן מיר זיצט', 'זײַט מוחל', 'איר זאָגט', 'פֿאַר וואָס נישט'],
-    comprehensionQuestions: [
-      {
-        id: 'bus-to-bney-brak-1',
-        prompt: 'מה משותף לשתי הידיים ולשתי ההגיות?',
-        expectedConcepts: [['ביידע', 'ריכטיק', 'צוויי', 'שתיהן', 'שתיהן נכונות', 'שניהם נכונים', 'נכון', 'נכונות', 'אף אחת לא טעות', 'אין טעות', 'שניהם']],
-        modelAnswer: 'ביידע זענען ריכטיק.',
-      },
-      {
-        id: 'bus-to-bney-brak-2',
-        prompt: 'את מה החסיד לא תמיד מבין?',
-        expectedConcepts: [['קינדער', 'די קינדער', 'ילדים', 'את הילדים', 'הילדים', 'את הילדים שלו']],
-        modelAnswer: 'די קינדער.',
-      },
-    ],
   },
 ]

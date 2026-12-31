@@ -1,11 +1,13 @@
 import { containsLemmaRun, toLemmas } from '../../../engine/lemmas'
 import type { LanguagePack, ReadingPassage } from '../../../engine/types'
 import { verifyLexicalCoverage } from '../../../engine/verifier'
+import { storyChecksOf } from '../../storyChecks'
 import { audioManifest, audioUrl } from './audioPaths'
 import { lexiconSources } from './lexiconSources'
 import { passageSources } from './passageSources'
 import { phrasesOf } from './passageText'
 import { markBeats } from './prosody'
+import { storyChecks } from './storyChecks'
 import { headwordOf, knownLemmas, printed } from './wordForms'
 
 export const passagePath = (id: string) => `passages/${id}`
@@ -49,10 +51,7 @@ export function buildSeedPassages(pack: LanguagePack): ReadingPassage[] {
       shadowingSentenceIndices: source.shadowingSentenceIndices,
       speakingPromptL1: source.speakingPromptL1,
       speakingCues: source.speakingCues.map(printed),
-      comprehensionQuestions: source.comprehensionQuestions.map((question) => ({
-        ...question,
-        modelAnswer: printed(question.modelAnswer),
-      })),
+      comprehensionQuestions: storyChecksOf(storyChecks, source.id),
     }
   })
 }

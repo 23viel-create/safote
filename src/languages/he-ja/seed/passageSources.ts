@@ -1,4 +1,3 @@
-import type { ComprehensionQuestion } from '../../../engine/types'
 import { latePassages } from './passageSourcesLate'
 
 export interface PassageSource {
@@ -11,7 +10,6 @@ export interface PassageSource {
   shadowingSentenceIndices: number[]
   speakingPromptL1: string
   speakingCues: string[]
-  comprehensionQuestions: ComprehensionQuestion[]
 }
 
 const earlyPassages: readonly PassageSource[] = [
@@ -42,20 +40,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 1, 6],
     speakingPromptL1: 'ספרו על היום שלכם: מתי קמים, איך נוסעים, ומתי חוזרים.',
     speakingCues: ['朝 、 七時 に 起きます', '電車 で', '家 に 帰ります'],
-    comprehensionQuestions: [
-      {
-        id: 'my-day-1',
-        prompt: 'איך היא מגיעה לעבודה?',
-        expectedConcepts: [['電車', 'רכבת', 'ברכבת']],
-        modelAnswer: '電車 で 通って います 。',
-      },
-      {
-        id: 'my-day-2',
-        prompt: 'מה עושה החתול בערב?',
-        expectedConcepts: [['テレビ', '寝て', 'טלוויזיה', 'צופה', 'ישן']],
-        modelAnswer: '一緒に テレビ を 見て 、 寝ます 。',
-      },
-    ],
   },
   {
     id: 'two-coffees',
@@ -84,20 +68,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 4, 8],
     speakingPromptL1: 'ספרו על בית קפה שאתם אוהבים: איפה הוא, מה מזמינים וכמה זה עולה.',
     speakingCues: ['コーヒー を 二つ', '全部 で', '友達 と 話しました'],
-    comprehensionQuestions: [
-      {
-        id: 'two-coffees-1',
-        prompt: 'מה הזמינו בהתחלה?',
-        expectedConcepts: [['コーヒー', 'קפה'], ['ケーキ', 'עוגה']],
-        modelAnswer: 'コーヒー を 二つ と 、 ケーキ を 一つ です 。',
-      },
-      {
-        id: 'two-coffees-2',
-        prompt: 'כמה זמן הם ישבו ודיברו?',
-        expectedConcepts: [['三時間', '3', 'שלוש שעות', 'שלוש']],
-        modelAnswer: '三時間 話しました 。',
-      },
-    ],
   },
   {
     id: 'fourth-or-eighth',
@@ -125,20 +95,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 2, 9],
     speakingPromptL1: 'ספרו על פעם שהתבלבלתם ביום או בשעה. מה קרה, ומה עשיתם?',
     speakingCues: ['七時 に 会いましょう', '間違えました', '大丈夫 です'],
-    comprehensionQuestions: [
-      {
-        id: 'fourth-or-eighth-1',
-        prompt: 'איפה היא הייתה כשהתקשרו?',
-        expectedConcepts: [['家', 'בבית', 'בית', 'טלוויזיה', 'テレビ']],
-        modelAnswer: '家 で テレビ を 見て いました 。',
-      },
-      {
-        id: 'fourth-or-eighth-2',
-        prompt: 'מה היא שואלת היום תמיד?',
-        expectedConcepts: [['四', 'ארבע', 'רביעי'], ['八', 'שמונה', 'שמיני']],
-        modelAnswer: '「 四 です か 、 八 です か 」 と 聞きます 。',
-      },
-    ],
   },
   {
     id: 'shoes-off',
@@ -163,20 +119,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 5, 9],
     speakingPromptL1: 'ספרו על ביקור בבית של מישהו: מה הביאו לכם, ומה הפתיע אתכם.',
     speakingCues: ['友達 の 家 に', '靴 を 脱いで', 'お茶 を 飲んで'],
-    comprehensionQuestions: [
-      {
-        id: 'shoes-off-1',
-        prompt: 'למה כולם צחקו?',
-        expectedConcepts: [['穴', '靴下', 'חור', 'גרב', 'גרביים']],
-        modelAnswer: '靴下 に 穴 が ありました 。',
-      },
-      {
-        id: 'shoes-off-2',
-        prompt: 'מה הסבתא נתנה לו?',
-        expectedConcepts: [['靴下', 'גרביים', 'גרב']],
-        modelAnswer: '新しい 靴下 を くれました 。',
-      },
-    ],
   },
   {
     id: 'forgotten-umbrella',
@@ -204,20 +146,6 @@ const earlyPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 5, 6],
     speakingPromptL1: 'ספרו על משהו ששכחתם: איפה, מה עשיתם, והאם קיבלתם אותו בחזרה.',
     speakingCues: ['電車 に 忘れました', '電話 を しました', '名前 が あって よかった'],
-    comprehensionQuestions: [
-      {
-        id: 'forgotten-umbrella-1',
-        prompt: 'למה היא שכחה את המטרייה?',
-        expectedConcepts: [['本', 'ספר', 'קראה', 'קריאה']],
-        modelAnswer: '本 が 面白くて 、 忘れました 。',
-      },
-      {
-        id: 'forgotten-umbrella-2',
-        prompt: 'איך ידעה איזו מטרייה שלה?',
-        expectedConcepts: [['名前', 'שם', 'השם']],
-        modelAnswer: '名前 が 書いて ありました 。',
-      },
-    ],
   },
 ]
 

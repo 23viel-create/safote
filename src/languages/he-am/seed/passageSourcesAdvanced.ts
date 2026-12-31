@@ -59,20 +59,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [3, 6],
     speakingPromptL1: 'ספרו על פעם ששכחתם משהו: מה לא לקחתם, את מי שאלתם ומה הוא אמר.',
     speakingCues: ['ቁልፍ', 'አልወሰድኩም', 'ጠየቅኩ', 'አለ'],
-    comprehensionQuestions: [
-      {
-        id: 'three-keys-1',
-        prompt: 'למה אף מפתח לא פתח את הדלת?',
-        expectedConcepts: [['ሁለተኛ ፎቅ', 'ሁለተኛ', 'የሱ በር አልነበረም', 'קומה', 'קומה שנייה', 'בקומה השנייה', 'קומה לא נכונה', 'לא הדלת שלו', 'דלת אחרת', 'הדלת הלא נכונה', 'הקומה']],
-        modelAnswer: 'የሱ በር አልነበረም። ሁለተኛ ፎቅ ነበር።',
-      },
-      {
-        id: 'three-keys-2',
-        prompt: 'למה גאשה טאדסה רוצה את המפתחות בחזרה?',
-        expectedConcepts: [['ይረሳል', 'ትረሳለህ', 'ישכח', 'בלאי ישכח', 'שוכח', 'הוא שוכח', 'שוב ישכח', 'ישכח גם מחר']],
-        modelAnswer: 'በላይ ነገም ይረሳል።',
-      },
-    ],
   },
   {
     id: 'old-table',
@@ -128,20 +114,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 3],
     speakingPromptL1: 'תארו חדר שזכור לכם מהילדות: מה היה על השולחן, מתחת לו ולידו.',
     speakingCues: ['ጠረጴዛው ላይ', 'በታች', 'አጠገብ', 'ነበር'],
-    comprehensionQuestions: [
-      {
-        id: 'old-table-1',
-        prompt: 'איפה הילדים היו מתחבאים?',
-        expectedConcepts: [['ከጠረጴዛው በታች', 'በታች', 'מתחת לשולחן', 'מתחת השולחן', 'תחת השולחן', 'מתחת']],
-        modelAnswer: 'ከጠረጴዛው በታች።',
-      },
-      {
-        id: 'old-table-2',
-        prompt: 'מה המספרת עושה בסוף, בדיוק כמו סבתא שלה?',
-        expectedConcepts: [['ዳቦ', 'לחם', 'נותנת לחם', 'נותנת לו לחם', 'נותנת לבן לחם', 'שולחת לחם', 'מביאה לחם']],
-        modelAnswer: 'ለልጇ ዳቦ ትሰጣለች።',
-      },
-    ],
   },
   {
     id: 'broken-jebena',
@@ -202,20 +174,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 6],
     speakingPromptL1: 'ספרו על חפץ שנשבר: מי שבר, מה אמרתם ומה עשיתם אחר כך.',
     speakingCues: ['ሰበረ', 'ተሰበረ', 'ተማረ', 'አስተማረ'],
-    comprehensionQuestions: [
-      {
-        id: 'broken-jebena-1',
-        prompt: 'מי שבר את הג׳בנה הפעם?',
-        expectedConcepts: [['እህት', 'እህቴ', 'እህቱ', 'אחות', 'האחות', 'אחותי', 'אחותו', 'אחות שלו']],
-        modelAnswer: 'እህቱ ሰበረችው።',
-      },
-      {
-        id: 'broken-jebena-2',
-        prompt: 'מה אמא מספרת על הג׳בנה הישנה?',
-        expectedConcepts: [['ሁለት ጊዜ', 'እኔ ሰበርኩት', 'ልጅ እያለሁ', 'פעמיים', 'נשברה פעמיים', 'גם היא שברה', 'היא שברה', 'שברה אותה', 'כשהייתה ילדה', 'בתור ילדה', 'סבתא תיקנה']],
-        modelAnswer: 'እሷም ልጅ እያለች ሰብራዋለች።',
-      },
-    ],
   },
   {
     id: 'clinic-words',
@@ -276,20 +234,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [7, 12],
     speakingPromptL1: 'ספרו על ביקור במשרד או במרפאה: מה שאלו, מה עניתם ומי עזר.',
     speakingCues: ['ቀጠሮ', 'ሐኪም', 'ያመኛል', 'አመሰግናለሁ'],
-    comprehensionQuestions: [
-      {
-        id: 'clinic-words-1',
-        prompt: 'מה סבתא ענתה לרופא בהתחלה?',
-        expectedConcepts: [['ደህና ነኝ', 'ደህና', 'אני בסדר', 'שהיא בסדר', 'הכול בסדר', 'הכל בסדר', 'בסדר', 'ברוך השם']],
-        modelAnswer: '“ደህና ነኝ” አሉ።',
-      },
-      {
-        id: 'clinic-words-2',
-        prompt: 'במה תמר עזרה, אם לא בתרגום?',
-        expectedConcepts: [['እውነት', 'እውነቱን', 'האמת', 'אמת', 'אמרה את האמת', 'סיפרה לרופא', 'אמרה מה כואב', 'אמרה שכואב לה הראש', 'סיפרה את האמת']],
-        modelAnswer: 'እውነቱን ነገረችው።',
-      },
-    ],
   },
   {
     id: 'three-rounds',
@@ -351,19 +295,5 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [6, 21],
     speakingPromptL1: 'ספרו איך מארחים אצלכם: מה מגישים, כמה זמן יושבים ואיך אומרים שהספיק.',
     speakingCues: ['ቡና', 'እንግዳ', 'ጣፋጭ', 'ይበቃኛል'],
-    comprehensionQuestions: [
-      {
-        id: 'three-rounds-1',
-        prompt: 'למה יונאס אמר לנועם לשבת בחזרה?',
-        expectedConcepts: [['ሦስት ጊዜ', 'ሦስት', 'አቦል', 'שלוש', 'שלוש פעמים', 'שלושה סבבים', 'שלושה', 'שותים שלוש', 'רק הסבב הראשון', 'רק הראשון', 'עוד סבבים']],
-        modelAnswer: 'ቡና ሦስት ጊዜ ይጠጣል።',
-      },
-      {
-        id: 'three-rounds-2',
-        prompt: 'איזה סיפור שמע יונאס בפעם הראשונה?',
-        expectedConcepts: [['መንገድ', 'ታሪክ', 'የእናቱን ታሪክ', 'הסיפור', 'סיפור', 'הדרך', 'המסע', 'הסיפור של אמא', 'הדרך לירושלים', 'איך הלכו ברגל', 'העלייה', 'הלכו ברגל']],
-        modelAnswer: 'ወደ ኢየሩሳሌም የመጡበትን መንገድ።',
-      },
-    ],
   },
 ]

@@ -154,6 +154,16 @@ describe('files with a fault', () => {
     ['a ratio in percent', (f) => (f.tables.foundations[0].bestAccuracy = 90), 'damaged (foundations[0].bestAccuracy)'],
     ['a record twice', (f) => f.tables.letters.push(f.tables.letters[0]), 'damaged (letters[5]: duplicate)'],
     ['no language', (f) => (f.tables.sessionLogs[0].pairId = ''), 'damaged (sessionLogs[0].pairId)'],
+    [
+      'a check of a story without its answer',
+      (f) => (f.tables.passages[0].comprehensionQuestions = [{ id: 'q', prompt: '?', type: 'locate_sentence' }]),
+      'damaged (passages[0].comprehensionQuestions[0].correctSentenceIndex)',
+    ],
+    [
+      'an unknown check',
+      (f) => (f.tables.passages[0].comprehensionQuestions = [{ id: 'q', prompt: '?', type: 'essay' }]),
+      'damaged (passages[0].comprehensionQuestions[0].type)',
+    ],
     ['audio from elsewhere', (f) => (f.tables.passages[0].audioUrl = 'https://x.test/a.mp3'), 'damaged (passages[0].audioUrl)'],
     [
       'a long letter that is no position',

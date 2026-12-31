@@ -5,6 +5,7 @@ import { applyPatternReview } from '../../engine/patterns'
 import type { ChunkSlotDrill } from '../../languages'
 import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
+import { useSessionResults } from '../session/SessionResults'
 import { usePatternMode } from './usePatternMode'
 import { type ChunkSlotAnswer, ChunkSlotExercise } from './ChunkSlotExercise'
 
@@ -35,6 +36,7 @@ export function ChunkSlotTask({
   const isScaffoldOpen = useScaffold().isOpen
   const { updatePattern } = useLearner()
   const { noteMiss } = useRefresher()
+  const { record } = useSessionResults()
 
   const review = ({ isCorrect, rtMs, letterCount }: ChunkSlotAnswer) => {
     const rating = rateResponse({
@@ -46,6 +48,7 @@ export function ChunkSlotTask({
     updatePattern(patternId, (current) =>
       applyPatternReview(current, rating, { now: new Date(), isCorrect }),
     )
+    record(isCorrect)
     if (!isCorrect) noteMiss({ kind: 'pattern', patternId })
   }
 

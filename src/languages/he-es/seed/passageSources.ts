@@ -1,4 +1,3 @@
-import type { ComprehensionQuestion } from '../../../engine/types'
 import type { Dialect } from '../sounds'
 import { advancedPassages } from './passageSourcesAdvanced'
 
@@ -14,7 +13,6 @@ export interface PassageSource {
   shadowingSentenceIndices: number[]
   speakingPromptL1: string
   speakingCues: string[]
-  comprehensionQuestions: ComprehensionQuestion[]
 }
 
 export const passageSources: readonly PassageSource[] = [
@@ -66,20 +64,6 @@ nunca habla de política." | הוא אף פעם לא מדבר על פוליטי�
     shadowingSentenceIndices: [1, 6, 7, 10],
     speakingPromptL1: 'ספרו על מקום קבוע שלכם בשכונה: מתי אתם שם, מה אתם מזמינים ומי עוד בא.',
     speakingCues: ['el café', 'todos los días', 'la mesa', 'la ventana', 'hay'],
-    comprehensionQuestions: [
-      {
-        id: 'corner-cafe-1',
-        prompt: 'מי יושב על הכיסא של קלרה?',
-        expectedConcepts: [['perro', 'כלב', 'הכלב', 'כלב גדול']],
-        modelAnswer: 'Un perro grande y tranquilo.',
-      },
-      {
-        id: 'corner-cafe-2',
-        prompt: 'מה קורה בתשע?',
-        expectedConcepts: [['se va', 'sale', 'baja', 'הולך', 'יוצא', 'הכלב הולך', 'הכלב יוצא', 'יורד', 'עוזב']],
-        modelAnswer: 'El perro se va.',
-      },
-    ],
   },
   {
     id: 'market-numbers',
@@ -130,20 +114,6 @@ Papá paga‿el lunes, a las‿ocho." | אבא משלם ביום שני, בשמ�
     shadowingSentenceIndices: [2, 5, 9, 16],
     speakingPromptL1: 'ספרו על קנייה אחת השבוע: מה קניתם, כמה זה עלה, ואם היה יקר או זול.',
     speakingCues: ['el mercado', 'cuánto cuesta', 'pesos', 'pan', 'barato'],
-    comprehensionQuestions: [
-      {
-        id: 'market-numbers-1',
-        prompt: 'כמה עולה הגבינה?',
-        expectedConcepts: [['sesenta y cinco', '65', 'שישים וחמש', 'שישים וחמישה', 'שישים וחמישה פסו']],
-        modelAnswer: 'Sesenta y cinco pesos.',
-      },
-      {
-        id: 'market-numbers-2',
-        prompt: 'מה הבעיה של אבא בסוף?',
-        expectedConcepts: [['faltan', 'dinero', 'חסר', 'חסרים', 'כסף', 'אין לו מספיק כסף', 'חסר לו כסף', 'חסרים לו 51', 'חמישים ואחת', '51']],
-        modelAnswer: 'Le faltan cincuenta y un pesos.',
-      },
-    ],
   },
   {
     id: 'neighbors-guitar',
@@ -191,20 +161,6 @@ de‿ocho‿a nueve. | משמונה עד תשע.`,
     shadowingSentenceIndices: [2, 7, 10, 18],
     speakingPromptL1: 'ספרו על שכן שלכם: איך קוראים לו, מה הוא עושה, ומה מפריע או נחמד.',
     speakingCues: ['mi vecino', 'todas las noches', 'temprano', 'la canción', 'pero'],
-    comprehensionQuestions: [
-      {
-        id: 'neighbors-guitar-1',
-        prompt: 'בשביל מי אנריקה לומד את השיר?',
-        expectedConcepts: [['abuela', 'סבתא', 'סבתא שלו', 'בשביל סבתא', 'לסבתא']],
-        modelAnswer: 'Para su abuela.',
-      },
-      {
-        id: 'neighbors-guitar-2',
-        prompt: 'מה סבתא אומרת בסוף?',
-        expectedConcepts: [['otra', 'favorita', 'שיר אחר', 'אחר', 'זה לא השיר', 'השיר האהוב עליה הוא אחר', 'לא השיר הנכון']],
-        modelAnswer: 'Su canción favorita es otra.',
-      },
-    ],
   },
   {
     id: 'who-called',
@@ -254,23 +210,6 @@ Diego se ríe mucho. | דייגו צוחק הרבה.
     shadowingSentenceIndices: [3, 5, 9, 16],
     speakingPromptL1: 'ספרו על שיחת טלפון אחת מהשבוע: מי התקשר, מה שאל ומה עניתם.',
     speakingCues: ['llamó', 'preguntó', 'le dije', 'mañana', 'el teléfono'],
-    comprehensionQuestions: [
-      {
-        id: 'who-called-1',
-        prompt: 'למה אי אפשר לקרוא את המספר?',
-        expectedConcepts: [['mancha', 'café', 'כתם', 'קפה', 'כתם קפה', 'כתם של קפה', 'בגלל הקפה']],
-        modelAnswer: 'Hay una mancha de café en el papel.',
-      },
-      {
-        id: 'who-called-2',
-        prompt: 'מי התקשר, ומה רצו ממנה?',
-        expectedConcepts: [
-          ['oficina', 'משרד', 'המשרד', 'מהמשרד', 'העבודה', 'מהעבודה'],
-          ['conduzca', 'coche', 'לנהוג', 'שתנהג', 'מכונית', 'במכונית', 'רכב', 'תנהג'],
-        ],
-        modelAnswer: 'La oficina. Quieren que conduzca el coche nuevo.',
-      },
-    ],
   },
   {
     id: 'party-at-anas',
@@ -318,20 +257,6 @@ Nadie contesta. | אף אחד לא עונה.`,
     shadowingSentenceIndices: [0, 3, 12, 16],
     speakingPromptL1: 'תארו חבר טוב: מי הוא, מאיפה הוא, איך הוא בדרך כלל ואיך הוא היום.',
     speakingCues: ['es', 'está', 'mi mejor amiga', 'cansada', 'la fiesta'],
-    comprehensionQuestions: [
-      {
-        id: 'party-at-anas-1',
-        prompt: 'איפה אנה, ולמה?',
-        expectedConcepts: [['hospital', 'trabajando', 'médica', 'בית חולים', 'בבית החולים', 'בבית חולים', 'עובדת', 'בעבודה', 'רופאה']],
-        modelAnswer: 'Está en el hospital, trabajando.',
-      },
-      {
-        id: 'party-at-anas-2',
-        prompt: 'למה הם יכלו להיכנס כל הזמן?',
-        expectedConcepts: [['abierta', 'פתוחה', 'הדלת פתוחה', 'הדלת הייתה פתוחה', 'פתוח']],
-        modelAnswer: 'La puerta estaba abierta.',
-      },
-    ],
   },
   ...advancedPassages,
 ]

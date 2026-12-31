@@ -46,20 +46,6 @@ y ya no me duele la cabeza. | וכבר לא כואב לי הראש.
     shadowingSentenceIndices: [3, 6, 8, 13],
     speakingPromptL1: 'ספרו על יום חופש שלכם: מתי אתם קמים, מה אתם אוהבים לעשות ועם מי. דברו בספרדית הניטרלית שלכם.',
     speakingCues: ['me levanto', 'me gusta', 'me encanta', 'los domingos', 'me voy'],
-    comprehensionQuestions: [
-      {
-        id: 'sunday-buenos-aires-1',
-        prompt: 'למה האבא עומד לבד בחצר?',
-        expectedConcepts: [['fuego', 'carne', 'asado', 'אש', 'בשר', 'אסאדו', 'האש', 'הבשר', 'מכין בשר', 'שומר על האש']],
-        modelAnswer: 'Está con el fuego y la carne, y llueve.',
-      },
-      {
-        id: 'sunday-buenos-aires-2',
-        prompt: 'על מה היא צריכה להחזיק את המטרייה?',
-        expectedConcepts: [['carne', 'בשר', 'הבשר', 'על הבשר', 'מעל הבשר']],
-        modelAnswer: 'Sobre la carne.',
-      },
-    ],
   },
   {
     id: 'a-gift-for-grandma',
@@ -104,20 +90,6 @@ Como tú." | כמוך.״`,
     shadowingSentenceIndices: [2, 5, 10, 14],
     speakingPromptL1: 'ספרו על מתנה שקניתם או קיבלתם: בשביל מי, כמה עלתה, ואיך היא הגיעה.',
     speakingCues: ['un regalo para', 'por', 'para el domingo', 'el bus', 'gracias por'],
-    comprehensionQuestions: [
-      {
-        id: 'a-gift-for-grandma-1',
-        prompt: 'למה הכביש סגור?',
-        expectedConcepts: [['lluvia', 'גשם', 'הגשם', 'בגלל הגשם', 'בגלל גשם']],
-        modelAnswer: 'Por la lluvia.',
-      },
-      {
-        id: 'a-gift-for-grandma-2',
-        prompt: 'איך הוא הגיע לסבתא?',
-        expectedConcepts: [['costa', 'bus', 'חוף', 'דרך החוף', 'אוטובוס', 'באוטובוס', 'החוף']],
-        modelAnswer: 'En bus, por la costa.',
-      },
-    ],
   },
   {
     id: 'the-night-of-the-storm',
@@ -161,20 +133,6 @@ sabía contar muy bien." | ידע לספור מצוין.״`,
     shadowingSentenceIndices: [2, 3, 6, 16],
     speakingPromptL1: 'ספרו על לילה אחד שזכור לכם: מה היה מסביב, ומה קרה פתאום.',
     speakingCues: ['era una noche', 'llovía', 'de repente', 'mientras', 'encontré'],
-    comprehensionQuestions: [
-      {
-        id: 'the-night-of-the-storm-1',
-        prompt: 'מה היה בקופסה של האיש?',
-        expectedConcepts: [['gatos', 'חתולים', 'ארבעה חתולים', 'חתולים קטנים', 'גורי חתולים', 'גורים']],
-        modelAnswer: 'Cuatro gatos pequeños.',
-      },
-      {
-        id: 'the-night-of-the-storm-2',
-        prompt: 'מה הדודה מבינה בסוף?',
-        expectedConcepts: [['sabía contar', 'regalo', 'gato', 'בכוונה', 'השאיר חתול', 'מתנה', 'השאיר לה חתול', 'לא טעה', 'שהאיש השאיר את החתול בכוונה', 'הוא ידע לספור']],
-        modelAnswer: 'El hombre dejó un gato para la niña.',
-      },
-    ],
   },
   {
     id: 'first-day-in-madrid',
@@ -215,20 +173,6 @@ Es casi como‿estar‿en casa. | זה כמעט כמו להיות בבית.
     shadowingSentenceIndices: [1, 5, 11, 14],
     speakingPromptL1: 'ספרו על מקום שבו דיברו אחרת ממה שהתרגלתם: מה הפתיע אתכם ומה אמרתם. דברו בספרדית הניטרלית שלכם.',
     speakingCues: ['al final', 'como en casa', 'tarde', 'la gente', 'rápido'],
-    comprehensionQuestions: [
-      {
-        id: 'first-day-in-madrid-1',
-        prompt: 'מה מפתיע את יעל בשעה שקבעו?',
-        expectedConcepts: [['tarde', 'diez', 'מאוחר', 'עשר', 'בעשר', 'מאוחר מדי', 'ארוחת ערב מאוחרת', 'עשר בלילה', 'אוכלים מאוחר']],
-        modelAnswer: 'Cenan muy tarde, a las diez.',
-      },
-      {
-        id: 'first-day-in-madrid-2',
-        prompt: 'מה הבחור מבקש שתביא?',
-        expectedConcepts: [['hambre', 'רעב', 'שתבוא רעבה', 'להיות רעבה', 'הרבה רעב', 'רעבה']],
-        modelAnswer: 'Mucha hambre.',
-      },
-    ],
   },
   {
     id: 'an-apartment-with-a-balcony',
@@ -273,19 +217,5 @@ Ojalá‿haya también pastel." | הלוואי שתהיה גם עוגה.״`,
     shadowingSentenceIndices: [2, 5, 7, 18],
     speakingPromptL1: 'תארו את הדירה שהייתם רוצים: איפה שתהיה, מה שיהיה בה, ומה לא חייב.',
     speakingCues: ['busco', 'que tenga', 'quiero que', 'el balcón', 'cerca de'],
-    comprehensionQuestions: [
-      {
-        id: 'an-apartment-with-a-balcony-1',
-        prompt: 'למה האדון עוזב את הדירה?',
-        expectedConcepts: [['pisos', 'corazón', 'קומות', 'חמש קומות', 'הלב', 'לב', 'מדרגות', 'קשה לו לעלות', 'אין מעלית', 'בריאות']],
-        modelAnswer: 'Son cinco pisos, y su corazón ya no quiere subirlos.',
-      },
-      {
-        id: 'an-apartment-with-a-balcony-2',
-        prompt: 'באיזה תנאי היא לוקחת אותה?',
-        expectedConcepts: [['café', 'venga', 'קפה', 'שיבוא לשתות קפה', 'שיבוא לקפה', 'שיבוא', 'שיבקר']],
-        modelAnswer: 'Que él venga a tomar café.',
-      },
-    ],
   },
 ]

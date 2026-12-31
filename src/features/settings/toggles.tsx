@@ -19,16 +19,62 @@ export function SoundToggle() {
 export function AdvancedModeSwitch() {
   const { advancedMetricsMode, setAdvancedMetricsMode } = usePreferences()
   return (
+    <Switch
+      title="מצב מתקדם (נתונים יבשים)"
+      note="מדדים גולמיים וספים מדויקים"
+      isOn={advancedMetricsMode}
+      onChange={setAdvancedMetricsMode}
+    />
+  )
+}
+
+/** Whether the browser's own recognizer may check spoken words. */
+export function SpeechCheckSwitch() {
+  const { isSpeechCheckOnline, setSpeechCheckOnline } = usePreferences()
+  return (
+    <Switch
+      title="זיהוי מילים בדיבור"
+      note="דרך שירות של הדפדפן, כשיש רשת. ההקלטה עשויה להישלח אליו. בלי זה הבדיקה נעשית רק במכשיר, לפי קצב ואורך."
+      isOn={isSpeechCheckOnline}
+      onChange={setSpeechCheckOnline}
+    />
+  )
+}
+
+export function StoryIntroSwitch() {
+  const { isStoryIntroSkipped, setStoryIntroSkipped } = usePreferences()
+  return (
+    <Switch
+      title="הסבר לפני סיפור"
+      note="כרטיס קצר לפני המעבר הראשון"
+      isOn={!isStoryIntroSkipped}
+      onChange={(isOn) => setStoryIntroSkipped(!isOn)}
+    />
+  )
+}
+
+function Switch({
+  title,
+  note,
+  isOn,
+  onChange,
+}: {
+  title: string
+  note: string
+  isOn: boolean
+  onChange: (isOn: boolean) => void
+}) {
+  return (
     <label className="touch-target flex cursor-pointer items-center justify-between gap-3">
       <span>
-        <span className="block font-semibold">מצב מתקדם (נתונים יבשים)</span>
-        <span className="block text-sm text-muted">מדדים גולמיים וספים מדויקים</span>
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm text-muted">{note}</span>
       </span>
       <input
         type="checkbox"
         role="switch"
-        checked={advancedMetricsMode}
-        onChange={(event) => setAdvancedMetricsMode(event.target.checked)}
+        checked={isOn}
+        onChange={(event) => onChange(event.target.checked)}
         className="peer sr-only"
       />
       <span

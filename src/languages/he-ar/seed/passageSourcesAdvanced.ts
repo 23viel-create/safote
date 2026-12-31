@@ -103,23 +103,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 3, 6],
     speakingPromptL1: 'ספרו על האוטובוס: לאן היה צריך להגיע, לאן הגיע, ואיך זה נגמר.',
     speakingCues: ['الباص الغلط', 'بالناصرة', 'المقهى'],
-    comprehensionQuestions: [
-      {
-        id: 'the-wrong-bus-1',
-        prompt: 'לאן הוא הגיע בטעות?',
-        expectedConcepts: [['الناصرة', 'بالناصرة', 'נצרת', 'לנצרת', 'בנצרת']],
-        modelAnswer: 'وصل عالناصرة.',
-      },
-      {
-        id: 'the-wrong-bus-2',
-        prompt: 'מי עוד היה שם, ואיפה הם ישבו?',
-        expectedConcepts: [
-          ['المدير', 'מנהל', 'המנהל', 'הבוס'],
-          ['المقهى', 'بالمقهى', 'קפה', 'בית קפה', 'בבית קפה', 'בית הקפה', 'בבית הקפה'],
-        ],
-        modelAnswer: 'المدير كان هناك، وحكوا بالمقهى.',
-      },
-    ],
   },
   {
     id: 'grandmothers-dish',
@@ -146,23 +129,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 2, 8],
     speakingPromptL1: 'ספרו על הבישול: מה סבתא ענתה, מה קרה לפני האורחים, ומה היא הכינה מראש.',
     speakingCues: ['مقلوبة', 'الضيوف', 'طنجرة تانية'],
-    comprehensionQuestions: [
-      {
-        id: 'grandmothers-dish-1',
-        prompt: 'מה קרה כשהוא הפך את הסיר?',
-        expectedConcepts: [['وقع', 'الأرض', 'נפל', 'נפלה', 'הרצפה', 'רצפה', 'על הרצפה', 'נשפך']],
-        modelAnswer: 'الرز وقع عالأرض.',
-      },
-      {
-        id: 'grandmothers-dish-2',
-        prompt: 'מה סבתא הכינה כבר מהבוקר, ולמה?',
-        expectedConcepts: [
-          ['طنجرة', 'مقلوبة', 'סיר', 'סיר שני', 'עוד סיר', 'מקלובה', 'עוד מקלובה'],
-          ['بتعرفه', 'بتعرفني', 'מכירה', 'מכירה אותו', 'ידעה'],
-        ],
-        modelAnswer: 'طبخت طنجرة تانية، لأنها بتعرفه منيح.',
-      },
-    ],
   },
   {
     id: 'before-signing',
@@ -190,23 +156,6 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 2, 4],
     speakingPromptL1: 'ספרו על הקנייה: מה קרה בכל יום, ולמה אבו ח׳אלד לא דיבר מיד על המחיר.',
     speakingCues: ['محل بالسوق', 'قهوة', 'ثقة'],
-    comprehensionQuestions: [
-      {
-        id: 'before-signing-1',
-        prompt: 'מה האח רצה לקנות?',
-        expectedConcepts: [['محل', 'חנות', 'חנות בשוק']],
-        modelAnswer: 'بده يشتري محل بالسوق.',
-      },
-      {
-        id: 'before-signing-2',
-        prompt: 'למה אבו ח׳אלד חיכה, וכמה ימים זה לקח?',
-        expectedConcepts: [
-          ['ثقة', 'يعرف', 'להכיר', 'לדעת', 'אמון', 'מי הוא', 'להכיר אותו'],
-          ['تلات', 'שלושה', 'שלושה ימים', '3'],
-        ],
-        modelAnswer: 'كان بده يعرف مين هو. أخدت تلات أيام.',
-      },
-    ],
   },
   {
     id: 'notice-on-the-door',
@@ -234,22 +183,5 @@ export const advancedPassages: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 4, 9],
     speakingPromptL1: 'ספרו על המודעה: מה היה כתוב, מה עשו השכנים, ומה התברר בסוף.',
     speakingCues: ['ممنوع الدخول', 'قدام الباب', 'غلطنا بالعنوان'],
-    comprehensionQuestions: [
-      {
-        id: 'notice-on-the-door-1',
-        prompt: 'מה היה כתוב במודעה?',
-        expectedConcepts: [['ممنوع', 'مغلق', 'אסור', 'אין כניסה', 'סגור', 'סגורה', 'הכניסה סגורה', 'אסור להיכנס']],
-        modelAnswer: 'المدخل مغلق، وممنوع الدخول.',
-      },
-      {
-        id: 'notice-on-the-door-2',
-        prompt: 'מה היה לא נכון, ומה השכנים עשו אחר כך?',
-        expectedConcepts: [
-          ['العنوان', 'بالعنوان', 'כתובת', 'הכתובת', 'בכתובת', 'בניין אחר', 'הבניין'],
-          ['ضلوا', 'حكوا', 'נשארו', 'דיברו', 'המשיכו', 'המשיכו לדבר', 'לדבר'],
-        ],
-        modelAnswer: 'العنوان كان غلط، بس الجيران ضلوا قدام الباب.',
-      },
-    ],
   },
 ]

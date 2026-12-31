@@ -407,11 +407,6 @@ describe('passages', () => {
     expect(passage.phrases.flatMap(({ silentIndices }) => silentIndices!).length).toBeGreaterThan(40)
     const sentences = splitSentences(passage.phrases)
     for (const index of passage.shadowingSentenceIndices) expect(sentences[index]).toBeDefined()
-    expect(passage.comprehensionQuestions).toHaveLength(2)
-    for (const { prompt, modelAnswer } of passage.comprehensionQuestions) {
-      expectL1(prompt)
-      expectFrench(modelAnswer)
-    }
   })
 
   it.each(seed.passages.map((passage) => [passage.id, passage] as const))(

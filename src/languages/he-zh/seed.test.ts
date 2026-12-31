@@ -101,10 +101,9 @@ describe('pack', () => {
 
 /** Every text whose words are marked with spaces in the source, with those words. */
 const markedTexts = [
-  ...passageSources.flatMap(({ text, speakingCues, comprehensionQuestions }) => [
+  ...passageSources.flatMap(({ text, speakingCues }) => [
     ...text.trim().split('\n').map((line) => line.split(' | ')[0]!),
     ...speakingCues,
-    ...comprehensionQuestions.map(({ modelAnswer }) => modelAnswer),
   ]),
   ...probeSources.flatMap(({ title, paragraphs, comprehensionQuestions }) => [
     title,
@@ -523,11 +522,6 @@ describe('passages', () => {
     expect(passage.phrases.some(({ heard }) => heard?.standard)).toBe(true)
     const sentences = splitSentences(passage.phrases)
     for (const index of passage.shadowingSentenceIndices) expect(sentences[index]).toBeDefined()
-    expect(passage.comprehensionQuestions).toHaveLength(2)
-    for (const { prompt, modelAnswer } of passage.comprehensionQuestions) {
-      expectL1(prompt)
-      expectChinese(modelAnswer)
-    }
   })
 
   it.each(seed.passages.map((passage) => [passage.id, passage] as const))(

@@ -1,4 +1,3 @@
-import type { ComprehensionQuestion } from '../../../engine/types'
 import { advancedPassages } from './passageSourcesAdvanced'
 
 /** `[text with stress marks, glossL1]`. A mark follows each stressed vowel except ё. */
@@ -13,7 +12,6 @@ export interface PassageSource {
   shadowingSentenceIndices: number[]
   speakingPromptL1: string
   speakingCues: string[]
-  comprehensionQuestions: ComprehensionQuestion[]
 }
 
 export const passageSources: readonly PassageSource[] = [
@@ -62,25 +60,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [0, 2, 8],
     speakingPromptL1: 'ספרו על הדרך לעבודה: למה הוא הלך ברגל, את מי הוא פגש, ומה הוא הבין בסוף.',
     speakingCues: ['маши́на', 'соба́ка', 'окно́', 'пешко́м'],
-    comprehensionQuestions: [
-      {
-        id: 'morning-in-the-city-1',
-        prompt: 'למה הוא הלך ברגל?',
-        expectedConcepts: [
-          ['машина', 'автобус', 'автобуса', 'такси', 'מכונית', 'המכונית', 'אוטובוס', 'מונית', 'הרכב'],
-        ],
-        modelAnswer: 'Маши́на не рабо́тала, и авто́буса не́ было.',
-      },
-      {
-        id: 'morning-in-the-city-2',
-        prompt: 'מי הלכה אחריו, ואיך היא יצאה מהבית?',
-        expectedConcepts: [
-          ['собака', 'כלב', 'כלבה', 'הכלבה', 'הכלב', 'הכלבה שלו'],
-          ['окно', 'חלון', 'החלון', 'מהחלון', 'דרך החלון'],
-        ],
-        modelAnswer: 'Э́то была́ его́ соба́ка. До́ма бы́ло откры́то окно́.',
-      },
-    ],
   },
   {
     id: 'the-other-suitcase',
@@ -126,25 +105,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 3, 6],
     speakingPromptL1: 'ספרו מה היה במזוודה, איך מצאו את הבעלים שלה, ומה קרה לשוקולד.',
     speakingCues: ['чемода́н', 'телефо́н', 'анана́с', 'друг'],
-    comprehensionQuestions: [
-      {
-        id: 'the-other-suitcase-1',
-        prompt: 'איך הוא ידע למי שייכת המזוודה?',
-        expectedConcepts: [
-          ['учебник', 'учебнике', 'фамилия', 'номер', 'ספר', 'בספר', 'ספר לימוד', 'שם', 'שם משפחה', 'מספר', 'טלפון'],
-        ],
-        modelAnswer: 'В уче́бнике бы́ли фами́лия и но́мер телефо́на.',
-      },
-      {
-        id: 'the-other-suitcase-2',
-        prompt: 'מה הם אכלו יחד, ומה כבר לא נשאר?',
-        expectedConcepts: [
-          ['ананас', 'אננס', 'האננס'],
-          ['шоколад', 'шоколада', 'שוקולד', 'השוקולד'],
-        ],
-        modelAnswer: 'Они́ е́ли анана́с, а шокола́да бо́льше нет.',
-      },
-    ],
   },
   {
     id: 'beetle-in-the-kitchen',
@@ -187,23 +147,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 3, 7],
     speakingPromptL1: 'ספרו על הערב הזה: מה היה בבית, מה ישב על הלחם, ואיך השכן עזר.',
     speakingCues: ['барда́к', 'жук', 'сосе́д', 'го́сти'],
-    comprehensionQuestions: [
-      {
-        id: 'beetle-in-the-kitchen-1',
-        prompt: 'למה היא התקשרה לשכן?',
-        expectedConcepts: [['жук', 'жука', 'חיפושית', 'החיפושית', 'בגלל החיפושית', 'חרק', 'ג׳וק']],
-        modelAnswer: 'На хле́бе сиде́л большо́й жук.',
-      },
-      {
-        id: 'beetle-in-the-kitchen-2',
-        prompt: 'איפה השכן עובד, ועל מה הוא סיפר לאורחים?',
-        expectedConcepts: [
-          ['музей', 'музее', 'מוזיאון', 'במוזיאון'],
-          ['жук', 'жуках', 'חיפושית', 'חיפושיות', 'חרקים'],
-        ],
-        modelAnswer: 'Он рабо́тает в музе́е и расска́зывал о жука́х.',
-      },
-    ],
   },
   {
     id: 'the-lost-key',
@@ -249,23 +192,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 5, 13],
     speakingPromptL1: 'ספרו על היום הזה: איפה הוא היה, למה הוא ישב ליד הדלת, ומי עזרה לו.',
     speakingCues: ['ключ', 'дверь', 'суп', 'за́мок'],
-    comprehensionQuestions: [
-      {
-        id: 'the-lost-key-1',
-        prompt: 'איפה היה המפתח כל הזמן?',
-        expectedConcepts: [['дома', 'столе', 'בבית', 'בית', 'שולחן', 'על השולחן', 'השולחן']],
-        modelAnswer: 'Ключ был до́ма, на столе́.',
-      },
-      {
-        id: 'the-lost-key-2',
-        prompt: 'מה השכנה נתנה לו, ועל מה היא סיפרה?',
-        expectedConcepts: [
-          ['суп', 'מרק'],
-          ['город', 'городе', 'река', 'замок', 'עיר', 'העיר', 'על העיר', 'נהר', 'טירה'],
-        ],
-        modelAnswer: 'Она́ дала́ ему́ суп и расска́зывала о го́роде, где жила́ ра́ньше.',
-      },
-    ],
   },
   {
     id: 'twenty-years-later',
@@ -309,25 +235,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [1, 5, 6],
     speakingPromptL1: 'ספרו על הפגישה באוטובוס: מי נפגש, מאיפה הם מכירים, ולמה היא לא ירדה בזמן.',
     speakingCues: ['авто́бус', 'го́лос', 'университе́т', 'кафе́'],
-    comprehensionQuestions: [
-      {
-        id: 'twenty-years-later-1',
-        prompt: 'מאיפה הם מכירים?',
-        expectedConcepts: [
-          ['университет', 'университете', 'учились', 'אוניברסיטה', 'מהאוניברסיטה', 'באוניברסיטה', 'לימודים', 'למדו יחד', 'מהלימודים'],
-        ],
-        modelAnswer: 'Они́ вме́сте учи́лись в университе́те.',
-      },
-      {
-        id: 'twenty-years-later-2',
-        prompt: 'במה מישה עובד, ומה לנה עושה?',
-        expectedConcepts: [
-          ['врач', 'врачом', 'רופא', 'רפואה'],
-          ['книги', 'пишет', 'ספרים', 'כותבת', 'סופרת', 'כותבת ספרים'],
-        ],
-        modelAnswer: 'Ми́ша стал врачо́м, а Ле́на пи́шет кни́ги.',
-      },
-    ],
   },
   ...advancedPassages,
 ]

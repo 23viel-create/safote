@@ -1,11 +1,13 @@
 import { containsLemmaRun, toLemmas } from '../../../engine/lemmas'
 import type { LanguagePack, ReadingPassage } from '../../../engine/types'
 import { verifyLexicalCoverage } from '../../../engine/verifier'
+import { storyChecksOf } from '../../storyChecks'
 import manifest from './audioManifest.json'
 import { audioUrl } from './audioPaths'
 import { type PassageSource, passageSources, phraseText } from './passageSources'
 import { seedBaselineKnownLemmas } from './seedBaselineKnownLemmas'
 import { seedUnits } from './seedLexicon'
+import { storyChecks } from './storyChecks'
 
 /** Phrase `[startMs, endMs]` per passage, measured from the generated audio. */
 const timings = manifest.passageTimings as unknown as Record<string, [number, number][]>
@@ -45,7 +47,7 @@ function buildPassage(source: PassageSource, pack: LanguagePack): ReadingPassage
     shadowingSentenceIndices: source.shadowingSentenceIndices,
     speakingPromptL1: source.speakingPromptL1,
     speakingCues: source.speakingCues,
-    comprehensionQuestions: source.comprehensionQuestions,
+    comprehensionQuestions: storyChecksOf(storyChecks, source.id),
   }
 }
 

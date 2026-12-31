@@ -1,4 +1,3 @@
-import type { ComprehensionQuestion } from '../../../engine/types'
 import { advancedPassages } from './passageSourcesAdvanced'
 
 export interface PassageSource {
@@ -11,7 +10,6 @@ export interface PassageSource {
   shadowingSentenceIndices: number[]
   speakingPromptL1: string
   speakingCues: string[]
-  comprehensionQuestions: ComprehensionQuestion[]
 }
 
 export const passageSources: readonly PassageSource[] = [
@@ -75,23 +73,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [3, 5],
     speakingPromptL1: 'ספרו על הבוקר שלכם: מה אתם שותים, מה יש בבית ומה אין.',
     speakingCues: ['ጠዋት', 'ቡና እጠጣለሁ', 'አለ', 'የለም'],
-    comprehensionQuestions: [
-      {
-        id: 'morning-coffee-1',
-        prompt: 'מה חסר לשרה בבית הבוקר?',
-        expectedConcepts: [['ቡና', 'קפה', 'הקפה', 'אין קפה']],
-        modelAnswer: 'ቡና የለም።',
-      },
-      {
-        id: 'morning-coffee-2',
-        prompt: 'את מי היא פוגשת ליד הדלת, ומה יש לה ביד?',
-        expectedConcepts: [
-          ['ጎረቤት', 'ማርታ', 'שכנה', 'השכנה', 'מרתה', 'מרטה'],
-          ['ጀበና', 'ቡና', 'ג׳בנה', 'גבנה', 'קנקן', 'קנקן קפה', 'קפה'],
-        ],
-        modelAnswer: 'ጎረቤቷ ማርታ። እጇ ላይ ጀበና አለ።',
-      },
-    ],
   },
   {
     id: 'which-three',
@@ -149,22 +130,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [4, 5],
     speakingPromptL1: 'ספרו מתי אתם קמים, עובדים ואוכלים. נסו לומר שעה אחת גם בשעון האתיופי.',
     speakingCues: ['ሰዓት', 'ጠዋት', 'ከሰዓት', 'ማታ'],
-    comprehensionQuestions: [
-      {
-        id: 'which-three-1',
-        prompt: 'איפה גרה אמא של יונאס?',
-        expectedConcepts: [['አዲስ አበባ', 'ኢትዮጵያ', 'אדיס אבבה', 'באדיס אבבה', 'אתיופיה', 'באתיופיה']],
-        modelAnswer: 'እናቱ አዲስ አበባ ትኖራለች።',
-      },
-      {
-        id: 'which-three-2',
-        prompt: 'למה הוא פספס את השיחה שלה?',
-        expectedConcepts: [
-          ['የኢትዮጵያ ሰዓት', 'ስድስት ሰዓት', 'ዘጠኝ ሰዓት', 'השעון האתיופי', 'שעון אתיופי', 'שעון אחר', 'השעון אחר', 'שש שעות', '6 שעות', 'תשע בבוקר', 'בתשע בבוקר', 'הפרש', 'השעון של אתיופיה'],
-        ],
-        modelAnswer: 'የኢትዮጵያ ሰዓት ሌላ ነው።',
-      },
-    ],
   },
   {
     id: 'at-the-market',
@@ -222,20 +187,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [6, 11],
     speakingPromptL1: 'שחקו קנייה בשוק: מה אתם רוצים, כמה זה עולה וכמה שילמתם.',
     speakingCues: ['ስንት ነው', 'ኪሎ', 'እፈልጋለሁ', 'ሼቅል'],
-    comprehensionQuestions: [
-      {
-        id: 'at-the-market-1',
-        prompt: 'למה אסתר קונה הרבה אוכל?',
-        expectedConcepts: [['እንግዶች', 'እንግዳ', 'אורחים', 'באים אורחים', 'יש אורחים', 'אורח']],
-        modelAnswer: 'ነገ እንግዶች ይመጣሉ።',
-      },
-      {
-        id: 'at-the-market-2',
-        prompt: 'במי נזכרה אסתר כשהריחה את הברברה?',
-        expectedConcepts: [['እናቷ', 'እናት', 'እናቴ', 'אמא', 'אמא שלה', 'באמא', 'באמא שלה', 'אמה']],
-        modelAnswer: 'እናቷን።',
-      },
-    ],
   },
   {
     id: 'big-house',
@@ -292,20 +243,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 6],
     speakingPromptL1: 'תארו את הבית שלכם: כמה חדרים יש, מה גדול ומה קטן, ומי גר בו.',
     speakingCues: ['ክፍል', 'ትልቅ', 'አለ', 'ነው'],
-    comprehensionQuestions: [
-      {
-        id: 'big-house-1',
-        prompt: 'למה סולומון דואג?',
-        expectedConcepts: [['ገንዘብ', 'ስንት', 'ቁጥር', 'מחיר', 'המחיר', 'כסף', 'יקר', 'הבית יקר', 'כמה זה עולה', 'כמה הבית עולה', 'עולה הרבה']],
-        modelAnswer: 'ቤቱ ውድ ነው።',
-      },
-      {
-        id: 'big-house-2',
-        prompt: 'מה הילד הקטן חושב על הבית הגדול?',
-        expectedConcepts: [['አላያችሁም', 'לא יראה', 'לא יראה את כולם', 'לא יהיו ביחד', 'יחד', 'ביחד', 'רחוק', 'רחוקים', 'טוב אבל לא יראה']],
-        modelAnswer: 'ጥሩ ነው፣ ግን እዚያ ሁሉንም አያይም።',
-      },
-    ],
   },
   {
     id: 'lost-book',
@@ -369,22 +306,6 @@ export const passageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [6, 9],
     speakingPromptL1: 'ספרו על משהו שאבד לכם: איפה חיפשתם, את מי שאלתם ואיפה זה היה.',
     speakingCues: ['የት ነው', 'ላይ', 'አየህ', 'የለም'],
-    comprehensionQuestions: [
-      {
-        id: 'lost-book-1',
-        prompt: 'מי לקח את הספר?',
-        expectedConcepts: [['ወንድም', 'ወንድሟ', 'האח', 'אח', 'אח שלה', 'אחיה']],
-        modelAnswer: 'ወንድሟ ወሰደው።',
-      },
-      {
-        id: 'lost-book-2',
-        prompt: 'למה הוא רצה אותו?',
-        expectedConcepts: [
-          ['አያት', 'መናገር', 'סבא', 'לדבר עם סבא', 'להבין את סבא', 'לדבר', 'ללמוד אמהרית', 'להבין'],
-        ],
-        modelAnswer: 'ከአያቱ ጋር መናገር ይፈልጋል።',
-      },
-    ],
   },
   ...advancedPassages,
 ]

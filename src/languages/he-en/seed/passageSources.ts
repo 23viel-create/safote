@@ -1,5 +1,4 @@
 import { stripProsody } from '../../../engine/prosody'
-import type { ComprehensionQuestion } from '../../../engine/types'
 import { advancedPassageSources } from './passageSourcesAdvanced'
 
 /** `[prosodyMarkup, glossL1]`; the asterisks surround each stressed syllable. */
@@ -14,7 +13,6 @@ export interface PassageSource {
   shadowingSentenceIndices: number[]
   speakingPromptL1: string
   speakingCues: string[]
-  comprehensionQuestions: ComprehensionQuestion[]
 }
 
 export const phraseText = ([markup]: SourcePhrase) => stripProsody(markup)
@@ -77,24 +75,6 @@ const firstPassageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [4, 6, 11],
     speakingPromptL1: 'ספרו על החברה ועל השעה הראשונה של היום שלה.',
     speakingCues: ['phone in the morning', 'kitchen at night', 'first week', 'after a month'],
-    comprehensionQuestions: [
-      {
-        id: 'first-hour-q1',
-        prompt: 'איפה היא השאירה את הטלפון, ומתי?',
-        expectedConcepts: [['kitchen'], ['night', 'evening', 'sleep', 'bed']],
-        modelAnswer: 'She left it in the kitchen at night.',
-      },
-      {
-        id: 'first-hour-q2',
-        prompt: 'מה השתנה אצלה אחרי חודש? נסו למצוא שלושה דברים.',
-        expectedConcepts: [
-          ['angry', 'anger', 'calm', 'relaxed'],
-          ['child', 'kid', 'family', 'attention'],
-          ['write'],
-        ],
-        modelAnswer: 'She was less angry, she paid attention to her children, and she started to write again.',
-      },
-    ],
   },
   {
     id: 'wrong-bus',
@@ -151,24 +131,6 @@ const firstPassageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 6, 9],
     speakingPromptL1: 'ספרו על הנסיעה ועל האישה באוטובוס.',
     speakingCues: ['wrong bus', 'desert', 'old woman', 'best story'],
-    comprehensionQuestions: [
-      {
-        id: 'wrong-bus-q1',
-        prompt: 'מה הייתה הבעיה, ואיפה היא התגלתה?',
-        expectedConcepts: [['wrong', 'mistake'], ['desert', 'sand']],
-        modelAnswer: 'It was the wrong bus, and it was already in the desert.',
-      },
-      {
-        id: 'wrong-bus-q2',
-        prompt: 'איך האישה המבוגרת עזרה? נסו למצוא שלושה דברים.',
-        expectedConcepts: [
-          ['water', 'bread', 'food', 'drink', 'eat'],
-          ['wait', 'stay', 'stand'],
-          ['driver', 'speak', 'talk', 'tell', 'point'],
-        ],
-        modelAnswer: 'She gave water and bread, waited for the right bus, and spoke to the driver.',
-      },
-    ],
   },
   {
     id: 'one-word',
@@ -228,27 +190,6 @@ const firstPassageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 5, 15],
     speakingPromptL1: 'ספרו על האיש, על הרשימה ועל מה שהשתנה.',
     speakingCues: ['good job, big problem', 'the list', 'Thursday class', 'less money'],
-    comprehensionQuestions: [
-      {
-        id: 'one-word-q1',
-        prompt: 'מה הופיע בשני צידי הרשימה, ומה היה הצעד הקטן הראשון?',
-        expectedConcepts: [
-          ['teach', 'teaching', 'teacher'],
-          ['class', 'lesson', 'thursday', 'evening', 'student'],
-        ],
-        modelAnswer: 'Teaching was on both sides, so the first step was one class on Thursday evenings.',
-      },
-      {
-        id: 'one-word-q2',
-        prompt: 'איך הסיפור נגמר, מה המחיר ומה הרווח?',
-        expectedConcepts: [
-          ['teacher', 'left', 'quit', 'decision', 'new job'],
-          ['money', 'pay', 'salary'],
-          ['good', 'happy', 'energy', 'tired'],
-        ],
-        modelAnswer: 'He became a teacher. He has less money, but he is tired in a good way.',
-      },
-    ],
   },
   {
     id: 'island-winter',
@@ -314,27 +255,6 @@ const firstPassageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [3, 5, 9],
     speakingPromptL1: 'ספרו על החופשה באי ועל מה שעשו שם.',
     speakingCues: ['plane and weather', 'warm clothes', 'old man', 'last day'],
-    comprehensionQuestions: [
-      {
-        id: 'island-winter-q1',
-        prompt: 'למה הם נסעו דווקא בחורף, ואיך היה מזג האוויר?',
-        expectedConcepts: [
-          ['money', 'cheap', 'expensive', 'cost', 'pay'],
-          ['terrible', 'bad', 'cold', 'wind', 'awful'],
-        ],
-        modelAnswer: 'They had no money for the summer, and the weather was terrible.',
-      },
-      {
-        id: 'island-winter-q2',
-        prompt: 'מה הם עשו באי? נסו למצוא שלושה דברים.',
-        expectedConcepts: [
-          ['walk', 'sea', 'road'],
-          ['cook', 'fish', 'eat'],
-          ['talk', 'listen', 'speak'],
-        ],
-        modelAnswer: 'They walked to the sea, cooked fish, and talked.',
-      },
-    ],
   },
   {
     id: 'bag-on-train',
@@ -396,27 +316,6 @@ const firstPassageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 8, 11],
     speakingPromptL1: 'ספרו על התיק ועל האיש שחיפש אותו.',
     speakingCues: ['evening train', 'brown bag', 'red shoe', 'coffee and story'],
-    comprehensionQuestions: [
-      {
-        id: 'bag-on-train-q1',
-        prompt: 'מה היה בתיק?',
-        expectedConcepts: [
-          ['photo', 'picture'],
-          ['shoe'],
-        ],
-        modelAnswer: 'There were old photos and a small red shoe.',
-      },
-      {
-        id: 'bag-on-train-q2',
-        prompt: 'איך הסתיים הסיפור? נסו למצוא שלושה דברים.',
-        expectedConcepts: [
-          ['coffee', 'drink', 'sit'],
-          ['story', 'tell', 'talk', 'daughter', 'girl'],
-          ['walk', 'miss', 'bus', 'rain'],
-        ],
-        modelAnswer: 'They had coffee, the man told him about his daughter, and he walked home in the rain.',
-      },
-    ],
   },
   {
     id: 'seven-shirts',
@@ -472,26 +371,6 @@ const firstPassageSources: readonly PassageSource[] = [
     shadowingSentenceIndices: [2, 3, 11],
     speakingPromptL1: 'ספרו על בת הדודה ועל הבגדים שלה.',
     speakingCues: ['seven shirts', 'small apartment', 'one question', 'other things'],
-    comprehensionQuestions: [
-      {
-        id: 'seven-shirts-q1',
-        prompt: 'למה היא הייתה צריכה להיפרד מבגדים, ולמי נתנה אותם?',
-        expectedConcepts: [
-          ['move', 'small', 'apartment', 'full'],
-          ['friend', 'sister'],
-        ],
-        modelAnswer: 'She moved to a small apartment, and she gave the clothes to friends and sisters.',
-      },
-      {
-        id: 'seven-shirts-q2',
-        prompt: 'מה היא עושה היום בזמן שהתפנה? נסו למצוא שני דברים.',
-        expectedConcepts: [
-          ['swim'],
-          ['visit', 'travel', 'country', 'trip'],
-        ],
-        modelAnswer: 'She is learning to swim, and she visits a new country every year.',
-      },
-    ],
   },
 ]
 

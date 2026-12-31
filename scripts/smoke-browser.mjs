@@ -1,11 +1,12 @@
-// Goes through the built app in a real browser as a learner of one language, in about a minute:
+// Goes through the built app in a real browser as a learner of one language, in one to two minutes:
 //
 //   npm run build
-//   node scripts/smoke-browser.mjs --pack he-xx [--also he-es] [--out folder]
+//   node scripts/smoke-browser.mjs --pack he-xx [--also he-es] [--out folder] [--only small|story|phone|offline|desktop]
 //
-// Three windows at the same time (320 px dark, 390 px light, 1280 px light) check the language
+// Five windows at the same time (320 px dark, 390 px light, 1280 px light) check the language
 // window and flag, the top bar, all tabs, the personal screen, the script screen, drills, the
-// passes of a reading, and the app without a network with every clip decoded. `--also` looks
+// passes of a reading, a whole story with its checks, speaking with a made-up microphone and
+// recognizer, and the app without a network with every clip decoded. `--also` looks
 // at the home screen of one language that was there before. On each screen: nothing overflows,
 // contrast is 4.5:1, no braces are seen, and target text is isolated with its own language and
 // direction. Screenshots go to .cache/smoke. Needs Playwright with Chromium.
@@ -16,12 +17,14 @@ import { createRequire } from 'node:module'
 import { extname, join, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { runnerImport } from 'vite'
+import { answerChecks, checkEnding, fakeDevices, raiseStage, readStory, speakSentences } from './smoke-story.mjs'
 
 const { values: options } = parseArgs({
   options: {
     pack: { type: 'string' },
     also: { type: 'string' },
     out: { type: 'string', default: '.cache/smoke' },
+    only: { type: 'string' },
   },
 })
 
@@ -63,6 +66,8 @@ const also = options.also && infoOf(options.also)
 const packOf = async (info) => Object.values(await load(`/src/languages/${info.pairId}/pack.ts`)).find((value) => value?.pairId === info.pairId)
 const pack = await packOf(target)
 const alsoPack = also && (await packOf(also))
+const { language } = await load(`/src/languages/${target.pairId}/index.ts`)
+const engine = { pack, seed: language.seed, ...(await load('/src/engine/storyChecks.ts')) }
 const { chromium } = findPlaywright()
 mkdirSync(options.out, { recursive: true })
 
@@ -154,6 +159,7 @@ async function visit({ name, width, height, theme, steps }) {
   const url = `http://localhost:${server.address().port}/`
   const lines = []
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, hasTouch: width < 600 })
+  await context.addInitScript(fakeDevices)
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
   const errors = []
@@ -217,13 +223,25 @@ async function visit({ name, width, height, theme, steps }) {
       let seed = 7
       const random = (count) => (seed = (seed * 16807) % 2147483647) % count
       let hasBeenSeen = false
+      const seen = new Set()
       while (Date.now() < until && !(await end.count())) {
         const buttons = page.locator('main button:not([disabled]):not([aria-label]):visible')
         const texts = await buttons.allInnerTexts()
-        const onward = texts.findLastIndex((text) => /^(להמשיך|הבא|לתרגיל הבא|אמרתי, להמשיך|עכשיו לומר בקול|סיום)/.test(text.trim()))
-        const choices = texts.flatMap((text, i) => (/הקלד|לכתוב|לכבות|השמע|הברות|עזרה/.test(text) ? [] : [i]))
+        // Replies are spoken: the microphone hears the clip that was played last, over and over.
+        await page.evaluate(() => {
+          const last = window.__smoke.plays.findLast(({ to, from }) => to > from + 0.3)
+          window.__smoke.mic = last ? { ...last, isLooped: true } : null
+        })
+        for (const text of await page.locator('main [data-verdict]').allInnerTexts()) seen.add(text.split('\n')[0].split(/ (?=[^ ]*$)/)[0])
+        const onward = texts.findLastIndex((text) => /^(להמשיך|להתחיל, עם מיקרופון|הגייה תואמת|הזיהוי שגה|הבא|לתרגיל הבא|אין לי מיקרופון כרגע|עכשיו לומר בקול|סיום)/.test(text.trim()))
+        const choices = texts.flatMap((text, i) => (/עניתי|הקלד|לכתוב|לכבות|השמע|הברות|עזרה/.test(text) ? [] : [i]))
         const index = onward >= 0 ? onward : choices.length ? choices[random(choices.length)] : -1
-        if (index >= 0) await buttons.nth(index).click({ timeout: 400 }).catch(() => {})
+        if (texts.some((text) => text.trim() === 'עניתי')) {
+          // Speaks until about the time that a reply takes.
+          await page.waitForTimeout(2500)
+          await page.getByRole('button', { name: 'עניתי' }).click({ timeout: 400 }).catch(() => {})
+        }
+        else if (index >= 0) await buttons.nth(index).click({ timeout: 400 }).catch(() => {})
         else await page.locator('main').click({ position: { x: 5, y: 5 }, timeout: 400 }).catch(() => {})
         if (!hasBeenSeen) {
           hasBeenSeen = true
@@ -234,9 +252,12 @@ async function visit({ name, width, height, theme, steps }) {
         await page.waitForTimeout(120)
       }
       const isDone = (await end.count()) > 0
-      say(isDone, `${title}: done to the end`)
+      say(isDone, `${title}: done to the end; verdicts: ${[...seen].join(' | ')}`)
       if (!isDone) await page.screenshot({ path: join(options.out, `${options.pack}-${name}-stuck.png`) })
-      if (isDone) await app.look(`${title} summary`)
+      if (isDone) {
+        await checkEnding(app, title)
+        await app.look(`${title} summary`)
+      }
     },
     async home() {
       for (let i = 0; i < 6 && !(await page.locator('[data-tab-header]').count()); i++) {
@@ -253,6 +274,7 @@ async function visit({ name, width, height, theme, steps }) {
       await stop(server)
       server = null
       isOffline = true
+      await context.setOffline(true)
       await page.reload()
       await page.locator('[data-tab-header]').waitFor()
       return count
@@ -302,7 +324,8 @@ const foundation = async ({ page, tab, look, press }) => {
 
 const reading = async ({ page, look, say }) => {
   await page.locator('section[aria-labelledby="shelf-heading"] > ul > li').filter({ hasText: /קריאה|דיאלוג|שיחה/ }).first().locator('button').click()
-  const passes = page.locator('ol[aria-label="סבבי קריאה"] li')
+  await page.getByRole('button', { name: 'יאללה, מתחילים' }).click({ timeout: 1500 }).catch(() => {})
+  const passes = page.locator('ol[aria-label="מעברי הקריאה"] li')
   await passes.first().waitFor()
   const count = await passes.count()
   for (let pass = 1; pass <= count; pass++) {
@@ -317,8 +340,8 @@ const reading = async ({ page, look, say }) => {
     }
     const play = page.getByRole('button', { name: 'להתחיל', exact: true })
     if (pass === 1) await play.click()
-    await page.getByRole('button', { name: 'לדלג', exact: true }).click()
-    if (pass < count) await page.getByRole('button', { name: new RegExp(`^לסבב ${pass + 1}`) }).click()
+    await page.getByRole('button', { name: 'סיימתי מעבר', exact: true }).click()
+    if (pass < count) await page.getByRole('button', { name: new RegExp(`^למעבר ${pass + 1}`) }).click()
   }
   say(true, `reading: ${count} passes`)
 }
@@ -350,7 +373,29 @@ const flight = async ({ page, look, say, goOffline }) => {
 
 const patterns = async ({ page, workThrough }) => {
   await page.locator('section[aria-labelledby="shelf-heading"] button', { hasText: 'בניית משפטים' }).click()
-  await workThrough('sentence patterns')
+  await workThrough('sentence patterns', 110_000)
+}
+
+/** A story understood, and one with everything wrong, whose misses are then asked again. */
+const story = async (app) => {
+  const { page, home, press } = app
+  await home()
+  await raiseStage(app, target.pairId, pack.tracks.map(({ id }) => id))
+  await readStory(app, engine, { isRight: true, isThorough: true })
+  await checkEnding(app, 'story understood')
+  await home()
+  await readStory(app, engine, { isRight: false, isThorough: false })
+  const end = await checkEnding(app, 'story missed')
+  await app.look('story without progress')
+  if (!end.hasRetry) return
+  await press('תרגל שוב את מה שטעית בו')
+  await answerChecks(app, engine, { isRight: true })
+  await checkEnding(app, 'missed checks again')
+}
+
+const speaking = (isOffline) => async (app) => {
+  await app.home()
+  await speakSentences(app, { hasRecognizer: target.speechRecognitionLang !== undefined, isOffline })
 }
 
 const other = async ({ look, choose, home }) => {
@@ -363,9 +408,11 @@ const last = also ? [other] : []
 await Promise.all(
   [
     { name: 'small', width: 320, height: 640, theme: 'dark', steps: [tabs, scriptLab, ({ workThrough }) => workThrough('script drill')] },
+    { name: 'story', width: 320, height: 640, theme: 'dark', steps: [story] },
     { name: 'phone', width: 390, height: 800, theme: 'light', steps: [tabs, ({ tab }) => tab(0).click(), flight, patterns] },
-    { name: 'desktop', width: 1280, height: 800, theme: 'light', steps: [tabs, ({ tab }) => tab(0).click(), reading, ({ home }) => home(), foundation, ({ workThrough }) => workThrough('foundation drill'), ...last] },
-  ].map(visit),
+    { name: 'offline', width: 390, height: 800, theme: 'light', steps: [flight, speaking(true)] },
+    { name: 'desktop', width: 1280, height: 800, theme: 'light', steps: [tabs, ({ tab }) => tab(0).click(), reading, ({ home }) => home(), foundation, ({ workThrough }) => workThrough('foundation drill'), speaking(false), ...last] },
+  ].filter(({ name }) => !options.only || name === options.only).map(visit),
 )
 await browser.close()
 console.log(`\n${hasFailed ? 'Something is wrong' : 'All good'}  (${((performance.now() - started) / 1000).toFixed(0)} s, screenshots in ${options.out})`)

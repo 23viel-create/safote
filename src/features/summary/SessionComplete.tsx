@@ -1,7 +1,9 @@
 import { type ReactNode, useEffect } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { packLabels } from '../../components/packLabels'
-import { Icon } from '../../components/icons'
+import { MascotMonkey } from '../../components/MascotMonkey'
+import { PrimaryButton } from '../../components/buttons'
+import { endingOf } from '../../engine/mascotReactions'
 import { stagePosition } from '../../engine/levels'
 import { type ProgressDelta, type ProgressMark, computeProgressDeltas } from '../../engine/progressDelta'
 import type { LanguagePack, SentencePatternProgress } from '../../engine/types'
@@ -9,6 +11,8 @@ import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
 import { RawValue } from '../progress/RawValue'
+import { NO_RESULTS, type SessionResults } from '../session/SessionResults'
+import { useReaction } from '../shared/reactions'
 import { usePreferences } from '../settings/PreferencesContext'
 import { DeltaBar } from './DeltaBar'
 import { Fireworks } from './Fireworks'
@@ -24,12 +28,16 @@ interface SessionCompleteProps {
   start: StartingPoint
   /** Something was completed, not only skipped. Only then is there anything to celebrate. */
   isEarned?: boolean
+  /** The answers that were given, if there were any. */
+  results?: Omit<SessionResults, 'missed'> & { missed: readonly unknown[] }
+  /** Asks what went wrong once more, or everything if nothing did. */
+  onRetry: () => void
   /** What was practiced, where it is neither words nor patterns. */
   practicedL1?: string
   /** Details of the exercise, below the bars. */
   children?: ReactNode
-  /** The ways on, the main one first. */
-  actions: ReactNode
+  /** The ways on, the main one first. After an exercise without progress, trying again leads. */
+  actions: (isRetryFirst: boolean) => ReactNode
 }
 
 const titleOf = (delta: ProgressDelta, { tracks }: LanguagePack): string => {
@@ -49,6 +57,8 @@ const titleOf = (delta: ProgressDelta, { tracks }: LanguagePack): string => {
 export function SessionComplete({
   start,
   isEarned = true,
+  results = NO_RESULTS,
+  onRetry,
   practicedL1,
   children,
   actions,
@@ -66,24 +76,36 @@ export function SessionComplete({
   const gains = [...(practicedL1 ? [practicedL1] : []), ...gainsText(practiced, packLabels(pack))]
   const isNewStage = snapshot.currentStage > start.snapshot.currentStage
 
+  const { answered, correct, isVerified, missed } = results
+  const hasProgress = rises.length > 0
+  const { mood, hasFireworks } = endingOf({ hasProgress, isEarned, answered, correct, isVerified })
+  const reaction = useReaction(mood)
+  const isRetryFirst = mood === 'sad_encourage'
+
   useEffect(() => {
-    if (isEarned) feedbackService.celebrate()
-  }, [isEarned])
+    if (hasProgress && isEarned) feedbackService.celebrate()
+  }, [hasProgress, isEarned])
 
   return (
     <section data-session-complete className="flex flex-1 flex-col gap-6 pt-2">
-      {isEarned && <Fireworks />}
+      {hasFireworks && <Fireworks />}
       <div className="flex flex-col items-center gap-2 text-center">
-        <span className="grid size-16 place-items-center rounded-full bg-lang-tint text-lang">
-          <Icon name="check" className="size-8" />
-        </span>
+        <MascotMonkey mood={mood} variant={reaction.variant} className="size-32" />
+        {answered > 0 && (
+          <p data-outcome className="text-lg font-semibold tabular-nums">
+            {correct} מתוך {answered} נכונים
+          </p>
+        )}
         <h2 className="text-2xl font-bold">
           {isNewStage
             ? `הגעתם לשלב ${snapshot.currentStage}!`
-            : isEarned
-              ? 'סיימתם את התרגול'
-              : 'אפשר לחזור לזה בכל זמן'}
+            : !isEarned
+              ? 'אפשר לחזור לזה בכל זמן'
+              : hasProgress
+                ? 'התקדמת!'
+                : 'הפעם לא נרשמה התקדמות — ממשיכים לנסות'}
         </h2>
+        {reaction.line && <p>{reaction.line}</p>}
         {gains.length > 0 && <p className="text-muted">{gains.join(' · ')}</p>}
       </div>
 
@@ -122,7 +144,14 @@ export function SessionComplete({
         </RawValue>
       )}
       {children}
-      <div className="mt-auto flex flex-col gap-3">{actions}</div>
+      <div className="mt-auto flex flex-col gap-3">
+        {isRetryFirst && (
+          <PrimaryButton data-retry onClick={onRetry}>
+            {missed.length > 0 ? 'תרגל שוב את מה שטעית בו' : 'לתרגל שוב'}
+          </PrimaryButton>
+        )}
+        {actions(isRetryFirst)}
+      </div>
     </section>
   )
 }

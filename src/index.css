@@ -76,6 +76,11 @@
   --tier-yellow: #755400;
   --tint: #e0e8e3;
   --highlight: #c9dfdc;
+  --monkey-fur: #8a5f40;
+  --monkey-shade: #6b472e;
+  --monkey-face: #f0d2ae;
+  --monkey-line: #33221a;
+  --monkey-blush: #dd9272;
   --card-shadow: 0 1px 2px rgb(62 50 28 / 0.06), 0 4px 14px rgb(62 50 28 / 0.06);
 }
 
@@ -99,6 +104,11 @@
   --tier-yellow: #e2c26b;
   --tint: #26373b;
   --highlight: #2f4d53;
+  --monkey-fur: #a5775a;
+  --monkey-shade: #83593f;
+  --monkey-face: #f3d8b8;
+  --monkey-line: #2b1c14;
+  --monkey-blush: #e09a7b;
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 14px rgb(0 0 0 / 0.16);
 }
 
@@ -135,6 +145,11 @@
   --color-tier-yellow: var(--tier-yellow);
   --color-tint: var(--tint);
   --color-highlight: var(--highlight);
+  --color-monkey-fur: var(--monkey-fur);
+  --color-monkey-shade: var(--monkey-shade);
+  --color-monkey-face: var(--monkey-face);
+  --color-monkey-line: var(--monkey-line);
+  --color-monkey-blush: var(--monkey-blush);
   --color-lang: var(--lang);
   --color-lang-tint: var(--lang-tint);
   --shadow-card: var(--card-shadow);
@@ -465,6 +480,182 @@ rt {
 /* The word leaves towards the chosen side. `--slide-to` is −1 (left) or 1 (right). */
 @utility slide-out {
   animation: slide-out 120ms ease-in forwards;
+}
+
+/*
+ * The companion. Each part moves around its own joint. `--pose-tilt` and `--pose-look` are the
+ * small variations that `MascotMonkey` sets, so that no two reactions look quite the same.
+ */
+.monkey * {
+  transform-box: fill-box;
+}
+
+.monkey-body {
+  transform-origin: 50% 100%;
+  animation: monkey-breathe 3.6s ease-in-out infinite;
+}
+
+.monkey-eyes {
+  transform-origin: 50% 50%;
+  animation: monkey-blink 4.8s linear infinite;
+}
+
+.monkey-ear {
+  transform-origin: 80% 70%;
+  animation: monkey-ear 7.3s ease-in-out infinite;
+}
+
+.monkey-ear-far {
+  transform-origin: 20% 70%;
+  animation-delay: -3.1s;
+}
+
+.monkey-head {
+  transform-origin: 50% 90%;
+  transform: rotate(var(--pose-tilt));
+}
+
+.monkey-pupils {
+  transform: translateX(var(--pose-look));
+}
+
+.monkey-tail {
+  transform-origin: 0% 100%;
+  animation: monkey-tail 5.2s ease-in-out infinite;
+}
+
+.monkey[data-mood='idle_guide'] .monkey-head {
+  animation: monkey-curious 6.4s ease-in-out infinite;
+}
+
+.monkey[data-mood='happy'] .monkey-whole {
+  transform-origin: 50% 100%;
+  animation: monkey-bounce 560ms ease-out 2;
+}
+
+.monkey[data-mood='celebrate'] .monkey-whole {
+  transform-origin: 50% 100%;
+  animation: monkey-hop 760ms ease-in-out 4;
+}
+
+.monkey[data-mood='celebrate'] .monkey-arm {
+  transform-origin: 50% 100%;
+  animation: monkey-wave 380ms ease-in-out 8 alternate;
+}
+
+.monkey[data-mood='miss_encourage'] .monkey-head {
+  animation: monkey-nod 900ms ease-in-out 200ms 2;
+}
+
+.monkey[data-mood='sad_encourage'] .monkey-head {
+  animation: monkey-sigh 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monkey,
+  .monkey * {
+    animation: none !important;
+  }
+}
+
+@keyframes monkey-breathe {
+  50% {
+    transform: scale(1.025, 1.045);
+  }
+}
+
+@keyframes monkey-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes monkey-ear {
+  0%,
+  88%,
+  100% {
+    transform: rotate(0);
+  }
+  91%,
+  97% {
+    transform: rotate(-9deg);
+  }
+  94% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes monkey-tail {
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes monkey-curious {
+  0%,
+  40%,
+  100% {
+    transform: rotate(var(--pose-tilt));
+  }
+  50%,
+  80% {
+    transform: rotate(calc(var(--pose-tilt) * -1));
+  }
+}
+
+@keyframes monkey-bounce {
+  30% {
+    transform: scale(1.05, 0.93);
+  }
+  60% {
+    transform: translateY(-7%) scale(0.98, 1.04);
+  }
+}
+
+@keyframes monkey-hop {
+  15%,
+  85% {
+    transform: scale(1.05, 0.93);
+  }
+  50% {
+    transform: translateY(-11%) scale(0.98, 1.04);
+  }
+}
+
+@keyframes monkey-wave {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes monkey-nod {
+  50% {
+    transform: translateY(5%) rotate(calc(var(--pose-tilt) * -0.5));
+  }
+}
+
+/* Breathes out and sinks, then lifts its head to the learner again. */
+@keyframes monkey-sigh {
+  0%,
+  100% {
+    transform: rotate(var(--pose-tilt));
+  }
+  30%,
+  45% {
+    transform: translateY(6%) rotate(0);
+  }
+  70%,
+  85% {
+    transform: rotate(calc(var(--pose-tilt) * 1.6));
+  }
 }
 
 @keyframes reading-pacer {

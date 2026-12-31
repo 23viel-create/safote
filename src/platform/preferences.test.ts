@@ -9,6 +9,8 @@ const DEFAULTS = {
   theme: 'system',
   isSoundOn: true,
   advancedMetricsMode: false,
+  isStoryIntroSkipped: false,
+  isSpeechCheckOnline: true,
   activePairId: null,
 }
 
@@ -22,11 +24,15 @@ it('keeps each preference across a reload, independently', async () => {
   await savePreferences(createWebStorage('preferences').settings, { isSoundOn: false })
   await savePreferences(createWebStorage('preferences').settings, { advancedMetricsMode: true })
   await savePreferences(createWebStorage('preferences').settings, { activePairId: 'he-en' })
+  await savePreferences(createWebStorage('preferences').settings, { isStoryIntroSkipped: true })
+  await savePreferences(createWebStorage('preferences').settings, { isSpeechCheckOnline: false })
   const { settings } = createWebStorage('preferences')
   expect(await loadPreferences(settings)).toEqual({
     theme: 'dark',
     isSoundOn: false,
     advancedMetricsMode: true,
+    isStoryIntroSkipped: true,
+    isSpeechCheckOnline: false,
     activePairId: 'he-en',
   })
 })
@@ -36,6 +42,8 @@ it('ignores stored values it does not know', async () => {
   await settings.set('theme', 'sepia')
   await settings.set('isSoundOn', 'no')
   await settings.set('advancedMetricsMode', 'yes')
+  await settings.set('isStoryIntroSkipped', 'yes')
+  await settings.set('isSpeechCheckOnline', 0)
   await settings.set('activePairId', 7)
   expect(await loadPreferences(settings)).toEqual(DEFAULTS)
 })

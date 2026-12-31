@@ -5,6 +5,8 @@ import { findActivePhrase } from '../../engine/reading'
 import type { ReadingPassage } from '../../engine/types'
 import { audioPlaybackService } from '../../platform'
 import { PassageText } from './PassageText'
+import { useMinimumTime } from './useMinimumTime'
+import { minPassMs } from '../../engine/storyChecks'
 import { StudioControls } from './StudioControls'
 
 export const PASS_RATES = { 1: 1, 2: 1.12 } as const
@@ -62,32 +64,36 @@ export function AudioPass({ passage, pass, autoStart, endActions }: AudioPassPro
     }
   }, [passage, pass, autoStart, start])
 
+  const lengthMs = (passage.phrases.at(-1)?.endMs ?? 0) / PASS_RATES[pass]
+  const canFinish = useMinimumTime(minPassMs(lengthMs))
+
   const pause = async () => {
     await audioPlaybackService.pause()
     setStatus('ready')
   }
 
-  const skip = async () => {
+  const finish = async () => {
     await audioPlaybackService.stop()
     setStatus('ended')
   }
 
   return (
     <>
-      <PassageText passage={passage} pass={pass} activeIndex={activeIndex} />
+      <PassageText passage={passage} pass={pass} activeIndex={activeIndex} marksSentence />
       <StudioControls>
         {status === 'failed' && (
-          <p className="text-sm text-warn">ההקלטה לא נטענה. אפשר להמשיך לסבב הבא.</p>
+          <p className="text-sm text-warn">ההקלטה לא נטענה. אפשר לעבור למעבר הבא.</p>
         )}
         {status === 'ended' || status === 'failed' ? (
           endActions
         ) : (
+          <>
           <div className="flex gap-3">
             {status === 'playing' ? (
               <PrimaryButton
                 aria-label="להשהות"
                 title="להשהות"
-                className="grid flex-1 place-items-center"
+                className="grid w-20 place-items-center"
                 onClick={() => void pause()}
               >
                 <Icon name="pause" />
@@ -96,24 +102,25 @@ export function AudioPass({ passage, pass, autoStart, endActions }: AudioPassPro
               <PrimaryButton
                 aria-label={activeIndex >= 0 ? 'להמשיך' : 'להתחיל'}
                 title={activeIndex >= 0 ? 'להמשיך' : 'להתחיל'}
-                className="grid flex-1 place-items-center"
+                className="grid w-20 place-items-center"
                 disabled={status === 'loading'}
                 onClick={() => void start()}
               >
                 <Icon name="play" />
               </PrimaryButton>
             )}
-            {activeIndex >= 0 && (
-              <SecondaryButton
-                aria-label="לדלג"
-                title="לדלג"
-                className="grid place-items-center"
-                onClick={() => void skip()}
-              >
-                <Icon name="next" />
-              </SecondaryButton>
-            )}
+            <SecondaryButton
+              className="flex-1"
+              disabled={!canFinish}
+              onClick={() => void finish()}
+            >
+              סיימתי מעבר
+            </SecondaryButton>
           </div>
+          <p className={`text-center text-xs text-muted ${canFinish ? 'invisible' : ''}`}>
+            אפשר לסיים את המעבר אחרי שקראתם חלק ממנו.
+          </p>
+          </>
         )}
       </StudioControls>
     </>

@@ -4,6 +4,7 @@ import {
   type MouseEvent,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -23,6 +24,7 @@ import { Transliteration } from '../../components/Transliteration'
 import { countCharacters, isBeforeWord, wordGapEm, wordSeparator } from '../../engine/cjkReading'
 import { aidedIndices, fadeForPass, silentWithin } from '../../engine/orthography'
 import { isDialogue } from '../../engine/passageOrder'
+import { splitSentences } from '../../engine/prosody'
 import { splitWords } from '../../engine/stress'
 import type { PhraseChunk, ReadingPassage } from '../../engine/types'
 import { useLearner } from '../learner/LearnerContext'
@@ -45,12 +47,20 @@ interface PassageTextProps {
   pass: PassNumber
   /** −1 when no phrase is active. */
   activeIndex: number
+  /** Marks the whole sentence of the active phrase as well, while it is being read aloud. */
+  marksSentence?: boolean
   /** Set during silent reading: how long the pacer takes to cross the active phrase. */
   pacerDurationMs?: number
 }
 
 /** The whole passage, always fully visible. Tapping a phrase explains it in place. */
-export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: PassageTextProps) {
+export function PassageText({
+  passage,
+  pass,
+  activeIndex,
+  marksSentence = false,
+  pacerDurationMs,
+}: PassageTextProps) {
   const { seed, units } = useLearner()
   const pack = useActivePack()
   const { l1Code, l1Dir, stressPolicy, spacingAid, orthographyAid = 'none', rubyAid = 'none' } = pack
@@ -79,6 +89,12 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
     above: number
   } | null>(null)
   const isPopoverOpen = selected !== null
+  /** For each phrase, the sentence it belongs to. */
+  const sentenceOf = useMemo(
+    () => splitSentences(passage.phrases).flatMap(({ phrases }, i) => phrases.map(() => i)),
+    [passage],
+  )
+  const activeSentence = marksSentence ? sentenceOf[activeIndex] : undefined
 
   useEffect(() => {
     // Someone reading an explanation should not have the page move under them.
@@ -209,6 +225,7 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                 onClick: (event: MouseEvent) => handleClick(event, i),
                 onKeyDown: (event: KeyboardEvent) => handleKey(event, i),
               })}
+              data-spoken={sentenceOf[i] === activeSentence || undefined}
               style={
                 isPaced ? ({ '--pacer-duration': `${pacerDurationMs}ms` } as CSSProperties) : undefined
               }
@@ -219,7 +236,9 @@ export function PassageText({ passage, pass, activeIndex, pacerDurationMs }: Pas
                     ? 'reading-pacer-trail'
                     : isActive
                       ? 'bg-highlight'
-                      : ''
+                      : sentenceOf[i] === activeSentence
+                        ? 'bg-lang-tint'
+                        : ''
               }`}
             >
               {phrase.tokens ? (

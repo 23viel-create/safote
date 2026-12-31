@@ -10,4 +10,5 @@ export const meta: LanguageInfo = {
   flagId: 'fr',
   scriptGlyph: 'É',
   accentColor: { light: '#6a4a96', dark: '#cbb0ec' },
+  speechRecognitionLang: 'fr-FR',
 }

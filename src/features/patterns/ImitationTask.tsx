@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { packLabels } from '../../components/packLabels'
 import { HeardToggle } from '../../components/HeardToggle'
@@ -6,13 +6,13 @@ import { Icon } from '../../components/icons'
 import { MixedText } from '../../components/MixedText'
 import { ListenButton } from '../../components/ListenButton'
 import { type ScaffoldMode, ScaffoldedText } from '../../components/ScaffoldedText'
-import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
+import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import type { ImitationSentence } from '../../languages'
 import { feedbackService } from '../../platform'
-import { LevelWave } from '../shared/LevelWave'
-import { MicProblem } from '../shared/MicProblem'
+import { useSessionResults } from '../session/SessionResults'
+import { AnswerPair, ItemVerdict, VerdictSlot } from '../shared/ItemVerdict'
+import { SpeakingCheck, type SpeakingOutcome } from '../speaking/SpeakingCheck'
 import { useClipPlayer } from '../shared/useClipPlayer'
-import { useRecorder } from '../shared/useRecorder'
 import { DialectNote } from '../shared/DialectNote'
 
 /** Enough for one sentence at a relaxed pace; a forgotten recording ends by itself. */
@@ -20,8 +20,8 @@ const MAX_RECORDING_MS = 9000
 
 /**
  * Timed elicited imitation: hear a sentence, show that its meaning came through, then say it
- * from memory. Checking the meaning first keeps the repetition from being mere echo. Nothing
- * is judged or stored, so this is no review of the pattern.
+ * from memory. Checking the meaning first keeps the repetition from being mere echo. What was
+ * said is compared with the model, but nothing is stored, so this is no review of the pattern.
  */
 export function ImitationTask({
   item,
@@ -46,6 +46,7 @@ function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0
   const { play, playingUrl, hasFailed } = useClipPlayer()
   const [hasHeard, setHasHeard] = useState(false)
   const [choice, setChoice] = useState<number | null>(null)
+  const { record } = useSessionResults()
   const isAnswered = choice !== null
   const isCorrect = choice === answer
 
@@ -59,6 +60,7 @@ function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0
   const choose = (index: number) => {
     if (index === answer) feedbackService.success()
     else feedbackService.miss()
+    record(index === answer)
     setChoice(index)
   }
 
@@ -71,22 +73,22 @@ function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0
           hasFailed={hasFailed}
           onListen={() => void listen()}
         />
-        <div role="status" className="grid min-h-20 place-items-center text-center">
-          {hasFailed && !isAnswered && (
-            <p className="text-sm text-muted">ההשמעה לא התחילה. הקישו כדי להשמיע.</p>
-          )}
-          {isAnswered && (
-            <div className="animate-enter">
-              <p className={`font-semibold ${isCorrect ? 'text-success' : 'text-warn'}`}>
-                {isCorrect ? 'נכון' : `הכוונה: ${options[answer]}`}
-              </p>
-              <p className="mt-1">
-                <ScaffoldedText text={sentence} mode={mode} className="font-reading text-lg" />
-              </p>
-            </div>
-          )}
-        </div>
+        {hasFailed && !isAnswered && (
+          <p role="status" className="text-sm text-muted">
+            ההשמעה לא התחילה. הקישו כדי להשמיע.
+          </p>
+        )}
+        <p className={`text-center ${isAnswered ? '' : 'invisible'}`}>
+          <ScaffoldedText text={sentence} mode={mode} className="font-reading text-lg" />
+        </p>
       </div>
+      <VerdictSlot>
+        {isAnswered && (
+          <ItemVerdict isCorrect={isCorrect}>
+            {!isCorrect && <AnswerPair given={options[choice]} expected={options[answer]} />}
+          </ItemVerdict>
+        )}
+      </VerdictSlot>
 
       <p className="text-center text-lg font-semibold"><MixedText isPlain>{questionL1}</MixedText></p>
       <div className="grid grid-cols-2 gap-3">
@@ -116,105 +118,49 @@ function MeaningCheck({ item, mode, onDone }: Parameters<typeof ImitationTask>[0
 
 function Repeat({ item, mode, onDone }: Parameters<typeof ImitationTask>[0]) {
   const { audioUrl, sentence, heard } = item
-  const { play, stop: stopClips } = useClipPlayer()
-  const recorder = useRecorder()
-  const [ownUrl, setOwnUrl] = useState<string | null>(null)
+  const { record, verify } = useSessionResults()
   const [isShown, setIsShown] = useState(false)
-  const isRecording = recorder.status === 'recording'
-  const isBusy = recorder.status === 'starting' || recorder.status === 'processing'
-  const canCompare = ownUrl !== null && !isRecording && !isBusy
+  const target = useMemo(() => ({ text: sentence, clip: audioUrl }), [sentence, audioUrl])
 
-  const stopRecording = async () => {
-    const recording = await recorder.stop()
-    if (recording) setOwnUrl(recording.url)
-  }
-  const stopRecordingRef = useRef(stopRecording)
-  useEffect(() => {
-    stopRecordingRef.current = stopRecording
-  })
-  useEffect(() => {
-    if (!isRecording) return
-    const timer = setTimeout(() => void stopRecordingRef.current(), MAX_RECORDING_MS)
-    return () => clearTimeout(timer)
-  }, [isRecording])
-
-  const record = () => {
-    stopClips()
-    void recorder.start()
+  const finish = (outcome: SpeakingOutcome) => {
+    if (outcome !== 'unchecked') record(true)
+    if (outcome === 'verified') verify()
+    onDone()
   }
 
   return (
-    <section className="flex flex-1 flex-col gap-4">
+    <section className="flex flex-1 flex-col gap-3">
       <h2 className="text-xl font-bold">עכשיו אמרו את המשפט בקול</h2>
-      <p className="text-muted">מהזיכרון, במילים שזכורות לכם. לא חייב לצאת מדויק.</p>
-
-      <div className="grid min-h-28 place-items-center card rounded-2xl p-4 text-center">
-        {isShown ? (
-          <p className="animate-enter">
-            <ScaffoldedText
-              text={sentence}
-              mode={mode}
-              className="font-reading text-xl leading-relaxed"
-              soundClassName="text-base"
-            />
-          </p>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setIsShown(true)}
-            className="touch-target focus-ring flex items-center gap-2 px-3 text-accent"
-          >
-            <Icon name="peek" className="size-5" />
-            להציג את המשפט
-          </button>
-        )}
-      </div>
-      <DialectNote audioUrl={audioUrl} />
-      {isShown && <HeardToggle items={[heard]} />}
-      <LevelWave recorder={recorder} />
-      <MicProblem problem={recorder.problem} />
-
-      <div className="mt-auto flex flex-col gap-3">
-        <div role="group" aria-label="להשוות לדגם" className="grid grid-cols-3 gap-2">
-          <SecondaryButton
-            className="px-2!"
-            disabled={isRecording || isBusy}
-            onClick={() => void play([audioUrl])}
-          >
-            הדגם
-          </SecondaryButton>
-          <SecondaryButton
-            className="px-2!"
-            disabled={!canCompare}
-            onClick={() => ownUrl && void play([ownUrl])}
-          >
-            אני
-          </SecondaryButton>
-          <SecondaryButton
-            className="px-2!"
-            disabled={!canCompare}
-            onClick={() => ownUrl && void play([audioUrl, ownUrl])}
-          >
-            ברצף
-          </SecondaryButton>
+      <SpeakingCheck
+        target={target}
+        maxRecordingMs={MAX_RECORDING_MS}
+        onJudged={() => setIsShown(true)}
+        onDone={finish}
+      >
+        <div className="grid min-h-24 place-items-center card rounded-2xl p-4 text-center">
+          {isShown ? (
+            <p className="animate-enter">
+              <ScaffoldedText
+                text={sentence}
+                mode={mode}
+                className="font-reading text-xl leading-relaxed"
+                soundClassName="text-base"
+              />
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsShown(true)}
+              className="touch-target focus-ring flex items-center gap-2 px-3 text-accent"
+            >
+              <Icon name="peek" className="size-5" />
+              להציג את המשפט
+            </button>
+          )}
         </div>
-        {isRecording ? (
-          <PrimaryButton onClick={() => void stopRecording()}>לעצור את ההקלטה</PrimaryButton>
-        ) : (
-          <SecondaryButton disabled={isBusy} onClick={record}>
-            {ownUrl ? 'להקליט שוב' : 'להקליט את עצמי'}
-          </SecondaryButton>
-        )}
-        <PrimaryButton
-          disabled={isRecording || isBusy}
-          onClick={() => {
-            stopClips()
-            onDone()
-          }}
-        >
-          אמרתי, להמשיך
-        </PrimaryButton>
-      </div>
+        <DialectNote audioUrl={audioUrl} />
+        {isShown && <HeardToggle items={[heard]} />}
+      </SpeakingCheck>
     </section>
   )
 }

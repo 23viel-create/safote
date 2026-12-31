@@ -1,11 +1,13 @@
 import { countCharacters } from '../../../engine/cjkReading'
 import type { LanguagePack, ReadingPassage } from '../../../engine/types'
 import { verifyLexicalCoverage } from '../../../engine/verifier'
+import { storyChecksOf } from '../../storyChecks'
 import { audioManifest, audioUrl } from './audioPaths'
 import { print } from './chineseText'
 import { passageSources } from './passageSources'
 import { phrasesOf } from './passageText'
 import { markBeats } from './prosody'
+import { storyChecks } from './storyChecks'
 import { knownWords } from './wordTable'
 
 export const passagePath = (id: string) => `passages/${id}`
@@ -41,10 +43,6 @@ export const buildSeedPassages = (pack: LanguagePack): ReadingPassage[] =>
       shadowingSentenceIndices: source.shadowingSentenceIndices,
       speakingPromptL1: source.speakingPromptL1,
       speakingCues: source.speakingCues.map(print),
-      comprehensionQuestions: source.comprehensionQuestions.map((question) => ({
-        ...question,
-        expectedConcepts: question.expectedConcepts.map((concepts) => concepts.map(print)),
-        modelAnswer: print(question.modelAnswer),
-      })),
+      comprehensionQuestions: storyChecksOf(storyChecks, source.id),
     }
   })

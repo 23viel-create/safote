@@ -12,6 +12,7 @@ import type { ScriptGroup, ScriptSymbol } from '../../engine/types'
 import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import { ResponseLatency } from '../shared/ResponseLatency'
+import { AnswerPair, ItemVerdict, VerdictSlot } from '../shared/ItemVerdict'
 import { useClipPlayer } from '../shared/useClipPlayer'
 
 /** After a right answer the drill moves on by itself; a miss waits for the learner. */
@@ -94,6 +95,14 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
       : index === answer
         ? 'correct'
         : 'incorrect'
+  const optionText = (index: number) =>
+    drill.kind === 'letter_role_spot' ? (
+      <MixedText isPlain>{symbol.roles[drill.roleOptions[index]!]!.soundLabelL1}</MixedText>
+    ) : (
+      <TargetText className={drill.options[index]!.isItalic ? 'italic' : ''}>
+        {drill.options[index]!.glyph}
+      </TargetText>
+    )
   // Without a recording there is nothing to judge, so the item may be skipped.
   const canGoOn = hasFailed || (isAnswered && !isCheck)
   const isDisabled = !hasHeard || isAnswered
@@ -143,22 +152,20 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
             )}
           </>
         )}
-        {!isCheck && (
-          <p role="status" className="min-h-12 text-center text-sm">
-            {isAnswered && (
-              <span className="animate-enter block">
-                <span className={`font-semibold ${isCorrect ? 'text-success' : 'text-warn'}`}>
-                  {isCorrect ? 'נכון' : 'התשובה מסומנת'}
-                </span>
-                <ResponseLatency rtMs={answeredMs} />
-                <span className="block text-muted">
-                  <Explanation drill={drill} symbol={symbol} />
-                </span>
-              </span>
-            )}
-          </p>
-        )}
       </div>
+      {!isCheck && (
+        <VerdictSlot>
+          {isAnswered && (
+            <ItemVerdict isCorrect={isCorrect}>
+              {!isCorrect && <AnswerPair given={optionText(choice)} expected={optionText(answer)} />}
+              <ResponseLatency rtMs={answeredMs} />
+              <p className="line-clamp-1 text-muted">
+                <Explanation drill={drill} symbol={symbol} />
+              </p>
+            </ItemVerdict>
+          )}
+        </VerdictSlot>
+      )}
       {drill.kind === 'letter_role_spot' ? (
         <div className="flex flex-col gap-2">
           {drill.roleOptions.map((roleIndex, i) => (

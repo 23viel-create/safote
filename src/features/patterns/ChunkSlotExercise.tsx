@@ -19,6 +19,7 @@ import {
 import type { ChunkSlotDrill } from '../../languages'
 import { feedbackService } from '../../platform'
 import { ResponseLatency } from '../shared/ResponseLatency'
+import { ItemVerdict, VerdictSlot } from '../shared/ItemVerdict'
 
 /** After a right answer the drill moves on by itself; a miss waits for the learner. */
 const AUTO_ADVANCE_MS = 1200
@@ -237,21 +238,30 @@ export function ChunkSlotExercise({
         </div>
       </div>
 
-      <div role="status" className="h-14 text-center">
-        {result && (
-          <div className="animate-enter">
-            <p className={`font-semibold ${result.isCorrect ? 'text-success' : 'text-warn'}`}>
-              {result.isCorrect ? 'נכון' : labels.slotMissed}
-            </p>
-            <ResponseLatency rtMs={answeredMs} />
-            {!result.isCorrect && (
-              <p className="truncate text-sm text-muted">
-                עניתם: <ScaffoldedText text={fillFrame(frame, fills)} mode="sound_only" rubyMoment={3} />
-              </p>
-            )}
-          </div>
-        )}
-      </div>
+      {!isCheck && (
+        <VerdictSlot>
+          {result && (
+            <ItemVerdict isCorrect={result.isCorrect}>
+              <ResponseLatency rtMs={answeredMs} />
+              {!result.isCorrect && (
+                <>
+                  <p className="truncate text-muted">
+                    עניתם:{' '}
+                    <span className="text-warn">
+                      <ScaffoldedText
+                        text={fillFrame(frame, fills)}
+                        mode="sound_only"
+                        rubyMoment={3}
+                      />
+                    </span>
+                  </p>
+                  <p className="text-muted">{labels.slotMissed}, למעלה.</p>
+                </>
+              )}
+            </ItemVerdict>
+          )}
+        </VerdictSlot>
+      )}
 
       {!isTyping && (
         <div dir={targetDir} className="grid grid-cols-2 gap-2">

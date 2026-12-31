@@ -243,6 +243,11 @@ export interface SeedPack {
   /** Foundation cards in teaching order. */
   foundations: readonly FoundationCard[]
   passages: readonly ReadingPassage[]
+  /**
+   * Ids of words that are never looked for in a story, because the same letters mean something
+   * else in some of them (`le monde` inside `tout le monde`).
+   */
+  unclearInStories?: readonly string[]
   hvpt: HvptPack
   /** Reserved for probes; practice must never show them. */
   probePassages: readonly ProbePassage[]

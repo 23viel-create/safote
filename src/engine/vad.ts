@@ -23,7 +23,7 @@ export interface FluencyEstimate extends SpeechAnalysis {
 export const PAUSE_MIN_SEC = 0.25
 export const BOUNDARY_PAUSE_MIN_SEC = 1.2
 
-const FRAMES_PER_SEC = 100
+export const FRAMES_PER_SEC = 100
 /** Below this level even the loudest part of a recording is treated as silence. */
 const MIN_PEAK_RMS = 0.003
 /** Shorter bursts are clicks or bumps, not speech. */
@@ -33,13 +33,13 @@ const MIN_PEAK_DISTANCE_FRAMES = 11
 /** The dip between two nuclei must fall below this share of the lower one. */
 const MAX_DIP_RATIO = 0.8
 
-interface Span {
+export interface Span {
   /** Frame indices; `end` is exclusive. */
   start: number
   end: number
 }
 
-function frameRms(samples: ArrayLike<number>, sampleRate: number): number[] {
+export function frameRms(samples: ArrayLike<number>, sampleRate: number): number[] {
   const size = sampleRate / FRAMES_PER_SEC
   const count = Math.floor(samples.length / size)
   return Array.from({ length: count }, (_, frame) => {
@@ -55,7 +55,7 @@ const percentile = (sorted: readonly number[], share: number) =>
   sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0
 
 /** Level separating speech from background, adapted to the recording; `null` if silent. */
-function speechThreshold(rms: readonly number[]): number | null {
+export function speechThreshold(rms: readonly number[]): number | null {
   const sorted = [...rms].sort((a, b) => a - b)
   const floor = percentile(sorted, 0.1)
   const peak = percentile(sorted, 0.95)
@@ -66,7 +66,7 @@ function speechThreshold(rms: readonly number[]): number | null {
   return Math.min(Math.max(floor * 3, loudest * 0.06), loudest * 0.25)
 }
 
-function findSpeechSpans(rms: readonly number[], threshold: number): Span[] {
+export function findSpeechSpans(rms: readonly number[], threshold: number): Span[] {
   const spans: Span[] = []
   let start = -1
   for (let i = 0; i <= rms.length; i++) {

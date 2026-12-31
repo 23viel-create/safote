@@ -13,7 +13,7 @@ type Focus = NonNullable<Launch['focus']>
 const CARDS: { focus: Focus; title: string; detail?: string; icon: IconName }[] = [
   { focus: 'shadowing', title: 'חזרה בקול', detail: 'לשמוע ולומר מיד', icon: 'mic' },
   { focus: 'hvpt', title: 'הבחנה בין צלילים', detail: 'האזנה לצלילים דומים', icon: 'ear' },
-  { focus: 'reading', title: 'קריאה חוזרת', detail: 'קטע אחד, שלושה סבבים', icon: 'book' },
+  { focus: 'reading', title: 'קריאה חוזרת', detail: 'סיפור אחד, שלושה מעברים', icon: 'book' },
   { focus: 'patterns', title: 'בניית משפטים', icon: 'blocks' },
   { focus: 'speaking', title: 'דיבור בסבבים', detail: 'אותו סיפור, בפחות זמן', icon: 'chat' },
 ]

@@ -23,6 +23,7 @@ export const heYiSeed: SeedPack = {
   patterns: seedPatterns,
   foundations: seedFoundations,
   passages: buildSeedPassages(heYiPack),
+  unclearInStories: ['lebn'],
   hvpt: seedHvpt,
   probePassages: buildSeedProbePassages(heYiPack),
   semanticProbeItems: seedSemanticProbeItems,

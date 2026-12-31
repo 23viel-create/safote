@@ -33,7 +33,7 @@ interface FoundationLessonProps {
 
 type Phase =
   | { name: 'card' }
-  | { name: 'drill'; start: StartingPoint }
+  | { name: 'drill'; start: StartingPoint; itemIds?: readonly string[] }
   | { name: 'result'; result: FoundationDrillResult; start: StartingPoint }
 
 /** One foundation card: read it, practice it, or pass it. Give it a `key` per card. */
@@ -53,25 +53,39 @@ export function FoundationLesson({
 
   useScrollToTop(phase.name)
 
-  const startDrill = () => {
-    setPhase({ name: 'drill', start: { snapshot, units, patterns } })
+  /** @param itemIds Only these, after they went wrong. */
+  const startDrill = (itemIds?: readonly string[]) => {
+    setPhase({ name: 'drill', start: { snapshot, units, patterns }, itemIds })
     onDrilling?.(true)
   }
 
-  const finishDrill = (result: FoundationDrillResult, start: StartingPoint) => {
+  const finishDrill = (
+    result: FoundationDrillResult,
+    start: StartingPoint,
+    isRepeated: boolean,
+  ) => {
     onDrilling?.(false)
     // Without a single playable recording there is nothing to record.
     if (result.answered === 0) return setPhase({ name: 'card' })
-    updateFoundation(card.id, (current) =>
-      recordFoundationDrillResult(current, result.correct / result.answered, new Date()),
-    )
-    onDrilled(card.id)
+    // The share of right answers among a few chosen items says nothing about the whole card.
+    if (!isRepeated) {
+      updateFoundation(card.id, (current) =>
+        recordFoundationDrillResult(current, result.correct / result.answered, new Date()),
+      )
+      onDrilled(card.id)
+    }
     setPhase({ name: 'result', result, start })
   }
 
   if (phase.name === 'drill') {
-    const { start } = phase
-    return <FoundationDrill card={card} onFinish={(result) => finishDrill(result, start)} />
+    const { start, itemIds } = phase
+    return (
+      <FoundationDrill
+        card={card}
+        itemIds={itemIds}
+        onFinish={(result) => finishDrill(result, start, itemIds !== undefined)}
+      />
+    )
   }
 
   if (phase.name === 'result') {
@@ -82,9 +96,8 @@ export function FoundationLesson({
         start={phase.start}
         isInSession={isInSession}
         onRepeat={startDrill}
-      >
-        {renderActions(next, isFoundationDone(foundations.find(({ id }) => id === card.id)))}
-      </DrillResult>
+        renderActions={(isDone) => renderActions(next, isDone)}
+      />
     )
   }
 
@@ -100,7 +113,7 @@ export function FoundationLesson({
       </h2>
       <FoundationReference card={card} />
       <div className="sticky bottom-0 -mx-5 mt-auto -mb-5 border-t border-line bg-canvas px-5 pt-3 pb-3">
-        <PrimaryButton className="w-full" onClick={startDrill}>
+        <PrimaryButton className="w-full" onClick={() => startDrill()}>
           תרגל את הנושא הזה עכשיו
         </PrimaryButton>
         <div className="mt-2 flex gap-2">
@@ -121,25 +134,40 @@ interface DrillResultProps {
   result: FoundationDrillResult
   start: StartingPoint
   isInSession: boolean
-  onRepeat: () => void
-  children: ReactNode
+  /** Everything again, or only the given items. */
+  onRepeat: (itemIds?: readonly string[]) => void
+  /** `isMain` when the way on is the better choice now. */
+  renderActions: (isMain: boolean) => ReactNode
 }
 
 /** How the drill went, and what it did to the track. */
-function DrillResult({ card, result, start, isInSession, onRepeat, children }: DrillResultProps) {
+function DrillResult({ card, result, start, isInSession, onRepeat, renderActions }: DrillResultProps) {
   const { foundations } = useLearner()
   const isDone = isFoundationDone(foundations.find(({ id }) => id === card.id))
   const outcome = `${result.correct} מתוך ${result.answered} תשובות נכונות`
   const verdict = isDone ? 'הנושא הזה אצלכם' : 'עוד סיבוב קצר יסגור את זה'
-  const actions = (
+  const actions = (isRetryFirst: boolean) => (
     <>
-      {!isDone && <PrimaryButton onClick={onRepeat}>עוד סיבוב</PrimaryButton>}
-      {children}
+      {!isDone && !isRetryFirst && <PrimaryButton onClick={() => onRepeat()}>עוד סיבוב</PrimaryButton>}
+      {renderActions(isDone && !isRetryFirst)}
     </>
   )
 
   if (!isInSession) {
-    return <SessionComplete start={start} practicedL1={`${outcome} · ${verdict}`} actions={actions} />
+    return (
+      <SessionComplete
+        start={start}
+        practicedL1={verdict}
+        results={{
+          answered: result.answered,
+          correct: result.correct,
+          isVerified: false,
+          missed: result.missedIds,
+        }}
+        onRetry={() => onRepeat(result.missedIds.length > 0 ? result.missedIds : undefined)}
+        actions={actions}
+      />
+    )
   }
   return (
     <section className="flex flex-1 flex-col gap-4 pt-4">
@@ -150,7 +178,7 @@ function DrillResult({ card, result, start, isInSession, onRepeat, children }: D
         </p>
         <p className="mt-3 tabular-nums">{outcome}</p>
       </div>
-      <div className="mt-auto flex flex-col gap-3">{actions}</div>
+      <div className="mt-auto flex flex-col gap-3">{actions(false)}</div>
     </section>
   )
 }

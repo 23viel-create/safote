@@ -2,7 +2,9 @@ import { createWebAppUpdate } from './appUpdate'
 import { createBackup } from './backup'
 import { webFeedback } from './feedback'
 import { createGeminiService } from './geminiAi'
+import { webClipDecoder } from './clipDecoder'
 import { webOfflineAudio } from './offlineAudio'
+import { webSpeechToText } from './speechRecognition'
 import { webTheme } from './theme'
 import type {
   AIService,
@@ -11,6 +13,7 @@ import type {
   AudioPlaybackService,
   AudioRecorderService,
   BackupService,
+  ClipDecoder,
   FeedbackService,
   NavigationService,
   OfflineAudioService,
@@ -22,7 +25,6 @@ import {
   saveTextFile,
   webAudioPlayback,
   webNavigation,
-  webSpeechToText,
   webStorage,
   webVisibility,
 } from './web'
@@ -44,6 +46,7 @@ export const backupService: BackupService = createBackup(webStorage, saveTextFil
 export const audioPlaybackService: AudioPlaybackService = webAudioPlayback
 export const audioRecorderService: AudioRecorderService = webAudioRecorder
 export const speechToTextService: SpeechToTextService = webSpeechToText
+export const clipDecoder: ClipDecoder = webClipDecoder
 export const navigationService: NavigationService = webNavigation
 export const visibilityService: AppVisibilityService = webVisibility
 export const themeService: ThemeService = webTheme
@@ -67,3 +70,4 @@ export { BackupError, type BackupProblem } from './backupFormat'
 export { AI_KEY_SETTING }
 export { MAX_TRANSFER_CORRECTIONS } from './types'
 export type * from './types'
+export { isAutomatedBrowser } from './automation'

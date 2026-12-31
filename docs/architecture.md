@@ -117,7 +117,7 @@ The order of work, with the tool for each step:
 2. `npm run check-pack -- he-xx`: the way through all 12 stages with the pack's own content, coverage of passages and probes with the words that are missing, ids, braces, drills, names of clips on Windows, contrast of the accent. It needs no recordings (made-up times stand in for them) and prints `tierCounts` for `meta.ts`.
 3. `python3 scripts/qa-audio.py --pack he-xx --voices <locale>` finds names that are one and the same voice. Then `npm run generate:audio -- --pack he-xx --dry-run`, and the same without `--dry-run`.
 4. `python3 scripts/qa-audio.py --pack he-xx`: every clip decodes, is heard, starts in time and is not cut or doubled; two stories by speech recognition, and with `--pairs` the formants of chosen sound pairs. `ASR_LANGUAGE = None` turns recognition off where it proves nothing.
-5. `npm run build`, then `node scripts/smoke-browser.mjs --pack he-xx --also he-es`: three windows at once, with screenshots in `.cache/smoke`.
+5. `npm run build`, then `node scripts/smoke-browser.mjs --pack he-xx --also he-es`: five windows at once (tabs, a full story with its checks, sentences, speaking with and without a network), with screenshots in `.cache/smoke`.
 
 `src/languages/checkPack.ts` holds the rules of step 2, and `packContract.test.ts` applies the same ones to every language, so the two cannot disagree. `ACCEPTED` in it names what the first packs did before a rule existed; nothing is added there for a new pack.
 
@@ -247,6 +247,9 @@ All ratios are `0..1`. Time enters only as an injected `now: Date`.
 - **`milestones.ts`** — capability milestones. Targets come from `LanguagePack.milestoneTargets`, and the word goal from `automatedWordsGoal` in `levels.ts`: the automated words that the next stage's vocabulary level takes, or those of stage 12 once it is reached. Only the word bar can step back, when a new stage sets a larger goal.
 - **`cjkReading.ts`** — word spaces and pronunciation that fade, and counting characters (see section 2).
 - **`reading.ts`** — active phrase lookup, silent-reading pacer (the recording's rhythm scaled to a target speed), comprehension scoring by concept.
+- **`storyChecks.ts`** — which word a story asks for, where words and sentences stand in it, and grading of its three checks.
+- **`speechMatch.ts`** — likeness between a sentence and what was recognized, or between the rhythm of two recordings.
+- **`mascotReactions.ts`** — how an exercise ends, and a choice of reactions that never repeats the last one.
 - **`prosody.ts`** — stress markup parser and sentence boundaries for Micro-Shadowing.
 - **`vad.ts`** — pauses and syllable nuclei from raw samples (see below).
 - **`traps.ts`** — picks the transfer traps worth self-checking in speech.
@@ -344,11 +347,11 @@ A pattern is a reusable frame (`It depends on X`). Twelve ship with `he-en`, eac
 
 1. **Errorless intro:** model audio, the frame with its slot marked, one tip, one guided build. Only then can it be tested; `applyPatternReview` throws otherwise.
 2. **Chunk-slot:** an L1 cue and a frame with gaps, filled by tapping chunks or typing. The first answer is the review. A miss shows the right sentence in place.
-3. **Timed elicited imitation:** listen, answer one meaning question from memory, then say the sentence aloud and compare recordings. It is never scored and records no review, with or without a microphone.
+3. **Timed elicited imitation:** listen, answer one meaning question from memory, then say the sentence aloud, with the speaking check below. It records no review and moves no level, with or without a microphone.
 
 A pattern is mastered after ten recent answers with at least 90% correct and an FSRS stability of 7 days or more.
 
-**Call and response.** Some patterns are an `exchange`: a social formula and its fixed reply. After the intro, the call is played and the learner answers aloud. The time allowed starts at 2500 ms and shrinks by a fifth with every correct reply in time, down to 800 ms; it never grows again. Latency runs from the end of speech in the clip to the first sound of the reply (`findSpeechOnsetMs`), or to a tap when there is no microphone. Then the expected reply is played for comparison, and the learner says whether they said it: speech itself is never judged. Three exchanges take the time of one pattern and alternate, so that a reply is never simply repeated. An exchange becomes automatic only at the 800 ms target.
+**Call and response.** Some patterns are an `exchange`: a social formula and its fixed reply. After the intro, the call is played and the learner answers aloud. The time allowed starts at 2500 ms and shrinks by a fifth with every correct reply in time, down to 800 ms; it never grows again. Latency runs from the end of speech in the clip to the first sound of the reply (`findSpeechOnsetMs`), or to a tap when there is no microphone. Then both recordings are played and the reply is compared with the model. The learner can overrule a refusal, because another reply may be right too; silence counts as no reply. Without a microphone the learner says whether they said it. Three exchanges take the time of one pattern and alternate, so that a reply is never simply repeated. An exchange becomes automatic only at the 800 ms target.
 
 ### Advanced Mode
 
@@ -374,7 +377,7 @@ The `full` loop (15 min):
 
 The shorter modes are legitimate sessions, not failed `full` ones, and the UI must never frame them as a loss. Passive reading may grant capped FIRe credit but can never promote a unit to `automated`.
 
-**Micro-shadowing** plays each sentence as a slice of the passage audio, and lets the learner compare the model with their own recording. Nothing is scored or stored.
+**Micro-shadowing** plays each sentence as a slice of the passage audio, and checks what the learner said (see below). The recordings are not stored.
 
 **Mini-4/3/2** retells the same story in 90, 60 and 45 seconds from keyword cues. A calibration pause after round 1 offers playback and at most two reminders. The summary compares the rounds without grading them, and hides rates when there were under 5 seconds of speech. Both exercises work without a microphone.
 
@@ -402,6 +405,38 @@ Dialogues are static `DialogueNode` graphs. The learner sees a goal cue in L1 an
 
 Verified passages are stored under `<pairId>:customPassages` in `settings`. They have no audio, glosses or questions, so they are read silently with the pacer, and give neither a reading speed nor FIRe credit.
 
+### Speaking check
+
+`useSpeakingCheck` and `<SpeakingCheck>` serve shadowing, imitation and spoken replies.
+
+1. The recording is raw samples, as everywhere (not `MediaRecorder`, which failed on real microphones). Without enough speech in it, the attempt is refused at once.
+2. The model clip plays, then 400 ms of silence, then the learner's recording, with a line that says which one is heard.
+3. The verdict appears, with a button to hear each one again.
+
+| | With recognition | Without |
+| --- | --- | --- |
+| When | online, supported by the browser, on in Settings, and `speechRecognitionLang` in `meta.ts` | everything else, and always `he-ar`, `he-am`, `he-yi` |
+| What is compared | words: tokens and edit distance, without case, punctuation, vowel points or stress marks; characters in unspaced scripts | length of speech and the curve of loudness, against the decoded clip |
+| Passes | from 0.5 | from 0.5, then the learner confirms the words by ear |
+| Shown | words heard and words missed | the badge `בדיקה מקומית (אופליין)` |
+
+- The rhythm check cannot tell words apart: in a trial with the app's own clips, 59% of other sentences passed too. The screen therefore says that only rhythm and length were compared.
+- `הזיהוי שגה — אמרתי נכון` appears only after both recordings were played. `אין לי מיקרופון כרגע` moves on without a check, and such an item is not counted as right.
+- A browser may send the audio to its maker for recognition (Chrome sends it to Google). The speaking screen says so, and a switch in Settings turns recognition off.
+- In the free retelling (Mini-4/3/2) there is no sentence to compare with, so only the presence of speech is checked.
+
+### Stories
+
+`StoryIntro` explains the exercise (it can be skipped from then on). Passes 1 and 2 light up the sentence that is heard, from the phrase times of the recording. `סיימתי מעבר` opens after part of the recording or of a realistic reading time; an automated browser is not held back (`platform/automation.ts`).
+
+Three checks follow, all on the device:
+
+1. **`find_word_by_meaning`**, made by the engine for every language: the least known word of the story, preferring stages 2 and 3. Every place where the word stands is right. It records no review.
+2. **`locate_sentence`**: tap the sentence that proves a fact.
+3. **`meaning_choice`**: one of three meanings, with the text hidden, and a short explanation.
+
+The last two are written in `seed/storyChecks.ts` of each pack. `checkPack.ts` and `packContract.test.ts` require both for every story, with valid positions. Reading speed and implicit credit need at least 80%, which here means all three. Dialogues for listening have no checks.
+
 ## 7. Look and feel
 
 **Themes.** `src/index.css` defines the color tokens for Warm Paper (light) and Calm Charcoal (dark), selected by `data-theme` on `<html>`. The preference (`system`, `light` or `dark`) is stored in `settings`. IndexedDB cannot be read before the first paint, so `platform/theme.ts` keeps a copy in `localStorage` for a small inline script in `index.html`; a unit test keeps the colors and key of the two in step.
@@ -411,6 +446,10 @@ Verified passages are stored under `<pairId>:customPassages` in `settings`. They
 **Feedback.** `platform/feedback.ts` synthesizes quiet sounds with Web Audio (tap, right, miss, and a soft chord at the end of an exercise) and adds a 10 ms vibration where supported. The mute setting affects sounds only, never lesson audio. `useRecorder` pauses all feedback while the microphone is open. A single click handler at the root gives every button its tap.
 
 **End of an exercise.** Sessions, letter practice and foundation drills keep a `StartingPoint` from before the first item. `SessionComplete` compares it with the state now: each bar starts at the old value and grows after 250 ms, with the new part in the language's accent. `Fireworks` draws on one canvas for 1.5 seconds and is never mounted with reduced motion. Nothing is celebrated when everything was skipped.
+
+The heading counts right answers. `endingOf` decides the rest: when anything rose, the monkey is happy, and with at least 70% right, or a verified story or speaking exercise, there are fireworks. When nothing rose anywhere, it is sad and offers to repeat what was missed. That holds after a perfect exercise too, where the button says `לתרגל שוב`.
+
+**The monkey.** `<MascotMonkey>` is one inline SVG with CSS keyframes (breath, blink, ear), five moods and five small poses. Its scarf has the accent of the language, and with reduced motion nothing moves. `<ItemVerdict>` shows a small one beside `נכון` or `לא מדויק`, with both answers after a miss.
 
 **Answering.** `ChoiceButton` fires on press, not release. In the semantic drill the word card can also be swiped: the answer counts when the drag commits (56 px, or a 24 px flick), and the 120 ms exit runs afterwards. Probes accept buttons only, so that week-to-week times come from one input method. After a right answer the semantic drill moves on by itself after 1.1 s; a miss waits.
 

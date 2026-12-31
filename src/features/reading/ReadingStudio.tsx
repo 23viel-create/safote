@@ -6,11 +6,13 @@ import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { ScaffoldedText } from '../../components/ScaffoldedText'
 import { useLearner } from '../learner/LearnerContext'
 import { useCoach } from '../learner/useCoach'
+import { usePreferences } from '../settings/PreferencesContext'
 import { useReportProgress } from '../session/SessionProgress'
 import { useScrollToTop } from '../shared/useScrollToTop'
 import { AudioPass } from './AudioPass'
-import { ComprehensionCheck } from './ComprehensionCheck'
-import { PassMarker } from './PassMarker'
+import { PassBanner, PassMarker } from './PassMarker'
+import { StoryChecks } from './StoryChecks'
+import { StoryIntro } from './StoryIntro'
 import type { PassNumber } from './PassageText'
 import { SilentPass } from './SilentPass'
 import { useStressFade } from './useStressFade'
@@ -60,18 +62,23 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
   const [stage, setStage] = useState<Stage>(1)
   const [silentReadingMs, setSilentReadingMs] = useState<number | null>(null)
   const passage = ordered[passageIndex]
+  const { isStoryIntroSkipped } = usePreferences()
+  const [isIntroOver, setIsIntroOver] = useState(isStoryIntroSkipped)
   const fade = useStressFade(passage, stage === 1 || stage === 2 ? stage : 3)
 
-  useScrollToTop(`${passageIndex}-${stage}`)
+  useScrollToTop(`${passageIndex}-${stage}-${isIntroOver}`)
   useReportProgress(STAGE_PROGRESS[stage])
 
   if (!passage) return <p>אין כרגע קטעים זמינים.</p>
   const finish = () => onFinish(passage)
   const isTalk = isDialogue(passage)
 
+  // A dialogue has neither a third pass nor checks, so the explanation would not fit it.
+  if (!isIntroOver && !isTalk) return <StoryIntro onStart={() => setIsIntroOver(true)} />
+
   if (stage === 'questions') {
     return (
-      <ComprehensionCheck passage={passage} silentReadingMs={silentReadingMs} onDone={finish} />
+      <StoryChecks passage={passage} silentReadingMs={silentReadingMs} onDone={finish} />
     )
   }
 
@@ -79,9 +86,9 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
     return (
       <section className="flex flex-1 flex-col justify-center gap-4">
         <h2 className="text-xl font-bold">הקטע הסתיים</h2>
-        <p className="text-muted">אפשר לעצור כאן, או לענות על שתי שאלות קצרות על הסיפור.</p>
+        <p className="text-muted">אפשר לעצור כאן, או לענות על שלוש בדיקות קצרות בתוך הסיפור.</p>
         <PrimaryButton onClick={finish}>לסיים</PrimaryButton>
-        <SecondaryButton onClick={() => setStage('questions')}>לענות על שתי שאלות</SecondaryButton>
+        <SecondaryButton onClick={() => setStage('questions')}>לשלוש הבדיקות</SecondaryButton>
       </section>
     )
   }
@@ -104,6 +111,7 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
             </button>
           )}
         </div>
+        <PassBanner pass={stage} isTalk={isTalk} />
         <p className="mt-1 text-sm text-muted">
           {isTalk && stage !== 3 ? DIALOGUE_HINTS[stage] : (pack.uiCopy.passHintsL1 ?? PASS_HINTS)[stage]}
         </p>
@@ -145,7 +153,7 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
                 </PrimaryButton>
               ) : (
                 <PrimaryButton className="flex-1" onClick={() => setStage(nextPass)}>
-                  {nextPass === 2 ? 'לסבב 2, קצת יותר מהר' : 'לסבב 3, קריאה שקטה'}
+                  {nextPass === 2 ? 'למעבר 2, קצת יותר מהר' : 'למעבר 3, קריאה שקטה'}
                 </PrimaryButton>
               )}
               {isTalk && stage === 1 && (
@@ -153,7 +161,7 @@ export function ReadingStudio({ isCalm, planned, onFinish }: ReadingStudioProps)
               )}
               {!isTalk && (
                 <SecondaryButton onClick={() => setStage(afterReading)}>
-                  {isCalm ? 'מספיק להיום' : 'לשאלות'}
+                  {isCalm ? 'מספיק להיום' : 'לבדיקות'}
                 </SecondaryButton>
               )}
             </div>

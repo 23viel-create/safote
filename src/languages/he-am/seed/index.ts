@@ -22,6 +22,7 @@ export const heAmSeed: SeedPack = {
   patterns: seedPatterns,
   foundations: seedFoundations,
   passages: buildSeedPassages(heAmPack),
+  unclearInStories: ['anchi', 'ras'],
   hvpt: seedHvpt,
   probePassages: buildSeedProbePassages(heAmPack),
   semanticProbeItems: seedSemanticProbeItems,

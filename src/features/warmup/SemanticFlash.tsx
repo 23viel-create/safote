@@ -14,6 +14,8 @@ import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
 import { UnitText } from '../scaffold/UnitText'
+import { useSessionResults } from '../session/SessionResults'
+import { AnswerPair, ItemVerdict, VerdictSlot } from '../shared/ItemVerdict'
 import { useSilentFade } from '../shared/useSilentFade'
 import { useSpokenWord } from '../shared/useSpokenWord'
 import { useWordFlash } from '../shared/useWordFlash'
@@ -30,6 +32,7 @@ const AUTO_ADVANCE_MS = 1100
 export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
   const pack = useActivePack()
   const { seed, letters, updateUnit } = useLearner()
+  const { record } = useSessionResults()
   const fade = useSilentFade(unit)
   const { semanticCategories, semanticAnswer, meaningL1, audioUrl, enforcementTier } = seed.catalog[unit.id]!
   // Fixed for the item: the answer itself may move the word on to its next phase.
@@ -83,6 +86,7 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
       setIsHeld(true)
     }
     updateUnit(unit.id, review)
+    record(isCorrect)
     setChoice(index)
     if (isCorrect && !neededRepeat) setAnsweredMs(rtMs)
   }
@@ -141,9 +145,23 @@ export function SemanticFlash({ unit, onDone }: { unit: LexicalUnit; onDone: () 
           />
           <p className="mt-2 text-lg">{meaningL1}</p>
           <TierBadge tier={enforcementTier} className="mt-1" />
-          <ResponseLatency rtMs={answeredMs} />
         </WordStage>
       </div>
+
+      <VerdictSlot>
+        {isAnswered && (
+          <ItemVerdict isCorrect={isCorrect}>
+            {isCorrect ? (
+              <ResponseLatency rtMs={answeredMs} />
+            ) : (
+              <AnswerPair
+                given={semanticCategories[choice]}
+                expected={semanticCategories[semanticAnswer]}
+              />
+            )}
+          </ItemVerdict>
+        )}
+      </VerdictSlot>
 
       <div className="grid grid-cols-2 gap-3">
         {semanticCategories.map((category, i) => (

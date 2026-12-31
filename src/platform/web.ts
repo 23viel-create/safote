@@ -1,6 +1,6 @@
 import type {
   AppVisibilityService,
-  AudioPlaybackService, NavigationService, SpeechToTextService } from './types'
+  AudioPlaybackService, NavigationService } from './types'
 import { createWebStorage } from './webDb'
 
 export const webStorage = createWebStorage()
@@ -169,17 +169,6 @@ export function createWebAudioPlayback(): AudioPlaybackService {
 }
 
 export const webAudioPlayback = createWebAudioPlayback()
-
-const unavailable = (feature: string) => async (): Promise<never> => {
-  throw new Error(`${feature} is not available yet`)
-}
-
-/** Placeholder until guided dialogues (Milestone 4). */
-export const webSpeechToText: SpeechToTextService = {
-  isAvailable: () => false,
-  start: unavailable('Speech-to-text'),
-  stop: unavailable('Speech-to-text'),
-}
 
 /** The depth lets a reload return to the first screen from any level. */
 interface HistoryEntry {

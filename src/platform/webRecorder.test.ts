@@ -91,3 +91,26 @@ describe('createWebRecorder', () => {
     expect(events).toEqual(['track stopped'])
   })
 })
+
+describe('recognition next to the recording', () => {
+  const recognizer = (isOnline: boolean) => ({
+    isAvailable: () => isOnline,
+    listen: vi.fn(() => ({ finish: () => Promise.resolve(['hola']), cancel: vi.fn() })),
+  })
+  const record = async (service: ReturnType<typeof recognizer>, recognizeLang?: string) => {
+    captureOf(() => Promise.resolve({ samples: new Float32Array(4800).fill(0.1), sampleRate: 48_000 }))
+    const recorder = createWebRecorder(service)
+    await recorder.start({ recognizeLang })
+    return (await recorder.stop()).transcripts
+  }
+
+  it('hears the same track, and only when it was asked for and can be reached', async () => {
+    const online = recognizer(true)
+    expect(await record(online, 'es-ES')).toEqual(['hola'])
+    expect(online.listen).toHaveBeenCalledWith('es-ES', track)
+    expect(await record(online)).toBeNull()
+    const offline = recognizer(false)
+    expect(await record(offline, 'es-ES')).toBeNull()
+    expect(offline.listen).not.toHaveBeenCalled()
+  })
+})

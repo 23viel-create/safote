@@ -229,7 +229,6 @@ describe('seed passages', () => {
       const linkedIds = new Set(passage.phrases.flatMap((phrase) => phrase.unitIds))
       const linkedUnits = units.filter((unit) => linkedIds.has(unit.id))
       expect(selectTrapReminders(linkedUnits, pack)).toHaveLength(2)
-      expect(passage.comprehensionQuestions).toHaveLength(2)
       expect(new Set(passage.phrases.flatMap((phrase) => phrase.unitIds)).size).toBeGreaterThan(3)
     },
   )

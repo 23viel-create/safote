@@ -13,7 +13,7 @@ Checking a pack: `npm run check-pack -- he-xx` before recording (1 second), `pyt
 
 Languages are found by their folders. A language branch adds ONLY:
 
-- `src/languages/he-xx/`: `meta.ts`, `index.ts` (exports `language`), the pack, `seed/` with `audioJobs.ts`, `audioManifest.json` and `audioLock.json`, a lean `seed.test.ts`, and `NOTES.md` for the rules and open questions of that language
+- `src/languages/he-xx/`: `meta.ts` (with `speechRecognitionLang` where browsers recognize the language well), `index.ts` (exports `language`), the pack, `seed/` with `storyChecks.ts` (two checks for every story), `audioJobs.ts`, `audioManifest.json` and `audioLock.json`, a lean `seed.test.ts`, and `NOTES.md` for the rules and open questions of that language
 - `scripts/packs/he-xx.py`: its voices (`scripts/packs/README.md`)
 - `public/audio/he-xx/`
 
@@ -37,14 +37,14 @@ It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.m
 
 ## Non-negotiable cognitive-research & UX rules (NEVER violate)
 
-1. **No gamification.** NO XP, streaks, leaderboards, badges, or generic multiple-choice drills. The end of an exercise may celebrate (`SessionComplete`), but only what was completed, and shows only measured gains. Progress is measured strictly via 3 North Star metrics:
+1. **No gamification.** NO XP, streaks, leaderboards, badges, or generic multiple-choice drills (the one exception is the last check of a story, `meaning_choice`). The end of an exercise (`SessionComplete`) shows how many items were right and only measured gains. The monkey and the fireworks follow `endingOf` in `engine/mascotReactions.ts`, never a screen's own rule. Progress is measured strictly via 3 North Star metrics:
    - Unseen reading speed delta (gated by ≥80% comprehension)
    - Semantic RT & CVRT delta
    - Spoken MLR / mid-clause pauses (>0.25s)
 2. **Balance effort.** Support three energy-matched modes: `'micro'` (1–2m quick vocab/HVPT/flash), `'receptive_only'` (5–7m low-friction, audio-assisted fluency reading) and `'full'` (12–15m complete loop). Never force peak cognitive effort on a tired day.
 3. **Offline-first, zero required AI keys.** The core app MUST run 100% locally with static seed packs and `aiService = null`. Runtime AI is strictly optional (future BYOK or proxy).
 4. **NO Web Speech API** (`window.speechSynthesis`) for HVPT or synced fluency reading. Training audio MUST be pre-recorded/cached assets with phrase timestamps and `preservesPitch = true` (1.0x and 1.12x playback).
-5. **STT is not a judge.** Optional `SpeechToTextService` may ONLY do soft keyword/concept matching in guided dialogues — NEVER pronunciation accuracy scoring.
+5. **STT is a soft check, not a judge of pronunciation.** Browser recognition may only tell whether the words of a known sentence were heard (`engine/speechMatch.ts`, pass from 0.5). It never yields a pronunciation score, an RT, a level or a stored value, the learner can always overrule it after hearing both recordings, and the app must work fully without it.
 6. **NEVER use RSVP** (single-word center flashing). Reading always uses full-text phrase-cued display with a gentle directional pacer. The one exception is a probe passage: plain full text without a pacer, because it measures unassisted reading.
 7. **Strict bidi isolation.** App UI follows L1 (`dir="rtl"` for Hebrew). ALL target-language text, reading passages, orthographic slots and inputs MUST be wrapped in `<TargetText>`, which enforces the active pack's `lang`, `dir` and `unicode-bidi: isolate`.
 8. **Orthographic/spelling inputs** MUST set `autoComplete="off"`, `autoCorrect="off"`, `autoCapitalize="off"`, `spellCheck={false}`.
@@ -52,7 +52,7 @@ It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.m
 10. **FIRe cap.** Implicit reading credit MUST stay below 85% of an explicit "Good" FSRS step, cumulatively between active reviews (rereading never compounds). The `automated` stage can ONLY be updated from active tasks, never passive reading.
 11. **Verified passages only.** Generated passages MUST pass the deterministic lexical coverage verifier before display, using thresholds from the active `LanguagePack` (`he-en`: `[0.98, 1]` for fluency, `[0.95, 0.98)` for i+1).
 
-12. **Errorless Intro gate.** NO `target_i_plus_1` unit may enter active testing or drills before passing Errorless Intro (`introducedAtIso !== null`). The engine enforces it: `applyActiveReview` throws otherwise. An intro never records a review, outcome or RT. The same gate holds for sentence patterns (`applyPatternReview`), and imitation practice is never scored. The onboarding diagnostic may check such units, but only to place them: it records no review either.
+12. **Errorless Intro gate.** NO `target_i_plus_1` unit may enter active testing or drills before passing Errorless Intro (`introducedAtIso !== null`). The engine enforces it: `applyActiveReview` throws otherwise. An intro never records a review, outcome or RT. The same gate holds for sentence patterns (`applyPatternReview`), and imitation practice records no review and moves no level. The onboarding diagnostic may check such units, but only to place them, and the word hunt of a story may ask for one: neither records a review.
 13. **RT purity.** Only correct responses contribute RT samples, and only semantic decisions feed `recentRtMs`; typing time may inform the FSRS rating but is never compared to `automatedRtMaxMs`.
 
 ## Conventions
@@ -66,7 +66,7 @@ It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.m
 - Probe passages and probe words (`seedProbes.ts`) are for measuring only and must never appear in practice. Reading speed counts only on an unseen passage with comprehension passed (`countsForReading`); a metric that was not measured is `null`, never 0.
 - Generated text reaches the UI only through `generateVerifiedPassage`; never render `generatePassageDraft` output directly.
 - Recordings are captured as raw samples, never through `MediaRecorder` or `decodeAudioData`. A new failure in `src/platform/` gets a code and a `console.warn` (`errors.ts`); codes reach the screen only through `<FailureCode>`.
-- Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key.
+- Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key, or through the browser's own speech recognition, which may use its maker's servers: say so on screen, and keep the switch in Settings.
 - The bottom bar belongs to the four tabs only (`TabScreen`): `מסך ראשי`, `אותיות`, `יסודות`, `מסך אישי`. Drills and detail screens render outside it. Home stays practice-first: progress, stages and charts go to `מסך אישי`.
 - The look of a language comes only from `meta.ts` in its folder: `flagId`, `scriptGlyph`, optional `scriptTabLabel` (equal to the pack's `tabL1`) and `accentColor` for both themes (`languageIdentity.test.tsx` checks contrast). Use the accent (`text-lang`, `bg-lang`, `bg-lang-tint`) for active marks, badges and progress; main buttons stay `accent`.
 - Flags are inline SVG (`<LanguageFlag>`), never emoji and never text. Top bars and drill headers show the flag alone; the language's name appears in the language window and in the heading of `מסך אישי`.
@@ -104,7 +104,10 @@ It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.m
 - French punctuation takes a no-break space for display (`keepSigns`); voices get plain spaces.
 - Digits of another script are a group with `isNumerals`, never basic symbols. In Hebrew text write number ranges and phone numbers so that they do not flip (`2 עד 4`, `06-12-34`).
 - Italic letters come only from a real italic font file, never from slanting an upright one. Only forms marked `isTrap` are drilled.
-- Replies in `call_and_response` are timed, never judged; whether they were right is the learner's own call.
+- Replies in `call_and_response` are timed and compared with the model, but the learner can overrule a refusal, because another reply may be right too. Silence never counts as a right reply.
+- Speaking goes through `<SpeakingCheck>`: silence is refused, then the model and the learner's recording play one after the other, then comes the verdict. An attempt that nothing checked is `unchecked` and never counts as right.
+- Every answer in practice gets `<ItemVerdict>` in a reserved place; checks that only promote stay silent. The monkey is drawn only by `<MascotMonkey>`, and its lines come only from `features/shared/reactions.ts`, through `useReaction`.
+- A story ends with three checks: a word to find (chosen by `engine/storyChecks.ts`), a sentence to tap and a meaning to choose. A word that means something else in some stories goes to `SeedPack.unclearInStories`. Repeating missed items earns nothing.
 - Every clip of a pack with a manifest needs an honest `source` and `dialect` (`synthetic_placeholder` is a draft and shows a notice; `synthetic_voice` is not). Another dialect's clip gets its own transliteration (`exampleSoundL1`, `soundL1`).
 - Every path must be valid on Windows (`clipFile.test.ts` checks the whole repository). A clip keeps its id; `clipFile` in the app and `clip_file` in the audio script name its file (`words/con` is `words/word-con.mp3`), and must stay the same. Nothing under `public/` is imported from code.
 - Audio is cached per language (`audio-<pairId>`), never in the service worker's precache. Say "ready offline" only when `offlineAudioService` reports `ready`, which means every clip was verified on the device.
