@@ -6,7 +6,7 @@ export const meta: LanguageInfo = {
   displayNameL1: 'קוריאנית',
   targetDir: 'ltr',
   tierCounts: [139, 84, 52],
-  audioBytes: 0,
+  audioBytes: 12701808,
   flagId: 'kr',
   scriptGlyph: '한',
   scriptTabLabel: 'הנגול',
