@@ -4,18 +4,10 @@ import { languages } from '../../languages'
 import { paceLine, progressHeading } from './format'
 
 it('names the language in natural Hebrew', () => {
-  expect(languages.map(progressHeading)).toEqual([
-    'ההתקדמות שלך באנגלית',
-    'ההתקדמות שלך בערבית מדוברת',
-    'ההתקדמות שלך ברוסית',
-    'ההתקדמות שלך בצרפתית',
-    'ההתקדמות שלך בספרדית',
-    'ההתקדמות שלך בסינית מנדרינית',
-    'ההתקדמות שלך ביפנית',
-    'ההתקדמות שלך באמהרית',
-    'ההתקדמות שלך ביידיש',
-    'ההתקדמות שלך בעברית תקינה',
-  ])
+  for (const info of languages) {
+    expect(progressHeading(info)).toBe(`ההתקדמות שלך ב${info.displayNameL1}`)
+  }
+  expect(progressHeading({ displayNameL1: 'ערבית מדוברת' })).toBe('ההתקדמות שלך בערבית מדוברת')
   expect(progressHeading({ displayNameL1: 'עברית' })).toBe('ההתקדמות שלך בעברית')
   // An article would have to merge with the preposition.
   expect(languages.filter(({ displayNameL1 }) => /^ה/.test(displayNameL1))).toEqual([])

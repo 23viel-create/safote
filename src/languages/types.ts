@@ -255,6 +255,8 @@ export interface SeedPack {
   speakingChecksL1: readonly string[]
   /** Lemmas a starting learner is presumed to know. */
   baselineLemmas: ReadonlySet<string>
+  /** Every lemma that passages and probes may use, against which their coverage is checked. */
+  knownLemmas: ReadonlySet<string>
   /** `placeholder` means the audio is only timing cues, not speech. */
   audioSource: 'edge-tts' | 'placeholder'
   /** How a target text sounds, in L1 letters. `null` when any of it is not covered. */

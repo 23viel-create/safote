@@ -33,8 +33,8 @@ const emblem = (ground: string, letter: ReactNode) => (
 
 /**
  * Real flags have colors of their own, so these are the only literal colors in the components.
- * Letters are outlines, not text, and look the same on every device. To add a country, add its
- * id in `languages/manifest.ts` and its drawing here.
+ * Letters are outlines, not text, and look the same on every device. All 21 planned languages
+ * have theirs, simplified to what can be told at the size of a letter.
  */
 export const FLAGS: Readonly<Record<FlagId, ReactNode>> = {
   gb: (
@@ -82,6 +82,84 @@ export const FLAGS: Readonly<Record<FlagId, ReactNode>> = {
       <rect width="24" height="24" fill="#ffffff" />
       <path d="M0 4.4h24M0 19.6h24" stroke="#1f4fa8" strokeWidth="3" />
       <path d="M12 7.4l4 6.9H8zM12 16.6l-4-6.9h8z" fill="none" stroke="#1f4fa8" strokeWidth="1.1" />
+    </>
+  ),
+  ph: (
+    <>
+      <rect width="24" height="12.1" fill="#1f4aa8" />
+      <rect y="12" width="24" height="12" fill="#c8202f" />
+      <path d="M0 0l15 12L0 24z" fill="#ffffff" />
+      <circle cx="5.2" cy="12" r="2" fill="#f6c02c" />
+      <path
+        d="M5.2 8v8M1.2 12h8M2.4 9.2l5.6 5.6M8 9.2l-5.6 5.6"
+        stroke="#f6c02c"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+      />
+      <Star x={1.8} y={4.4} r={1.2} fill="#f6c02c" />
+      <Star x={1.8} y={19.6} r={1.2} fill="#f6c02c" />
+      <Star x={12} y={12} r={1.2} turn={90} fill="#f6c02c" />
+    </>
+  ),
+  ua: bands(['#2b62b8', '#fbd52c']),
+  br: (
+    <>
+      <rect width="24" height="24" fill="#158a43" />
+      <path d="M12 3.4L22 12 12 20.6 2 12z" fill="#fbd52c" />
+      <circle cx="12" cy="12" r="4.6" fill="#22408f" />
+      <path d="M7.6 10.9q4.8-.5 8.7 2.7" fill="none" stroke="#ffffff" strokeWidth="1" />
+    </>
+  ),
+  it: bands(['#1c8a4a', '#ffffff', '#cf2b37'], true),
+  de: bands(['#1c1c1c', '#d1202c', '#f6c02c']),
+  ro: bands(['#22408f', '#fbd52c', '#cf2030'], true),
+  gr: (
+    <>
+      {bands(['#2563b0', '#fff', '#2563b0', '#fff', '#2563b0', '#fff', '#2563b0', '#fff', '#2563b0'])}
+      <rect width="13.4" height="13.4" fill="#2563b0" />
+      <path d="M6.7 0v13.4M0 6.7h13.4" stroke="#ffffff" strokeWidth="2.7" />
+    </>
+  ),
+  th: (
+    <>
+      <rect width="24" height="24" fill="#cc2436" />
+      <rect y="4" width="24" height="16" fill="#ffffff" />
+      <rect y="8" width="24" height="8" fill="#2b2f66" />
+    </>
+  ),
+  kr: (
+    <>
+      <rect width="24" height="24" fill="#ffffff" />
+      <g transform="rotate(33.7 12 12)">
+        <circle cx="12" cy="12" r="5" fill="#1f4a9c" />
+        <path d="M7 12a5 5 0 0 1 10 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 0-5 0z" fill="#cf2b3a" />
+      </g>
+      <g stroke="#1c1c1c" strokeWidth="1">
+        <path d="M2.7 7.1l2.8-4.2M4.1 8l2.8-4.2M5.5 8.9l2.8-4.2" />
+        <path d="M15.7 19.3l2.8-4.2M17.1 20.2l2.8-4.2M18.5 21.1l2.8-4.2" />
+        <path d="M15.7 4.7l1.1 1.7M17.4 7.2l1.1 1.7M17.1 3.8l1.1 1.7M18.8 6.3l1.1 1.7M18.5 2.9l1.1 1.7M20.2 5.4l1.1 1.7" />
+        <path d="M2.7 16.9l2.8 4.2M4.1 16l1.1 1.7M5.8 18.5l1.1 1.7M5.5 15.1l2.8 4.2" />
+      </g>
+    </>
+  ),
+  in: (
+    <>
+      {bands(['#f3902f', '#ffffff', '#1c8a3c'])}
+      <circle cx="12" cy="12" r="3" fill="none" stroke="#22408f" strokeWidth="0.8" />
+      <path
+        d="M12 9v6M9 12h6M9.9 9.9l4.2 4.2M14.1 9.9l-4.2 4.2"
+        stroke="#22408f"
+        strokeWidth="0.45"
+      />
+    </>
+  ),
+  er: (
+    <>
+      <rect width="24" height="12.1" fill="#2f9e4f" />
+      <rect y="12" width="24" height="12" fill="#3f86cf" />
+      <path d="M0 0l24 12L0 24z" fill="#d6242c" />
+      <circle cx="7.4" cy="12" r="3.7" fill="none" stroke="#f6c02c" strokeWidth="1" />
+      <path d="M7.4 14.4V9.8M7.4 12.4L5.9 11M7.4 12.4L8.9 11" stroke="#f6c02c" strokeWidth="0.9" strokeLinecap="round" />
     </>
   ),
   arabic: emblem(

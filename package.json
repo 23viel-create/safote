@@ -9,7 +9,10 @@
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "generate:audio": "python3 scripts/generate-seed-audio.py"
+    "generate:audio": "python3 scripts/generate-seed-audio.py",
+    "check-pack": "node scripts/check-pack.mjs",
+    "qa:audio": "python3 scripts/qa-audio.py",
+    "smoke": "node scripts/smoke-browser.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

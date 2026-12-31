@@ -14,6 +14,7 @@ import {
   seedSpeakingChecksL1,
   seedSpellingCheckUnitIds,
 } from './seedProbes'
+import { knownLemmas } from './wordForms'
 
 export const heFrSeed: SeedPack = {
   createUnits: createSeedUnits,
@@ -29,6 +30,7 @@ export const heFrSeed: SeedPack = {
   speakingChecksL1: seedSpeakingChecksL1,
   // A starting learner is presumed to know no French at all.
   baselineLemmas: new Set(),
+  knownLemmas,
   audioSource: 'edge-tts',
   clipInfo,
   explainWord,

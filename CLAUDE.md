@@ -1,12 +1,26 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`), and Hebrew for native speakers (`he-he`, precision and fluency). The roadmap is 21 languages, of which these are 10; Milestone 6.0 (Capacitor Android packaging) comes after them.
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`), and Hebrew for native speakers (`he-he`, precision and fluency). The roadmap is 21 languages, of which these 10 are complete. The other 11 are Milestones 5.11 to 5.21, in this order: `he-tl` (טאגאלוג), `he-uk` (אוקראינית), `he-pt` (פורטוגזית), `he-it` (איטלקית), `he-de` (גרמנית), `he-ro` (רומנית), `he-el` (יוונית), `he-th` (תאית), `he-ko` (קוריאנית), `he-hi` (הינדית), `he-ti` (טיגרינית). Milestone 6.0 (Capacitor Android packaging) comes after them.
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
-**Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.**
+**Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.** The one exception is a language branch of a parallel wave (see below).
 
 Commands: `npm run typecheck` · `npm run test` · `npm run build` (all three must pass before a task is done).
-Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`). Run it after changing any seed text (it makes only new or changed clips; `-- --only letters` limits it to a group), and commit the audio with its manifest and lock file. Add `-- --pack he-ar` for Arabic or `-- --pack he-ru` for Russian, `-- --pack he-fr` for French, `-- --pack he-es` for Spanish, `-- --pack he-zh` for Mandarin, `-- --pack he-ja` for Japanese, `-- --pack he-am` for Amharic, `-- --pack he-yi` for Yiddish, or `-- --pack he-he` for Hebrew; clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again.
+Seed audio: `npm run generate:audio -- --pack he-xx` (needs `pip install -r scripts/requirements.txt`, and `ffmpeg` for `he-ru`; without `--pack` it is `he-en`). Run it after changing any seed text, and commit the audio with `audioManifest.json` and `audioLock.json` beside the seed. It makes only new or changed clips; `--dry-run` lists them first, and `--only letters` limits it to a group. Clips marked `human_recording` are never overwritten. Finished recordings stay in `.cache/seed-audio`, so after a failure run the same command again. Never use `--force` on a pack that has recordings.
+Checking a pack: `npm run check-pack -- he-xx` before recording (1 second), `python3 scripts/qa-audio.py --pack he-xx` after it, and `node scripts/smoke-browser.mjs --pack he-xx --also he-es` on a build. Use these instead of writing throwaway scripts, and extend them where something general is missing.
+
+## Adding a language, alone or in a parallel wave
+
+Languages are found by their folders. A language branch adds ONLY:
+
+- `src/languages/he-xx/`: `meta.ts`, `index.ts` (exports `language`), the pack, `seed/` with `audioJobs.ts`, `audioManifest.json` and `audioLock.json`, a lean `seed.test.ts`, and `NOTES.md` for the rules and open questions of that language
+- `scripts/packs/he-xx.py`: its voices (`scripts/packs/README.md`)
+- `public/audio/he-xx/`
+
+It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.md`, a registry, a shared test, `LanguageFlag.tsx` or `index.css`. When the wave has merged, one commit moves what matters from each `NOTES.md` to the docs. If a language needs something new in the engine, the screens or the scripts, that is a separate change, merged before the wave.
+
+- `order` in `meta.ts` is the milestone number: 11 for `he-tl` to 21 for `he-ti`, as listed above. All 21 flags are drawn, and fonts are ready for each script (`docs/architecture.md`).
+- `packContract.test.ts` and `webDb.test.ts` hold every language to the shared rules by themselves. The test file of a pack covers only what is special about its language; do not repeat the shared rules in it.
 
 ## 4-layer architecture boundaries
 
@@ -54,7 +68,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Recordings are captured as raw samples, never through `MediaRecorder` or `decodeAudioData`. A new failure in `src/platform/` gets a code and a `console.warn` (`errors.ts`); codes reach the screen only through `<FailureCode>`.
 - Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key.
 - The bottom bar belongs to the four tabs only (`TabScreen`): `מסך ראשי`, `אותיות`, `יסודות`, `מסך אישי`. Drills and detail screens render outside it. Home stays practice-first: progress, stages and charts go to `מסך אישי`.
-- The look of a language comes only from its row in `manifest.ts`: `flagId`, `scriptGlyph`, optional `scriptTabLabel` (equal to the pack's `tabL1`) and `accentColor` for both themes (`languageIdentity.test.tsx` checks contrast). Use the accent (`text-lang`, `bg-lang`, `bg-lang-tint`) for active marks, badges and progress; main buttons stay `accent`.
+- The look of a language comes only from `meta.ts` in its folder: `flagId`, `scriptGlyph`, optional `scriptTabLabel` (equal to the pack's `tabL1`) and `accentColor` for both themes (`languageIdentity.test.tsx` checks contrast). Use the accent (`text-lang`, `bg-lang`, `bg-lang-tint`) for active marks, badges and progress; main buttons stay `accent`.
 - Flags are inline SVG (`<LanguageFlag>`), never emoji and never text. Top bars and drill headers show the flag alone; the language's name appears in the language window and in the heading of `מסך אישי`.
 - Icons come only from `components/icons.tsx` (stroke 1.75). A button with only an icon needs a Hebrew `aria-label` and `title`; close with `<CloseButton>`, never with the word. ✕ leaves an exercise, Back leaves a detail screen.
 - Every exercise takes its starting point before the first item and ends with `<SessionComplete>`. What rose comes only from `engine/progressDelta.ts`; when nothing rose, say so. Decimals of a level appear only there.
@@ -66,7 +80,7 @@ Seed audio: `npm run generate:audio` (needs `pip install -r scripts/requirements
 - Direction and font of target text come from `pack.targetDir` and `pack.targetFontClass` through `<TargetText>`; never assume `ltr`. A word split into letters goes through `joinParts`.
 - Target text that a learner may not be able to read yet renders through `<ScaffoldedText>`, `UnitText` or `PhraseLine`, never as bare `<TargetText>`. The transliteration is hidden while the learner answers from script they can read, and `nativeScriptRecalls` never goes down.
 - Russian texts carry a stress mark (U+0301) on every word of two or more syllables, except on `ё`; `LexicalUnit.text`, quick decisions and probes never do. Marks are removed only through `engine/stress.ts`, by `stressPolicy`.
-- Packs load lazily. App code gets a pack only through `loadPack` or the active workspace; `src/languages/allPacks.ts` is for tests and scripts. Update `manifest.ts` whenever content or audio changes (`manifest.test.ts` checks it).
+- Packs load lazily. App code gets a pack only through `loadPack` or the active workspace; `src/languages/allPacks.ts` is for tests and scripts. Update the pack's `meta.ts` whenever content or audio changes (`manifest.test.ts` checks it). `meta.ts` is loaded on start, so it imports only its type.
 - Silent letters are positions (`silentIndices`), never changes to the text, and are drawn only by `<SilentLetters>`: light in pass 1 and exposures 1–2, partial in pass 2 and exposures 3–4, normal afterwards. Probes never have them.
 - What is heard in fast speech (`SpokenForm`) is shown only through `<HeardToggle>`, folded, and never while the learner answers. The recording says that form.
 - Spanish joins words with `‿` in the sources only (`los‿amigos`); `he-es/sounds.ts` writes the Hebrew sound from it. Never type that sound by hand, and never show the arc outside the folded layer and the card about it.

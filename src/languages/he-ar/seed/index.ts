@@ -14,6 +14,7 @@ import {
   seedSpeakingChecksL1,
   seedSpellingCheckUnitIds,
 } from './seedProbes'
+import { knownLemmas } from './wordForms'
 
 export const heArSeed: SeedPack = {
   createUnits: createSeedUnits,
@@ -29,6 +30,7 @@ export const heArSeed: SeedPack = {
   speakingChecksL1: seedSpeakingChecksL1,
   // A starting learner is presumed to know no Arabic at all.
   baselineLemmas: new Set(),
+  knownLemmas,
   audioSource: 'edge-tts',
   transliterate,
   clipInfo,

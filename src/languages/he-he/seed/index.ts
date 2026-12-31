@@ -29,6 +29,7 @@ export const heHeSeed: SeedPack = {
   speakingChecksL1: seedSpeakingChecksL1,
   // Every learner here is a native speaker, who knows the everyday words from the start.
   baselineLemmas: knownLemmas,
+  knownLemmas,
   audioSource: 'edge-tts',
   clipInfo,
 }

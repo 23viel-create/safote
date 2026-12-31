@@ -36,7 +36,7 @@ Every domain table in IndexedDB is keyed by a compound primary key that starts w
 
 The same `id` can therefore exist in two pairs without collision, and all reads require a `pairId`. `settings` holds device-level preferences under plain keys (`theme`, `isSoundOn`, `advancedMetricsMode`, `activePairId`); anything about one language has a prefixed key, e.g. `he-en:pacerSpeed`.
 
-**Identity.** `languages/manifest.ts` is small and always loaded, so a language can be shown before its pack is: name, flag, letter for its tab and accent. `useLanguageInfo` reads the row of the active language. `WorkspaceProvider` sets both accent colors on one element, and `.language-accent` in `index.css` picks the one of the theme (`--lang`, `--lang-tint`). `LanguageFlag` draws a flag or an emblem as inline SVG, with letters as outlines, because some systems show emoji flags as two plain letters.
+**Identity.** `meta.ts` of each language is small and always loaded (collected by `languages/manifest.ts`), so a language can be shown before its pack is: name, flag, letter for its tab and accent. `useLanguageInfo` reads the one of the active language. `WorkspaceProvider` sets both accent colors on one element, and `.language-accent` in `index.css` picks the one of the theme (`--lang`, `--lang-tint`). `LanguageFlag` draws a flag or an emblem as inline SVG, with letters as outlines, because some systems show emoji flags as two plain letters.
 
 **Workspaces.** `activePairId` selects the whole personal workspace. `WorkspaceProvider` mounts `LearnerProvider` with `key={pairId}`, so switching discards all React state of the previous language and loads the other one from its own rows. `computeProgressionSnapshot` and `buildDailyPlan` also drop records of any other `pairId`. An unknown stored pair falls back to the default.
 
@@ -107,9 +107,25 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 - The verifier knows ordinary Hebrew from `seed/familiarWords.ts`, and the lemmatizer strips `והבלכמש` only when a known word remains. `tiles.ts` spreads the right answer over the positions.
 - `speakingRoundSeconds` sets the three speaking rounds (120, 90 and 60 here; 90, 60 and 45 by default).
 
-**Lazy packs.** `manifest.ts` is all the app knows on start: per language its name, direction, content per tier and audio size. `loadPack(pairId)` imports rules and content as one chunk when the workspace opens, and keeps the promise. The service worker precaches every chunk with the app shell, so switching languages works offline from the first visit. `allPacks.ts` loads all of them at once and is for tests and scripts only; `manifest.test.ts` fails if the app imports it, or if a number in the manifest is wrong.
+**Lazy packs.** Vite finds the languages by their folders (`import.meta.glob`): `he-*/meta.ts` is loaded on start, sorted by `order`, and `he-*/index.ts` becomes one chunk each. The metas are all the app knows on start: per language its name, direction, content per tier and audio size. `loadPack(pairId)` imports rules and content as one chunk when the workspace opens, and keeps the promise. The service worker precaches every chunk with the app shell, so switching languages works offline from the first visit. `allPacks.ts` loads all of them at once and is for tests and scripts only; `manifest.test.ts` fails if the app imports it, or if a number in a `meta.ts` is wrong.
 
-**Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. Then add its row to `manifest.ts` and its loader to `index.ts` (`manifest.test.ts` gives the numbers), and list it in `allPacks.ts`. No DB migration or engine change is needed.
+**Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. `index.ts` exports `language`, and `meta.ts` holds the name, look and `order`. The voices go to `scripts/packs/<pairId>.py`. Nothing is registered anywhere: no list, test, flag, script, migration or engine changes.
+
+The order of work, with the tool for each step:
+
+1. Write the pack and the seed. `audioJobs.ts` must not import the timings.
+2. `npm run check-pack -- he-xx`: the way through all 12 stages with the pack's own content, coverage of passages and probes with the words that are missing, ids, braces, drills, names of clips on Windows, contrast of the accent. It needs no recordings (made-up times stand in for them) and prints `tierCounts` for `meta.ts`.
+3. `python3 scripts/qa-audio.py --pack he-xx --voices <locale>` finds names that are one and the same voice. Then `npm run generate:audio -- --pack he-xx --dry-run`, and the same without `--dry-run`.
+4. `python3 scripts/qa-audio.py --pack he-xx`: every clip decodes, is heard, starts in time and is not cut or doubled; two stories by speech recognition, and with `--pairs` the formants of chosen sound pairs. `ASR_LANGUAGE = None` turns recognition off where it proves nothing.
+5. `npm run build`, then `node scripts/smoke-browser.mjs --pack he-xx --also he-es`: three windows at once, with screenshots in `.cache/smoke`.
+
+`src/languages/checkPack.ts` holds the rules of step 2, and `packContract.test.ts` applies the same ones to every language, so the two cannot disagree. `ACCEPTED` in it names what the first packs did before a rule existed; nothing is added there for a new pack.
+
+**Parallel waves.** Two or three languages are built at the same time, each on its own branch that adds only `src/languages/he-xx/`, `scripts/packs/he-xx.py` and `public/audio/he-xx/`. The branches share no file, so they merge in any order. `docs/status.md` and the other documents are written once the wave has merged, from the `NOTES.md` of each pack. A new ability of the engine or the screens is merged before the wave that needs it.
+
+**The remaining languages** (`order` 11 to 21, Milestones 5.11 to 5.21): `he-tl` (טאגאלוג), `he-uk` (אוקראינית), `he-pt` (פורטוגזית), `he-it` (איטלקית), `he-de` (גרמנית), `he-ro` (רומנית), `he-el` (יוונית), `he-th` (תאית), `he-ko` (קוריאנית), `he-hi` (הינדית), `he-ti` (טיגרינית).
+
+**Fonts for them.** Literata covers Latin and Cyrillic, and now also Greek and the Romanian `ă ș ț` (small files with a `unicode-range`, fetched when such text appears). Set `targetFontClass` to `target-thai`, `target-hangul`, `target-devanagari` or, for Tigrinya, `target-ethiopic`; those use the fonts of the device. The Latin and Cyrillic languages and Greek need no class.
 
 ## 3. Capacitor migration path
 
@@ -152,11 +168,13 @@ Every failure is an `AIServiceError` with a `reason` (`invalid_key`, `quota`, `b
 
 `src/languages/<pairId>/seed/` implements `SeedPack` (`src/languages/types.ts`): starter units, learning catalog, HVPT pairs, passages and sentence patterns. On start, `seedLearner` adds units and pattern records that are missing from IndexedDB and never rewrites existing ones, so progress survives reloads and lexicon updates.
 
+Voices, honesty of the clips and corrections of one language are in `scripts/packs/<pairId>.py`; `generate-seed-audio.py` knows no language. It refuses to run when a pack has recordings and no lock file, because every clip would then look changed.
+
 `scripts/generate-seed-audio.py` reads its job list from the seed itself, generates the missing clips with `edge-tts`, and writes `audioManifest.json` with phrase timestamps taken from the voice's word boundaries. If the service is unreachable it writes WAV placeholders instead, but never over existing neural audio. A passage whose phrases no longer match the manifest fails loudly.
 
 A run is built to be stopped. Each recording is written to `.cache/seed-audio` as soon as it arrives, and the next run asks only for the rest. A request gets 20 seconds and up to three retries, with pauses that double from 2 seconds. After four recordings in a row have failed for good, a voice is taken to be down and its remaining clips are skipped. `--concurrency` sets the requests at a time: 4 by default, 2 for `he-ru`, whose voices refuse more. If anything is missing at the end, the run lists it by voice, changes no file of the app, and exits with an error.
 
-The script is incremental: `scripts/seed-audio-lock.json` records the voice and a hash of the text behind every clip, so a run makes only what is new or changed, and adding content never changes the voice of an existing clip. `-- --only letters` (or `words`, `hvpt`, `patterns`, `foundations`, `passages`) limits a run to one group; `--force` makes its clips again.
+The script is incremental: `audioLock.json` beside each seed records the voice and a hash of the text behind every clip, so a run makes only what is new or changed, and adding content never changes the voice of an existing clip. `-- --only letters` (or `words`, `hvpt`, `patterns`, `foundations`, `passages`) limits a run to one group; `--force` makes its clips again.
 
 `-- --pack he-ar` does the same for Arabic, with its own lock file. There the script writes `src/languages/he-ar/seed/audioManifest.json`, which maps every clip id to `path`, `source` (`synthetic_placeholder` or `human_recording`), `speakerId`, `dialect` and `speechEndMs`, and holds the phrase times of the passages. The app reads all of this from the manifest, so replacing a clip needs no code. The script never touches a clip marked `human_recording`.
 

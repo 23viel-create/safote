@@ -15,6 +15,7 @@ import {
   seedSpellingCheckUnitIds,
 } from './seedProbes'
 import { tokensOf } from './tokens'
+import { knownLemmas } from './wordForms'
 
 export const heYiSeed: SeedPack = {
   createUnits: createSeedUnits,
@@ -30,6 +31,7 @@ export const heYiSeed: SeedPack = {
   speakingChecksL1: seedSpeakingChecksL1,
   // A starting learner is presumed to know no Yiddish at all, not even the words from Hebrew.
   baselineLemmas: new Set(),
+  knownLemmas,
   audioSource: 'edge-tts',
   clipInfo,
   explainWord,

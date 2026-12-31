@@ -15,6 +15,7 @@ import {
   seedSpeakingChecksL1,
   seedSpellingCheckUnitIds,
 } from './seedProbes'
+import { knownWords } from './wordTable'
 
 export const heJaSeed: SeedPack = {
   createUnits: createSeedUnits,
@@ -30,6 +31,7 @@ export const heJaSeed: SeedPack = {
   speakingChecksL1: seedSpeakingChecksL1,
   // A starting learner is presumed to know no Japanese at all.
   baselineLemmas: new Set(),
+  knownLemmas: knownWords,
   audioSource: 'edge-tts',
   clipInfo,
   tokenizeText: tokensOf,

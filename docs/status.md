@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.10 complete: `he-he`, Hebrew for native speakers. **10 of 21 planned languages** reach stage 12 of 12 offline. **Next:** the other 11, still to be named. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
+**Current:** Milestone 5.10b complete: a new language is added without touching a shared file. **10 of 21 planned languages** (`he-en` to `he-he`) reach stage 12 of 12 offline. **Next:** Milestones 5.11 to 5.21, the other 11, in parallel waves of two or three branches. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
 
 ## Milestones
 
@@ -33,7 +33,18 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.9** — Full `he-yi` pack to stage 12, the ninth language: 32 rewiring rules, fading glosses over words from Hebrew only, two pronunciations in the listening layer
 - [x] **Milestone 5.9b** — Product-grade interface: icons, SVG flags, an accent and a letter for each language, renamed tabs, and an end screen with bars from before to after
 - [x] **Milestone 5.10** — Full `he-he` pack to stage 12, for native speakers: response time after right answers, three tiers from error to myth, labels without "translation"
-- [ ] **The other 11 languages** — to be named (next)
+- [x] **Milestone 5.10b** — Language factory: languages, voices and tests found by folder, all 21 flags, and three tools (`check-pack`, `qa-audio.py`, `smoke-browser.mjs`)
+- [ ] **Milestone 5.11** — `he-tl` (טאגאלוג), `order: 11`, flag `ph`
+- [ ] **Milestone 5.12** — `he-uk` (אוקראינית), `order: 12`, flag `ua`
+- [ ] **Milestone 5.13** — `he-pt` (פורטוגזית), `order: 13`, flag `br`
+- [ ] **Milestone 5.14** — `he-it` (איטלקית), `order: 14`, flag `it`
+- [ ] **Milestone 5.15** — `he-de` (גרמנית), `order: 15`, flag `de`
+- [ ] **Milestone 5.16** — `he-ro` (רומנית), `order: 16`, flag `ro`
+- [ ] **Milestone 5.17** — `he-el` (יוונית), `order: 17`, flag `gr`
+- [ ] **Milestone 5.18** — `he-th` (תאית), `order: 18`, flag `th`
+- [ ] **Milestone 5.19** — `he-ko` (קוריאנית), `order: 19`, flag `kr`
+- [ ] **Milestone 5.20** — `he-hi` (הינדית), `order: 20`, flag `in`
+- [ ] **Milestone 5.21** — `he-ti` (טיגרינית), `order: 21`, flag `er`
 - [ ] **Milestone 6.0** — Capacitor Android packaging & native plugins, after all 21 languages
 
 ## Milestone 0 notes
@@ -258,7 +269,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 ## Milestone 5.9b notes
 
-- **A new language** gets its look from one row in `manifest.ts` (`flagId`, `scriptGlyph`, `scriptTabLabel`, `accentColor`) and one drawing in `LanguageFlag.tsx`. Israel's flag is drawn already; the others wait for the list of languages.
+- **A new language** gets its look from `meta.ts` in its folder (`flagId`, `scriptGlyph`, `scriptTabLabel`, `accentColor`). Since Milestone 5.10b all 21 flags are drawn.
 - English uses the flag of the United Kingdom. Arabic and Yiddish have emblems, because no single country stands for them.
 - **Top bar:** flag, stage and settings, the same on all four tabs. Settings open over any tab, and a switch of language keeps the tab.
 - **End screen:** bars for the stage, the five tracks and automated words, only for what rose. Numbers are rounded down, and the gain is the difference of the numbers shown. When nothing rose, it says so in words.
@@ -270,12 +281,25 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 ## Milestone 5.10 notes
 
 - `he-he`: 36 rules in four groups, 18 sound pairs, 230 units, 39 patterns (10 of them exchanges), 13 cards, 10 passages of 150-165 words, 8 probes. 743 clips, 16.2 MB, all `synthetic_voice`.
-- Stage 12 is reachable offline with the same rules as in the other languages (`levels.test.ts`): no AI, no stage jump, no lowered threshold.
+- Stage 12 is reachable offline with the same rules as in the other languages (`packContract.test.ts`): no AI, no stage jump, no lowered threshold.
 - **Response time** appears only after a right answer, in words that encourage. Limit: 1.5 s. It is not stored.
 - **Voices:** clips were checked by Whisper and the sound pairs also by formants. Whisper wrote `אני אעשה` for the clip that says `אני יעשה`, so it cannot judge errors. What was wrong and is now corrected: `תּוֹ` and `דּוֹ` were read with a V (`תודה`, `תוכנית`), `מֵכִיר` was read like `מחיר`, and `וְתִיק` was the same recording as `וָתִיק`.
 - The exchange about dates and the story about moving use 3 June and 3 November. `שבעה באוקטובר` stays as a unit, in one pattern and in the card about numbers, without a story around it.
 - Checked in Chromium at 320 dark, 390 light and 1280: tabs, language window, sentences, letters, foundations and reading, and with the network blocked; one exercise in each of the other nine languages. Not checked on a phone.
 - No seed ID, clip or stored record of the other nine languages changed.
+
+## Milestone 5.10b notes
+
+- **Protocol for a wave:** a language branch adds only `src/languages/he-xx/`, `scripts/packs/he-xx.py` and `public/audio/he-xx/`, and does not edit this file. This file is updated once the wave has merged, from the `NOTES.md` of each pack.
+- **Proved with a dummy:** a copy of `he-es` as an eleventh language, in those three places only, passed all tests, the build and the three tools, and was then removed. A real language may still need something new, such as an aid for its script; that is merged before the wave.
+- **The tools were tried on faults** planted in the dummy (stage out of reach, unknown words, double ids, braces, a missing tile, `what?` as a file name, a broken, a silent, a doubled and a missing clip, a pale accent) and reported each of them.
+- **Lock files** moved from `scripts/` to `seed/audioLock.json` in each pack. Their content is the same.
+- **A mishap during the work:** the old audio script ran while its lock files were being moved, and rewrote 811 clips of `he-en` and `he-ar` in the working folder. They were restored from git before anything was committed. The script now stops when recordings exist and the lock does not, and has `--dry-run`.
+- All 6,994 clips and all manifests have the checksums they had before, also after a run of the new script for every pack (0 recordings). No seed text, id, level rule or database schema changed. `SeedPack` has one new field, `knownLemmas`, which only passes on the list each pack already had.
+- **Accepted exceptions, found by the new checks:** some probe words of `he-en` and `he-ar` are also heard in practice, because these packs are older than the rule, and the French pair `e-closed-open` has no foundation card. Their content was not to be changed here.
+- The tests of the way to stage 12 moved from `levels.test.ts` to `packContract.test.ts`, one test for each language instead of twelve, so there are fewer tests than before (4,513 instead of 4,552).
+- **New fonts:** Greek (18 KB) and `ă ș ț` (3 KB). Styles for Thai, Devanagari and Hangul use the fonts of the device and have not been tried with real text yet.
+- Checked in Chromium with the new script: `he-he` with `he-es`, `he-ar` and `he-ja`. Not checked on a phone.
 
 ## Open items
 

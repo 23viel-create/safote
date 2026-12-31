@@ -6,7 +6,8 @@
     npm run generate:audio -- --only letters  # the same for one group
     npm run generate:audio -- --force         # record everything again
     npm run generate:audio -- --placeholder   # force placeholders (he-en only)
-    npm run generate:audio -- --pack he-ar    # another language pair, or he-ru, he-fr, he-es, he-zh, he-ja, he-am, he-yi or he-he
+    npm run generate:audio -- --pack he-ar    # another language pair: any file in scripts/packs
+    npm run generate:audio -- --dry-run       # list what would be recorded, and write nothing
     npm run generate:audio -- --concurrency 2 # requests at a time; the default depends on the pair
 
 Every recording is saved in .cache/seed-audio as soon as it arrives, so a run that stops or fails
@@ -15,13 +16,17 @@ three more tries with growing pauses, the later ones in a plainer form that need
 no file of the app, lists what failed, and exits with an error.
 
 Writes public/audio/he-en/ and the manifest that carries the phrase timestamps
-(src/languages/he-en/seed/audioManifest.json). Commit both, and scripts/seed-audio-lock.json,
+(src/languages/he-en/seed/audioManifest.json). Commit both, and audioLock.json beside it,
 which remembers the text and voice of every clip, so that an edited text is recorded again.
 
 The other pairs keep one manifest each (src/languages/<pair>/seed/audioManifest.json) that says for every
 clip which file it is, who speaks and in which dialect. To use a human recording, put it in
 public/audio/<pair>/ and set the clip's `path`, `speakerId` and `"source": "human_recording"`; this script
 never touches such a clip again. For a passage, also correct its `passageTimings`.
+
+Everything about one language (voices, honesty of its clips, corrections) is in
+scripts/packs/<pair>.py. This file knows no language, so a new pair never changes it.
+See scripts/packs/README.md.
 
 Placeholders are WAV files with soft cues instead of speech. They need no dependencies and
 exist only so that the app runs end to end. They never replace existing neural audio unless
@@ -33,6 +38,7 @@ import array
 import asyncio
 import base64
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -44,142 +50,42 @@ import subprocess
 import sys
 import wave
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent
 # `main` points these at the chosen pair.
 AUDIO_DIR = ROOT / "public/audio/he-en"
 MANIFEST = ROOT / "src/languages/he-en/seed/audioManifest.json"
-LOCK = ROOT / "scripts/seed-audio-lock.json"
+LOCK = ROOT / "src/languages/he-en/seed/audioLock.json"
+PACKS_DIR = ROOT / "scripts/packs"
 
-HE_AR_VOICES = {
-    "jo-f1": "ar-JO-SanaNeural",
-    "jo-m1": "ar-JO-TaimNeural",
-    "lb-f1": "ar-LB-LaylaNeural",
-    "lb-m1": "ar-LB-RamiNeural",
-    # Only for the hard g of Bedouin speech, which the others cannot say.
-    "eg-f1": "ar-EG-SalmaNeural",
-}
-# Only two Russian voices exist. Sound pairs need more speakers than that, so each of them also
-# speaks at another pitch and pace: `voice@pitch,rate`.
-HE_RU_VOICES = {
-    "ru-f1": "ru-RU-SvetlanaNeural",
-    "ru-m1": "ru-RU-DmitryNeural",
-    "ru-f1-low": "ru-RU-SvetlanaNeural@-25Hz,-15%",
-    "ru-m1-high": "ru-RU-DmitryNeural@+20Hz,-5%",
-}
-# The service knows seven names for France, but they return the same two voices, sample for
-# sample. So these two are varied as well, instead of counting one person twice.
-HE_FR_VOICES = {
-    "fr-f1": "fr-FR-DeniseNeural",
-    "fr-m1": "fr-FR-HenriNeural",
-    "fr-f1-low": "fr-FR-DeniseNeural@-25Hz,-15%",
-    "fr-m1-high": "fr-FR-HenriNeural@+20Hz,-5%",
-}
-# Eight people from four countries. Their recordings of one text differ in length and pitch and
-# share no waveform, so nobody has to be varied. Learners copy Colombia and Mexico; the voices of
-# Argentina and Spain are for listening.
-HE_ES_VOICES = {
-    "es-co-m": "es-CO-GonzaloNeural",
-    "es-co-f": "es-CO-SalomeNeural",
-    "es-mx-m": "es-MX-JorgeNeural",
-    "es-mx-f": "es-MX-DaliaNeural",
-    "es-ar-m": "es-AR-TomasNeural",
-    "es-ar-f": "es-AR-ElenaNeural",
-    "es-es-m": "es-ES-AlvaroNeural",
-    "es-es-f": "es-ES-ElviraNeural",
-}
-# Six Mandarin voices exist, all different people, so nobody has to be varied. Yunyang reads only
-# sentences: alone, a word of his is so short that its tone is lost.
-HE_ZH_VOICES = {
-    "zh-f1": "zh-CN-XiaoxiaoNeural",
-    "zh-f2": "zh-CN-XiaoyiNeural",
-    "zh-m1": "zh-CN-YunxiNeural",
-    "zh-m2": "zh-CN-YunyangNeural",
-    "zh-m3": "zh-CN-YunxiaNeural",
-}
-# Only two Japanese voices answer; the other names are refused. Each also speaks at another pitch
-# and pace, far enough apart that the length of a vowel can only be judged within its word.
-HE_JA_VOICES = {
-    "ja-f1": "ja-JP-NanamiNeural",
-    "ja-m1": "ja-JP-KeitaNeural",
-    "ja-f1-slow": "ja-JP-NanamiNeural@-20Hz,-25%",
-    "ja-m1-fast": "ja-JP-KeitaNeural@+20Hz,+5%",
-}
-# The only two Amharic voices, each also at another pitch and pace. They read every spelling in one
-# way and ignore the sign for a long consonant, so their clips are drafts: see `RESPELLED` in
-# src/languages/he-am/seed/audioJobs.ts for the pairs in which that length is the point.
-HE_AM_VOICES = {
-    "am-f1": "am-ET-MekdesNeural",
-    "am-m1": "am-ET-AmehaNeural",
-    "am-f1-low": "am-ET-MekdesNeural@-25Hz,-15%",
-    "am-m1-high": "am-ET-AmehaNeural@+20Hz,-5%",
-}
-# No service speaks Yiddish, and a Hebrew voice would teach the stress and vowels that learners
-# are to unlearn. Austrian voices read a German respelling, made by src/languages/he-yi/tts.ts:
-# vowels and stress come out right, the melody stays German. The Hasidic speakers are the same
-# two voices with other vowels, so that a listener has only the vowels to go by. All of it is a
-# draft until people record both varieties.
-HE_YI_VOICES = {
-    "yi-f1": "de-AT-IngridNeural",
-    "yi-m1": "de-AT-JonasNeural",
-    "yi-f1-low": "de-AT-IngridNeural@-25Hz,-15%",
-    "yi-m1-high": "de-AT-JonasNeural@+20Hz,-5%",
-}
-HE_YI_VOICES |= {name.replace("yi-", "yi-h"): voice for name, voice in HE_YI_VOICES.items()}
-# Only two Hebrew voices exist, so each also speaks at another pitch and pace. They read what the
-# vowel points say, errors included, so the text they get is pointed wherever plain spelling would
-# let them guess; the points come from the sources in src/languages/he-he/seed.
-HE_HE_VOICES = {
-    "he-f1": "he-IL-HilaNeural",
-    "he-m1": "he-IL-AvriNeural",
-    "he-f1-low": "he-IL-HilaNeural@-25Hz,-15%",
-    "he-m1-high": "he-IL-AvriNeural@+20Hz,-5%",
-}
-# Pairs with a manifest beside the audio, and what their synthetic clips are: a stand-in until
-# someone records them, or good enough to learn from.
-MANIFEST_PAIRS = {
-    "he-ar": {"voices": HE_AR_VOICES, "source": "synthetic_placeholder"},
-    "he-ru": {"voices": HE_RU_VOICES, "source": "synthetic_voice"},
-    "he-fr": {"voices": HE_FR_VOICES, "source": "synthetic_voice"},
-    "he-es": {"voices": HE_ES_VOICES, "source": "synthetic_voice"},
-    "he-zh": {"voices": HE_ZH_VOICES, "source": "synthetic_voice"},
-    "he-ja": {"voices": HE_JA_VOICES, "source": "synthetic_voice"},
-    "he-am": {"voices": HE_AM_VOICES, "source": "synthetic_placeholder"},
-    "he-yi": {"voices": HE_YI_VOICES, "source": "synthetic_placeholder"},
-    "he-he": {"voices": HE_HE_VOICES, "source": "synthetic_voice"},
-}
-VOICES = {
-    "us-m1": "en-US-GuyNeural",
-    "us-f1": "en-US-JennyNeural",
-    "gb-m1": "en-GB-OliverNeural",
-    "gb-f1": "en-GB-HollieNeural",
-    "au-m1": "en-AU-WilliamMultilingualNeural",
-    "ca-f1": "en-CA-ClaraNeural",
-}
-WORD_VOICE = VOICES["us-f1"]
-PASSAGE_VOICES = {
-    "first-hour": VOICES["us-f1"],
-    "wrong-bus": VOICES["us-m1"],
-    "one-word": VOICES["us-m1"],
-    "island-winter": VOICES["us-f1"],
-    "bag-on-train": VOICES["us-m1"],
-    "seven-shirts": VOICES["us-f1"],
-    "monday-meeting": VOICES["us-m1"],
-    "music-at-ten": VOICES["us-m1"],
-    "too-much-salt": VOICES["us-f1"],
-    "second-price": VOICES["us-m1"],
-    "last-shop": VOICES["us-m1"],
-    "four-pages": VOICES["us-f1"],
-}
+
+def pack_ids() -> list[str]:
+    """Every pair that has a file in scripts/packs."""
+    return sorted(file.stem for file in PACKS_DIR.glob("he-*.py"))
+
+
+def load_pack(pair: str) -> ModuleType:
+    """The voices of a pair, and what else its file sets. Such a name cannot be imported plainly."""
+    spec = importlib.util.spec_from_file_location(
+        f"seed_audio_{pair.replace('-', '_')}", PACKS_DIR / f"{pair}.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# `main` replaces it as well.
+PACK = load_pack("he-en")
+
+
 # Groups that `--only` can generate on their own.
 CLIP_GROUPS = ["words", "hvpt", "patterns", "foundations", "letters", "probe"]
 GROUPS = [*CLIP_GROUPS, "passages"]
-# Shared out, so that a learner hears patterns, foundations and letters from two speakers.
-PATTERN_VOICES = [VOICES["us-f1"], VOICES["us-m1"]]
 # Slightly slower than native pace: passages land near 155 wpm at 1.0x.
 RATE = "-10%"
-# Requests at a time. The Russian voices answer slowly and refuse more than a few.
-CONCURRENCY = {"he-en": 4, "he-ar": 4, "he-ru": 2, "he-fr": 4, "he-es": 4, "he-zh": 6, "he-ja": 6, "he-am": 4, "he-yi": 4, "he-he": 3}
+# Requests at a time, where a pack does not say.
+CONCURRENCY = 4
 ATTEMPT_TIMEOUT_S = 20
 # An answer that comes at all starts within a few seconds, so a silent request is dropped early.
 FIRST_CHUNK_TIMEOUT_S = 7
@@ -244,22 +150,10 @@ def clip_file(clip: str) -> str:
     )
 
 
-def voice_of(group: str, job: dict, lock: dict) -> str:
-    if group == "words":
-        return WORD_VOICE
-    if group == "hvpt":
-        return VOICES[job["speakerId"]]
-    if group == "passages":
-        return PASSAGE_VOICES[job["id"]]
-    # A clip keeps the voice it has. A new one is assigned by its name, not by its position,
-    # so that adding content never changes what is already there.
-    if job["path"] in lock:
-        return lock[job["path"]].split()[0]
-    return PATTERN_VOICES[sum(job["path"].encode()) % len(PATTERN_VOICES)]
-
-
 def is_unspaced(text: str) -> bool:
-    """Chinese or Japanese: Chinese characters, or the two syllable scripts."""
+    """Chinese or Japanese: Chinese characters, or the two syllable scripts. Or the pack says so."""
+    if getattr(PACK, "UNSPACED", False):
+        return True
     return any("\u3040" <= c <= "\u30ff" or "\u4e00" <= c <= "\u9fff" for c in text)
 
 
@@ -543,8 +437,9 @@ def parts_of(job: dict) -> list[tuple[str, list[str]]]:
             phrases = parts[-1][1]
             unspaced = is_unspaced(phrase)
             end = phrases[-1].rstrip("”」』" if unspaced else "»\"”’")[-1]
-            is_sentence_over = end in ("。？！…" if unspaced else ".?!።")
-            limit = MAX_PART_HAN if unspaced else MAX_PART_CHARS
+            ends = getattr(PACK, "SENTENCE_ENDS", "。？！…" if unspaced else ".?!።")
+            is_sentence_over = end in ends
+            limit = getattr(PACK, "MAX_PART_CHARS", MAX_PART_HAN if unspaced else MAX_PART_CHARS)
             if not is_sentence_over or len(join([*phrases, phrase])) <= limit:
                 phrases.append(phrase)
                 continue
@@ -595,7 +490,7 @@ def render_wav(duration_ms: int, tones: list[tuple[int, int, float]]) -> bytes:
 
 def generate_placeholders(jobs: dict) -> tuple[Files, Timings]:
     files = {j["path"]: render_wav(700, [(100, 400, 440)]) for j in jobs["words"]}
-    speakers = list(VOICES)
+    speakers = list(PACK.VOICES)
     for job in jobs["hvpt"]:
         # The two words of a pair differ in contour, speakers in base pitch.
         base = 260 + 40 * speakers.index(job["speakerId"])
@@ -620,6 +515,20 @@ def generate_placeholders(jobs: dict) -> tuple[Files, Timings]:
 
 def read_json(path: Path) -> dict:
     return json.loads(path.read_text()) if path.exists() else {}
+
+
+def require_lock(args: argparse.Namespace) -> None:
+    """Without its lock every clip looks changed, and a run would replace recordings that are fine."""
+    if not LOCK.exists() and not args.force and any(AUDIO_DIR.rglob("*.mp3")):
+        sys.exit(
+            f"{LOCK.relative_to(ROOT)} is missing, though {args.pack} has recordings. Restore it "
+            "from git; --force would record everything again. Nothing was touched."
+        )
+
+
+def print_todo(todo: dict) -> None:
+    paths = [job["path"] for items in todo.values() for job in items]
+    print(f"{len(paths)} to record", *paths, sep="\n  ")
 
 
 def select_missing(jobs: dict, extension: str, manifest: dict, lock: dict) -> dict:
@@ -671,16 +580,17 @@ def generate_with_manifest(args: argparse.Namespace) -> None:
     """Every job names its speaker and dialect, and every clip has an entry in the manifest."""
     global AUDIO_DIR, MANIFEST, LOCK
     pair = args.pack
-    voices, source = MANIFEST_PAIRS[pair]["voices"], MANIFEST_PAIRS[pair]["source"]
+    voices, source = PACK.VOICES, PACK.SOURCE
     AUDIO_DIR = ROOT / "public/audio" / pair
     MANIFEST = ROOT / f"src/languages/{pair}/seed/audioManifest.json"
-    LOCK = ROOT / f"scripts/seed-audio-lock.{pair}.json"
+    LOCK = ROOT / f"src/languages/{pair}/seed/audioLock.json"
     if args.placeholder:
         sys.exit(f"{pair} has no tone placeholders: its clips are synthetic speech.")
 
     exported = subprocess.run(
         ["node", "scripts/export-audio-jobs.mjs", pair], cwd=ROOT, check=True, capture_output=True
     )
+    require_lock(args)
     manifest, lock = read_json(MANIFEST), read_json(LOCK)
     clips, all_timings = manifest.get("clips", {}), manifest.get("passageTimings", {})
 
@@ -689,6 +599,12 @@ def generate_with_manifest(args: argparse.Namespace) -> None:
 
     def with_voice(job: dict) -> dict:
         speakers = job.get("speakerIds") or [job["speakerId"]]
+        # What a voice misreads may be spelled for it in another way; the app keeps the real text.
+        if normalize := getattr(PACK, "normalize", None):
+            if "phrases" in job:
+                job = {**job, "phrases": [normalize(phrase) for phrase in job["phrases"]]}
+            else:
+                job = {**job, "text": normalize(job["text"])}
         return {**job, "voice": "+".join(voices[s] for s in speakers), "voices": voices}
 
     jobs = {
@@ -699,6 +615,8 @@ def generate_with_manifest(args: argparse.Namespace) -> None:
     drafts = {g: [j for j in items if not is_recorded(j)] for g, items in wanted.items()}
     todo = drafts if args.force else select_missing(drafts, "mp3", manifest, lock)
     todo = {group: todo.get(group, []) for group in GROUPS}
+    if args.dry_run:
+        return print_todo(todo)
     try:
         files, timings, ends = asyncio.run(generate_neural(todo, args.concurrency))
     except RecordingsMissing as error:
@@ -744,27 +662,33 @@ def generate_with_manifest(args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--pack", choices=["he-en", *MANIFEST_PAIRS], default="he-en")
+    parser.add_argument("--pack", choices=pack_ids(), default="he-en")
     parser.add_argument("--placeholder", action="store_true", help="skip edge-tts")
     parser.add_argument("--only", choices=GROUPS, help="generate one group of clips")
     parser.add_argument("--force", action="store_true", help="record existing clips again")
     parser.add_argument(
         "--concurrency", type=int, choices=range(1, 9), metavar="1-8", help="requests at a time"
     )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="only list what would be recorded; write nothing"
+    )
     args = parser.parse_args()
-    args.concurrency = args.concurrency or CONCURRENCY[args.pack]
-    if args.force:
+    global PACK
+    PACK = load_pack(args.pack)
+    args.concurrency = args.concurrency or getattr(PACK, "CONCURRENCY", CONCURRENCY)
+    if args.force and not args.dry_run:
         shutil.rmtree(CACHE_DIR, ignore_errors=True)
-    if args.pack in MANIFEST_PAIRS:
+    if args.pack != "he-en":
         generate_with_manifest(args)
         return
 
+    require_lock(args)
     lock = read_json(LOCK)
     exported = subprocess.run(
         ["node", "scripts/export-audio-jobs.mjs"], cwd=ROOT, check=True, capture_output=True
     )
     jobs = {
-        group: [{**job, "voice": voice_of(group, job, lock)} for job in items]
+        group: [{**job, "voice": PACK.voice_of(group, job, lock)} for job in items]
         for group, items in json.loads(exported.stdout).items()
     }
     manifest = read_json(MANIFEST)
@@ -782,6 +706,8 @@ def main() -> None:
         else wanted
     )
     todo = {group: missing.get(group, []) for group in GROUPS}
+    if args.dry_run:
+        return print_todo(todo)
 
     if not args.placeholder:
         try:

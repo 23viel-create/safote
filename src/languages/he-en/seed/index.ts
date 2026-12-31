@@ -29,5 +29,6 @@ export const heEnSeed: SeedPack = {
   spellingCheckUnitIds: seedSpellingCheckUnitIds,
   speakingChecksL1: seedSpeakingChecksL1,
   baselineLemmas: seedBaselineKnownLemmas,
+  knownLemmas: seedBaselineKnownLemmas,
   audioSource: manifest.source === 'edge-tts' ? 'edge-tts' : 'placeholder',
 }

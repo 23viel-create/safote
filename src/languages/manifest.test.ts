@@ -52,4 +52,11 @@ it('keeps every pack out of what is loaded on start', () => {
       return /from '[^']*(allPacks|\/he-[a-z]{2})/.test(source)
     })
   expect(direct).toEqual([])
+  // Only the short descriptions are found eagerly, and they bring nothing along.
+  const eager = app.filter((path) => /import\.meta\.glob[\s\S]*eager: true/.test(readFileSync(path, 'utf8')))
+  expect(eager).toEqual(['src/languages/manifest.ts'])
+  for (const { pairId } of languages) {
+    const imports = readFileSync(`src/languages/${pairId}/meta.ts`, 'utf8').match(/^import.*$/gm)
+    expect(imports, pairId).toEqual(["import type { LanguageInfo } from '../manifest'"])
+  }
 })
