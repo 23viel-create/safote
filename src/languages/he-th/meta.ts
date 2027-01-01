@@ -6,7 +6,7 @@ export const meta: LanguageInfo = {
   displayNameL1: 'תאית',
   targetDir: 'ltr',
   tierCounts: [176, 81, 37],
-  audioBytes: 0,
+  audioBytes: 12_772_224,
   flagId: 'th',
   scriptGlyph: 'ก',
   scriptTabLabel: 'א״ב תאי',
