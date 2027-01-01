@@ -90,7 +90,7 @@ const soundCards: readonly FoundationSource[] = [
     titleL1: '{i} שרק לוחשים',
     summaryL1: '{lup} אחד, {lupi} כמה, {lupii} כולם. ההבדל הראשון הוא נשיפה אחת.',
     relatedTags: [
-      'trap:final_i', 'sound:i-lup', 'sound:i-lupii', 'sound:i-plop', 'sound:i-pomii', 'sound:i-domnii', 'sound:i-sar', 'sound:i-fac',
+      'trap:final_i', 'sound:i-lup', 'sound:i-lupii', 'sound:i-corb', 'sound:i-pomii', 'sound:i-domnii', 'sound:i-sar', 'sound:i-fac',
       'sound:i-merg', 'sound:i-arcasii', 'letter:i-labial', 'letter:i-n', 'letter:i-r', 'letter:i-c', 'letter:i-g', 'letter:i-ts',
       'letter:i-sh', 'letter:i-full',
     ],

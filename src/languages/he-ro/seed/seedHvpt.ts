@@ -20,7 +20,7 @@ export const seedHvpt: HvptPack = {
     { id: 'stress-copii', words: ['cópii', 'copíi'], meaningsL1: ['עותקים', 'ילדים'], noteL1: 'בדפוס שתיהן {copii}. הסימן כאן רק כדי ללמד.' },
     { id: 'i-lup', words: ['lup', 'lupi'], meaningsL1: ['זאב', 'זאבים'], noteL1: WHISPER_L1 },
     { id: 'i-lupii', words: ['lupi', 'lupii'], meaningsL1: ['זאבים', 'הזאבים'], noteL1: '{lupi} הברה אחת ולחישה. {lupii} שתי הברות.' },
-    { id: 'i-plop', words: ['plop', 'plopi'], meaningsL1: ['צפצפה', 'צפצפות'], noteL1: WHISPER_L1 },
+    { id: 'i-corb', words: ['corb', 'corbi'], meaningsL1: ['עורב', 'עורבים'], noteL1: WHISPER_L1 },
     { id: 'i-pomii', words: ['pomi', 'pomii'], meaningsL1: ['עצי פרי', 'עצי הפרי'] },
     { id: 'i-domnii', words: ['domni', 'domnii'], meaningsL1: ['אדונים', 'האדונים'] },
     { id: 'i-sar', words: ['sar', 'sari'], meaningsL1: ['אני קופץ', 'אתה קופץ'], noteL1: 'אותה לחישה, והפעם היא אומרת ״אתה״.' },
