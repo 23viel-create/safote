@@ -23,8 +23,8 @@ it('draws the flags of all 21 languages, with no text that a device could show i
 })
 
 describe.each(languages.map((info) => [info.pairId, info] as const))('%s', (_, info) => {
-  it('has one letter for its tab', () => {
-    expect([...info.scriptGlyph]).toHaveLength(1)
+  it('has one or two letters for its tab', () => {
+    expect([...new Intl.Segmenter().segment(info.scriptGlyph)].length).toBeOneOf([1, 2])
   })
 
   it.each(THEMES)('has an accent that can be read in the %s theme', (theme) => {

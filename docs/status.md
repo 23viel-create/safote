@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Milestone 5.10c complete: a monkey that reacts, speaking that is checked, and stories with three graded checks, in all languages. **10 of 21 planned languages** (`he-en` to `he-he`) reach stage 12 of 12 offline. **Next:** Milestones 5.11 to 5.21, the other 11, in parallel waves of two or three branches. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
+**Current:** Wave 1 is merged and polished: Tagalog (`he-tl`), Portuguese (`he-pt`) and Korean (`he-ko`). **13 of 21 planned languages** reach stage 12 of 12 offline, with 9,303 clips and 172.0 MB in all. The app starts with 217.6 KB of compressed script, and 4,753 tests pass. **Next:** Wave 2, from the 8 that remain: `he-uk`, `he-it`, `he-de`, `he-ro`, `he-el`, `he-th`, `he-hi`, `he-ti`. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
 
 ## Milestones
 
@@ -35,15 +35,16 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.10** — Full `he-he` pack to stage 12, for native speakers: response time after right answers, three tiers from error to myth, labels without "translation"
 - [x] **Milestone 5.10b** — Language factory: languages, voices and tests found by folder, all 21 flags, and three tools (`check-pack`, `qa-audio.py`, `smoke-browser.mjs`)
 - [x] **Milestone 5.10c** — Living monkey and clear verdicts, speaking check from 50% likeness with a local fallback, guided stories with three checks
-- [ ] **Milestone 5.11** — `he-tl` (טאגאלוג), `order: 11`, flag `ph`
+- [x] **Milestone 5.11** — Full `he-tl` pack (Tagalog) to stage 12: root splits, stress marks in the listening layer, the thing in focus first
+- [x] **Wave 1 integration** — three merged packs, a fairer end of an exercise, Korean line breaks, two-letter tab marks
 - [ ] **Milestone 5.12** — `he-uk` (אוקראינית), `order: 12`, flag `ua`
-- [ ] **Milestone 5.13** — `he-pt` (פורטוגזית), `order: 13`, flag `br`
+- [x] **Milestone 5.13** — Full `he-pt` pack (Brazilian Portuguese) to stage 12: nasal vowels, open and closed vowels, Portugal for the ear
 - [ ] **Milestone 5.14** — `he-it` (איטלקית), `order: 14`, flag `it`
 - [ ] **Milestone 5.15** — `he-de` (גרמנית), `order: 15`, flag `de`
 - [ ] **Milestone 5.16** — `he-ro` (רומנית), `order: 16`, flag `ro`
 - [ ] **Milestone 5.17** — `he-el` (יוונית), `order: 17`, flag `gr`
 - [ ] **Milestone 5.18** — `he-th` (תאית), `order: 18`, flag `th`
-- [ ] **Milestone 5.19** — `he-ko` (קוריאנית), `order: 19`, flag `kr`
+- [x] **Milestone 5.19** — Full `he-ko` pack (Korean) to stage 12: Hangul lab, sound changes in the listening layer, particles and counters
 - [ ] **Milestone 5.20** — `he-hi` (הינדית), `order: 20`, flag `in`
 - [ ] **Milestone 5.21** — `he-ti` (טיגרינית), `order: 21`, flag `er`
 - [ ] **Milestone 6.0** — Capacitor Android packaging & native plugins, after all 21 languages
@@ -307,15 +308,37 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - **For a new language:** write `seed/storyChecks.ts` (one `locate_sentence` and one `meaning_choice` for each story), and set `speechRecognitionLang` where browsers recognize the language well. `check-pack` and `packContract.test.ts` report what is missing. The rest comes by itself.
 - **Recording stays raw samples.** The request named `MediaRecorder`; it was not used, because it had failed on real microphones and was replaced earlier for that reason.
 - **The local check compares rhythm and length, not words.** In a trial, 59% of other sentences passed it, so the learner still confirms by ear.
-- **The sad monkey also ends a perfect exercise in which nothing rose,** as the rule was requested.
+- **The sad monkey also ended a perfect exercise in which nothing rose.** Changed in the Wave 1 pass.
 - **Found on the way:** `c'est` in French stories was linked to `c'est-à-dire`. Fixed in the link only.
 - No clip was recorded or changed: all 6,994 have the checksums they had before. Level rules, ids and the database schema are unchanged.
 - The files loaded on start grew by 11 KB (217 KB compressed).
 - Checked in Chromium with a simulated microphone and recognizer, in the ten languages. Not checked on a phone, above all whether the microphone and the recognizer work at the same time there.
 
+## Wave 1 notes (`he-tl`, `he-pt`, `he-ko`)
+
+| Pack | Words | Patterns | Sound pairs | Cards | Stories | Clips | MB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `he-tl` | 241 | 36 | 17 | 13 | 10 | 743 | 13.6 |
+| `he-pt` | 257 | 40 | 20 | 13 | 10 | 845 | 15.1 |
+| `he-ko` | 229 | 36 | 18 | 13 | 10 | 721 | 12.7 |
+
+- All clips are `synthetic_voice`. Each pack also has 8 probe passages. The details of each language are in its `NOTES.md`.
+- **Tagalog voices:** only two exist. Stress was measured in all nine stress pairs and moves in every voicing, after respelling. `báta`/`batà`, `búhay`/`buháy`, `tubó`/`tubò` and `úpo`/`upô` are not drilled, because the voices say both words alike or too much alike. The stop at the end of a word could not be shown in the recordings, and a card says so.
+- **Portuguese voices:** two Brazilians and two from Portugal (51 of the clips). `avó`/`avô`, `pode`/`pôde` and the two words `sede` differ in the first formant with every Brazilian voice. In `pequeno telefone` one of the two Portuguese voices only weakens the vowels.
+- **Korean voices:** three people. Tense consonants are clear everywhere (11–25 ms from release to voice, against 38–103 ms). 살/쌀 is the weakest pair.
+- **End of an exercise:** the monkey is sad only when nothing rose and under 70% was right. A passed review that moved no level is happy, without fireworks, and says that memory grew stronger. So is an exercise that asked nothing, which says that the practice was saved.
+- **Korean line breaks:** words no longer split at the end of a line. The browser check now looks for split words in every language but Chinese and Japanese; with the rule taken out it found them, and with it none.
+- **Tab mark:** `scriptGlyph` may have two letters. Tagalog has `Ng`, and the browser check confirms at 320 px that it stays inside its mark.
+- `he-pt` was still on its own branch when this pass began, and was merged in it. No language branch had touched a shared file.
+- The 6,994 clips of the first ten languages have the checksums they had before. No id, level rule or database schema changed.
+- Checked in Chromium: `he-ko` and `he-pt` in full, `he-tl` in full before the merge and at 320 px after it. Not checked on a phone.
+
 ## Open items
 
-- **The 200 written story checks need review** by speakers of each language, together with the stories.
+- **`he-tl`, `he-pt` and `he-ko` need speakers' reviews.** Nobody has checked the wording, the Hebrew sounds or the clips by ear. Listen first to the stress pairs and polite refusals in `he-tl`, to `pequeno telefone` and the region pairs in `he-pt`, and to 살/쌀 in the men's voices and the notes on register in `he-ko`.
+- **Human recordings for `he-tl`** would help most for the final stop and the pairs that are not drilled.
+
+- **The 260 written story checks need review** by speakers of each language, together with the stories.
 - **Speaking on real phones:** try a silent, a wrong and a right attempt, on Android and iOS, online and offline.
 
 - **`he-he` needs a Hebrew language editor's review.** Nobody has checked the rulings (above all what is marked red and what is marked as a myth), the vowel points or the clips by ear. Listen first to the pairs `אני יעשה`, `אני מֵכִיר` and `ותיק`.
@@ -343,7 +366,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh`, `he-ja`, `he-am`, `he-yi` and `he-he`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh`, `he-ja`, `he-am`, `he-yi`, `he-he`, `he-tl`, `he-pt` and `he-ko`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.

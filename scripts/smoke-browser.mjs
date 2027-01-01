@@ -129,6 +129,13 @@ function auditPage({ lang, dir }) {
     if (holder?.lang === lang && lang !== root.lang) {
       const isolated = element.closest(`[lang="${lang}"]`)
       const style = getComputedStyle(isolated)
+      // Chinese and Japanese may break anywhere; other words stay on one line.
+      for (const { 0: word, index } of /^(zh|ja)/.test(lang) ? [] : node.textContent.matchAll(/[\p{L}\p{M}]+/gu)) {
+        range.setStart(node, index)
+        range.setEnd(node, index + word.length)
+        const tops = [...range.getClientRects()].filter(({ width }) => width > 1).map(({ top }) => top)
+        if (Math.max(...tops) - Math.min(...tops) > 8) found.add(`a word on two lines: ${word}`)
+      }
       if (!/isolate/.test(style.unicodeBidi) || style.direction !== dir) found.add(`${style.unicodeBidi} ${style.direction}: ${text.slice(0, 40)}`)
     }
     let isDim = false
@@ -308,7 +315,11 @@ const tabs = async ({ page, tab, look, say }) => {
 const scriptLab = async ({ page, tab, look, say, press }) => {
   await tab(1).click()
   const glyph = await page.locator('[data-script-glyph]').innerText()
-  say(glyph.trim() === target.scriptGlyph, `script tab carries "${glyph.trim()}"`)
+  const isInside = await page.locator('[data-script-glyph]').evaluate((element) => {
+    const [glyph, pill] = [element.firstElementChild.getBoundingClientRect(), element.parentElement.getBoundingClientRect()]
+    return glyph.left >= pill.left && glyph.right <= pill.right && glyph.height < 2 * parseFloat(getComputedStyle(element).fontSize)
+  })
+  say(glyph.trim() === target.scriptGlyph && isInside, `script tab carries "${glyph.trim()}", inside its mark`)
   await page.locator('main [data-symbol], main li button').first().click()
   await page.locator('dialog[open]').waitFor()
   await look('symbol')
@@ -391,6 +402,7 @@ const story = async (app) => {
   await press('תרגל שוב את מה שטעית בו')
   await answerChecks(app, engine, { isRight: true })
   await checkEnding(app, 'missed checks again')
+  await app.look('story good review')
 }
 
 const speaking = (isOffline) => async (app) => {

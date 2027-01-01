@@ -1,6 +1,6 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`), and Hebrew for native speakers (`he-he`, precision and fluency). The roadmap is 21 languages, of which these 10 are complete. The other 11 are Milestones 5.11 to 5.21, in this order: `he-tl` (טאגאלוג), `he-uk` (אוקראינית), `he-pt` (פורטוגזית), `he-it` (איטלקית), `he-de` (גרמנית), `he-ro` (רומנית), `he-el` (יוונית), `he-th` (תאית), `he-ko` (קוריאנית), `he-hi` (הינדית), `he-ti` (טיגרינית). Milestone 6.0 (Capacitor Android packaging) comes after them.
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`), Hebrew → Tagalog (`he-tl`), Hebrew → Brazilian Portuguese (`he-pt`), Hebrew → Korean (`he-ko`), and Hebrew for native speakers (`he-he`, precision and fluency). The roadmap is 21 languages, of which these 13 are complete. The other 8, with their milestones: `he-uk` (אוקראינית, 5.12), `he-it` (איטלקית, 5.14), `he-de` (גרמנית, 5.15), `he-ro` (רומנית, 5.16), `he-el` (יוונית, 5.17), `he-th` (תאית, 5.18), `he-hi` (הינדית, 5.20), `he-ti` (טיגרינית, 5.21). Milestone 6.0 (Capacitor Android packaging) comes after them.
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.** The one exception is a language branch of a parallel wave (see below).
@@ -19,7 +19,7 @@ Languages are found by their folders. A language branch adds ONLY:
 
 It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.md`, a registry, a shared test, `LanguageFlag.tsx` or `index.css`. When the wave has merged, one commit moves what matters from each `NOTES.md` to the docs. If a language needs something new in the engine, the screens or the scripts, that is a separate change, merged before the wave.
 
-- `order` in `meta.ts` is the milestone number: 11 for `he-tl` to 21 for `he-ti`, as listed above. All 21 flags are drawn, and fonts are ready for each script (`docs/architecture.md`).
+- `order` in `meta.ts` is the second part of the milestone number: 12 for `he-uk` to 21 for `he-ti`, as listed above. All 21 flags are drawn, and fonts are ready for each script (`docs/architecture.md`).
 - `packContract.test.ts` and `webDb.test.ts` hold every language to the shared rules by themselves. The test file of a pack covers only what is special about its language; do not repeat the shared rules in it.
 
 ## 4-layer architecture boundaries
@@ -37,7 +37,7 @@ It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.m
 
 ## Non-negotiable cognitive-research & UX rules (NEVER violate)
 
-1. **No gamification.** NO XP, streaks, leaderboards, badges, or generic multiple-choice drills (the one exception is the last check of a story, `meaning_choice`). The end of an exercise (`SessionComplete`) shows how many items were right and only measured gains. The monkey and the fireworks follow `endingOf` in `engine/mascotReactions.ts`, never a screen's own rule. Progress is measured strictly via 3 North Star metrics:
+1. **No gamification.** NO XP, streaks, leaderboards, badges, or generic multiple-choice drills (the one exception is the last check of a story, `meaning_choice`). The end of an exercise (`SessionComplete`) shows how many items were right and only measured gains. The monkey and the fireworks follow `endingOf` in `engine/mascotReactions.ts`, never a screen's own rule; it is sad only when nothing rose and under 70% was right. Progress is measured strictly via 3 North Star metrics:
    - Unseen reading speed delta (gated by ≥80% comprehension)
    - Semantic RT & CVRT delta
    - Spoken MLR / mid-clause pauses (>0.25s)
@@ -68,7 +68,7 @@ It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.m
 - Recordings are captured as raw samples, never through `MediaRecorder` or `decodeAudioData`. A new failure in `src/platform/` gets a code and a `console.warn` (`errors.ts`); codes reach the screen only through `<FailureCode>`.
 - Recordings live in memory only. They are never stored, and leave the device only for AI feedback the user enabled with their own key, or through the browser's own speech recognition, which may use its maker's servers: say so on screen, and keep the switch in Settings.
 - The bottom bar belongs to the four tabs only (`TabScreen`): `מסך ראשי`, `אותיות`, `יסודות`, `מסך אישי`. Drills and detail screens render outside it. Home stays practice-first: progress, stages and charts go to `מסך אישי`.
-- The look of a language comes only from `meta.ts` in its folder: `flagId`, `scriptGlyph`, optional `scriptTabLabel` (equal to the pack's `tabL1`) and `accentColor` for both themes (`languageIdentity.test.tsx` checks contrast). Use the accent (`text-lang`, `bg-lang`, `bg-lang-tint`) for active marks, badges and progress; main buttons stay `accent`.
+- The look of a language comes only from `meta.ts` in its folder: `flagId`, `scriptGlyph` (one or two letters), optional `scriptTabLabel` (equal to the pack's `tabL1`) and `accentColor` for both themes (`languageIdentity.test.tsx` checks contrast). Use the accent (`text-lang`, `bg-lang`, `bg-lang-tint`) for active marks, badges and progress; main buttons stay `accent`.
 - Flags are inline SVG (`<LanguageFlag>`), never emoji and never text. Top bars and drill headers show the flag alone; the language's name appears in the language window and in the heading of `מסך אישי`.
 - Icons come only from `components/icons.tsx` (stroke 1.75). A button with only an icon needs a Hebrew `aria-label` and `title`; close with `<CloseButton>`, never with the word. ✕ leaves an exercise, Back leaves a detail screen.
 - Every exercise takes its starting point before the first item and ends with `<SessionComplete>`. What rose comes only from `engine/progressDelta.ts`; when nothing rose, say so. Decimals of a level appear only there.
@@ -99,6 +99,9 @@ It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.m
 - `enforcementTier` (`red_flag`, `register_upgrade`, `myth_ok`) is drawn only by `<TierBadge>`, never before the answer. A form the Academy allows is `myth_ok` and must never be marked as an error or offered as a wrong answer.
 - `he-he` sources are written with vowel points in full spelling (2017 rules); `plain()` makes the text on screen. Never type the plain form by hand, and never show points outside the layer `הגייה ומשלב`, sound pairs, and words that are ambiguous without them. Corrections for the voices go to `audioJobs.ts` only.
 - A pair of error and norm in `he-he` is checked by its formants, never by speech recognition, which corrects the error silently.
+- `he-tl` sources are plain Filipino. `seed/wordTable.ts` holds every form with its stress marks, and the Hebrew sound, beats and root split (`k[in][a]kain`) come from it. Marks appear only in the folded layer and where they are the subject. No `ay` sentences. The voices drop vowels with marks, so they get their text through `voice.ts` only.
+- `he-ko` has no Latin letters anywhere. Its sources mark sound with `‿`, `'`, `+` and `|`, which `print()` removes, and `sounds.ts` writes what is heard. ㅐ and ㅔ are never a listening pair, and a number always has its counter. Korean wraps between words only (`[lang='ko']` in `index.css`).
+- In `he-pt` learners speak Brazilian; Portugal is for the ear and carries `dialect: 'pt_pt'`. `sounds.ts` writes the Hebrew sound for both, and `Você=Cê` in a source means written the first way and said the second. Joined words are found by rule: never type `‿` there.
 - Reading speed is shown with `speedUnitText`; never write "words per minute" in a shared screen.
 - A clip in a dialect the learner does not speak gets a label through `<DialectNote>`, except where the region is the question. Production tasks stay in the pack's own variety.
 - French punctuation takes a no-break space for display (`keepSigns`); voices get plain spaces.

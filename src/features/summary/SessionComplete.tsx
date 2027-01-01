@@ -36,7 +36,7 @@ interface SessionCompleteProps {
   practicedL1?: string
   /** Details of the exercise, below the bars. */
   children?: ReactNode
-  /** The ways on, the main one first. After an exercise without progress, trying again leads. */
+  /** The ways on, the main one first. After an exercise that went badly and moved nothing, trying again leads. */
   actions: (isRetryFirst: boolean) => ReactNode
 }
 
@@ -79,7 +79,7 @@ export function SessionComplete({
   const { answered, correct, isVerified, missed } = results
   const hasProgress = rises.length > 0
   const { mood, hasFireworks } = endingOf({ hasProgress, isEarned, answered, correct, isVerified })
-  const reaction = useReaction(mood)
+  const reaction = useReaction(mood, !hasProgress)
   const isRetryFirst = mood === 'sad_encourage'
 
   useEffect(() => {
@@ -103,7 +103,11 @@ export function SessionComplete({
               ? 'אפשר לחזור לזה בכל זמן'
               : hasProgress
                 ? 'התקדמת!'
-                : 'הפעם לא נרשמה התקדמות — ממשיכים לנסות'}
+                : isRetryFirst
+                  ? 'הפעם לא נרשמה התקדמות — ממשיכים לנסות'
+                  : answered > 0
+                    ? 'הזיכרון התחזק'
+                    : 'התרגול נשמר'}
         </h2>
         {reaction.line && <p>{reaction.line}</p>}
         {gains.length > 0 && <p className="text-muted">{gains.join(' · ')}</p>}

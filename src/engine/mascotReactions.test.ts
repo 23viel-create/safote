@@ -32,10 +32,13 @@ describe('endingOf', () => {
     expect(endingOf({ ...outcome, answered: 0, correct: 0 })).toEqual({ mood: 'happy', hasFireworks: false })
     expect(endingOf({ ...outcome, answered: 3, correct: 1, isVerified: true }).hasFireworks).toBe(true)
   })
-  it('consoles only when nothing rose at all, and never with fireworks', () => {
-    for (const correct of [0, 10]) {
-      expect(endingOf({ ...outcome, correct, hasProgress: false, isVerified: true })).toEqual({ mood: 'sad_encourage', hasFireworks: false })
-    }
+  it.each([
+    [0, 'sad_encourage'], [6, 'sad_encourage'], [7, 'happy'], [10, 'happy'],
+  ])('when nothing rose, %i of 10 right ends "%s", without fireworks', (correct, mood) => {
+    expect(endingOf({ ...outcome, correct, hasProgress: false })).toEqual({ mood, hasFireworks: false })
+  })
+  it('does not console when nothing rose and nothing was asked', () => {
+    expect(endingOf({ ...outcome, answered: 0, correct: 0, hasProgress: false })).toEqual({ mood: 'happy', hasFireworks: false })
   })
   it('stays calm when everything was skipped', () => {
     expect(endingOf({ ...outcome, isEarned: false, hasProgress: false })).toEqual({ mood: 'idle_guide', hasFireworks: false })

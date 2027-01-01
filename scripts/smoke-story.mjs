@@ -95,7 +95,9 @@ export async function checkEnding({ page, say }, title) {
   await page.evaluate(() => (window.__smoke.fireworks = 0))
   const isGood =
     end.rises === 0
-      ? end.mood === 'sad_encourage' && !end.hasFireworks && end.hasRetry
+      ? // Only a failed exercise is sad; a good review that moved no level is not.
+        end.mood === (end.ratio !== null && end.ratio < 0.7 ? 'sad_encourage' : 'happy') &&
+        !end.hasFireworks && end.hasRetry === (end.mood === 'sad_encourage')
       : !end.hasRetry &&
         end.hasFireworks === (end.mood === 'celebrate') &&
         (end.mood === 'celebrate' || (end.mood === 'happy' && (end.ratio ?? 0) < 0.7)) &&

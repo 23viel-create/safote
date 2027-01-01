@@ -26,5 +26,4 @@ To be moved to the shared docs when Wave 1 has merged.
 
 - No native speaker has reviewed the texts, the marks or the tone of the polite refusals.
 - Recordings by people would be worth the most for the final stop and for the four pairs above.
-- `scriptGlyph` holds one character, so the requested `Ng` does not fit. It is `Â`. Allowing two letters is a change of `checkPack.ts` and the language window.
 - Some words have two accepted stresses in dictionaries (`kailan`, `sarado`, `basta`). The table keeps one.

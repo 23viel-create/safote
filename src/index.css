@@ -311,6 +311,12 @@ rt {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Hebrew', Arial, sans-serif;
 }
 
+/* Korean breaks between words only. Without this a line may end in the middle of one. */
+[lang='ko'] {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

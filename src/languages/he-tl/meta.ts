@@ -9,7 +9,7 @@ export const meta: LanguageInfo = {
   audioBytes: 13553568,
   flagId: 'ph',
   // One character is all there is room for, so not `Ng`: the mark that Tagalog alone here has.
-  scriptGlyph: 'Â',
+  scriptGlyph: 'Ng',
   accentColor: { light: '#1b5a96', dark: '#f0c25a' },
   speechRecognitionLang: 'fil-PH',
 }

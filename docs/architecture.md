@@ -107,6 +107,8 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 - The verifier knows ordinary Hebrew from `seed/familiarWords.ts`, and the lemmatizer strips `והבלכמש` only when a known word remains. `tiles.ts` spreads the right answer over the positions.
 - `speakingRoundSeconds` sets the three speaking rounds (120, 90 and 60 here; 90, 60 and 45 by default).
 
+**Tagalog, Portuguese, Korean (Wave 1).** All three use only what existed: the folded layer "מה נשמע בפועל", `explainWord` and the ordinary letters lab. Each works out its sounds in its own `sounds.ts` from marked sources, and its rules are in its `NOTES.md`. Tagalog also splits a form into root and affixes (`morphology.ts`), Korean takes particles off nouns (`words.ts`), and Portuguese has a layer for two countries. Korean lines break between words only, by a rule for `[lang='ko']` in `index.css`; `smoke-browser.mjs` reports any word that stands on two lines, except in Chinese and Japanese.
+
 **Lazy packs.** Vite finds the languages by their folders (`import.meta.glob`): `he-*/meta.ts` is loaded on start, sorted by `order`, and `he-*/index.ts` becomes one chunk each. The metas are all the app knows on start: per language its name, direction, content per tier and audio size. `loadPack(pairId)` imports rules and content as one chunk when the workspace opens, and keeps the promise. The service worker precaches every chunk with the app shell, so switching languages works offline from the first visit. `allPacks.ts` loads all of them at once and is for tests and scripts only; `manifest.test.ts` fails if the app imports it, or if a number in a `meta.ts` is wrong.
 
 **Adding a pair:** create `src/languages/<pairId>/` with a pack (script system, tracks, stages with their assessment gates) and a seed (including patterns and foundation cards). A Hebrew-speaking pair can reuse `src/languages/l1/hebrewCoachCopy.ts`. `index.ts` exports `language`, and `meta.ts` holds the name, look and `order`. The voices go to `scripts/packs/<pairId>.py`. Nothing is registered anywhere: no list, test, flag, script, migration or engine changes.
@@ -123,7 +125,7 @@ The order of work, with the tool for each step:
 
 **Parallel waves.** Two or three languages are built at the same time, each on its own branch that adds only `src/languages/he-xx/`, `scripts/packs/he-xx.py` and `public/audio/he-xx/`. The branches share no file, so they merge in any order. `docs/status.md` and the other documents are written once the wave has merged, from the `NOTES.md` of each pack. A new ability of the engine or the screens is merged before the wave that needs it.
 
-**The remaining languages** (`order` 11 to 21, Milestones 5.11 to 5.21): `he-tl` (טאגאלוג), `he-uk` (אוקראינית), `he-pt` (פורטוגזית), `he-it` (איטלקית), `he-de` (גרמנית), `he-ro` (רומנית), `he-el` (יוונית), `he-th` (תאית), `he-ko` (קוריאנית), `he-hi` (הינדית), `he-ti` (טיגרינית).
+**The remaining languages,** with their `order`: `he-uk` (אוקראינית, 12), `he-it` (איטלקית, 14), `he-de` (גרמנית, 15), `he-ro` (רומנית, 16), `he-el` (יוונית, 17), `he-th` (תאית, 18), `he-hi` (הינדית, 20), `he-ti` (טיגרינית, 21).
 
 **Fonts for them.** Literata covers Latin and Cyrillic, and now also Greek and the Romanian `ă ș ț` (small files with a `unicode-range`, fetched when such text appears). Set `targetFontClass` to `target-thai`, `target-hangul`, `target-devanagari` or, for Tigrinya, `target-ethiopic`; those use the fonts of the device. The Latin and Cyrillic languages and Greek need no class.
 
@@ -131,7 +133,7 @@ The order of work, with the tool for each step:
 
 `src/platform/index.ts` checks `Capacitor.isNativePlatform()` on the global object that the native shell injects, so `@capacitor/core` is not a dependency today. Until native adapters exist, both runtimes use the web adapters, which also work inside a Capacitor WebView.
 
-In Milestone 6.0, which follows the full set of 21 languages (ten exist; 11 more are planned):
+In Milestone 6.0, which follows the full set of 21 languages (13 exist; 8 more are planned):
 
 1. Add `src/platform/native.ts` implementing the same interfaces (SQLite storage, native audio, mic, STT).
 2. Select it in `src/platform/index.ts` when the runtime is native.
@@ -193,6 +195,12 @@ The script is incremental: `audioLock.json` beside each seed records the voice a
 `-- --pack he-yi` has no voice of its own language. `he-yi/tts.ts` respells each text for two Austrian voices, all `synthetic_placeholder`. Both people speak both varieties (`dialect: yivo` or `hasidic`; one story is `mixed`), so the voice never gives the answer away in a region pair. A changed respelling must be measured by its formants. Hebrew voices are not allowed.
 
 `-- --pack he-he` has two people in four voicings (`he-f1`, `he-m1`, `he-f1-low`, `he-m1-high`). They get the text with vowel points, which decide `סֵפֶר` against `סַפָּר`. Full spelling with points confuses them, though: `תּוֹדָה` comes out with a V. `easierToRead` in `audioJobs.ts` therefore gives them the shorter spelling, and `RESPELLED` corrects single words. Speech recognition silently corrects errors (`אני יעשה` is written down as `אעשה`), so a pair of error and norm must be measured by its formants.
+
+`-- --pack he-tl` has two people, Angelo and Blessica, in four voicings. A vowel with a stress mark is dropped (`píto` is read "pto"), and one spelling has one reading, so `voice.ts` respells words that differ only in stress (`buukas` / `bukaas`). A new pair must be measured by the length of its vowels. For single short syllables the service may return a broken end time, which `qa-audio.py` reports.
+
+`-- --pack he-ko` has one woman and two men. Tense, plain and aspirated consonants are judged by the time from release to voice and by pitch, never by speech recognition.
+
+`-- --pack he-pt` has two people from Brazil and two from Portugal. `ThalitaNeural` returns the recordings of Francisca. Pairs of regions use only the unvaried voices, and open against closed vowels are judged by their first formant. `pt-PT-RaquelNeural` often does not answer: run the same command again.
 
 A clip whose name Windows reserves (`con`, `aux`, `nul` and the like) gets the prefix `word-` in its file name only.
 
@@ -447,7 +455,7 @@ The last two are written in `seed/storyChecks.ts` of each pack. `checkPack.ts` a
 
 **End of an exercise.** Sessions, letter practice and foundation drills keep a `StartingPoint` from before the first item. `SessionComplete` compares it with the state now: each bar starts at the old value and grows after 250 ms, with the new part in the language's accent. `Fireworks` draws on one canvas for 1.5 seconds and is never mounted with reduced motion. Nothing is celebrated when everything was skipped.
 
-The heading counts right answers. `endingOf` decides the rest: when anything rose, the monkey is happy, and with at least 70% right, or a verified story or speaking exercise, there are fireworks. When nothing rose anywhere, it is sad and offers to repeat what was missed. That holds after a perfect exercise too, where the button says `לתרגל שוב`.
+The heading counts right answers. `endingOf` decides the rest: when anything rose, the monkey is happy, and with at least 70% right, or a verified story or speaking exercise, there are fireworks. When nothing rose, the answers decide: under 70% right it is sad and offers to repeat what was missed; otherwise, or when nothing was asked, it is happy, without fireworks, and its line is about memory (`REVIEW_LINES`). The card below still says that no level rose.
 
 **The monkey.** `<MascotMonkey>` is one inline SVG with CSS keyframes (breath, blink, ear), five moods and five small poses. Its scarf has the accent of the language, and with reduced motion nothing moves. `<ItemVerdict>` shows a small one beside `נכון` or `לא מדויק`, with both answers after a miss.
 

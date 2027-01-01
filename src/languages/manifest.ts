@@ -17,7 +17,7 @@ export interface LanguageInfo {
   readonly audioBytes: number
   /** Drawn by `<LanguageFlag>`: a country's flag, or an emblem where no single country fits. */
   readonly flagId: FlagId
-  /** The letter that stands for the script on the letters tab. */
+  /** One or two letters that stand for the script on the letters tab, such as `Ng`. */
   readonly scriptGlyph: string
   /** Name of that tab, where the script has no letters as such; the same as the pack's `tabL1`. */
   readonly scriptTabLabel?: string

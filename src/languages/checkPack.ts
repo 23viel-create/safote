@@ -192,7 +192,8 @@ function infoProblems({ info, pack, seed }: CheckedPack, css: string): string[] 
   if (!Number.isInteger(info.order) || info.order < 1 || info.order > FLAG_IDS.length) problems.push(`meta.ts: order ${info.order}`)
   if (!FLAG_IDS.includes(info.flagId)) problems.push(`meta.ts: no flag "${info.flagId}"`)
   // Counted as a reader sees them: a letter with its points is one.
-  if ([...new Intl.Segmenter().segment(info.scriptGlyph)].length !== 1) problems.push(`meta.ts: scriptGlyph "${info.scriptGlyph}" is not one letter`)
+  const glyphLength = [...new Intl.Segmenter().segment(info.scriptGlyph)].length
+  if (glyphLength < 1 || glyphLength > 2) problems.push(`meta.ts: scriptGlyph "${info.scriptGlyph}" is not one or two letters`)
   const { speechRecognitionLang: heardAs } = info
   if (heardAs !== undefined && !(/^[a-z]{2,3}-[A-Z]{2}$/.test(heardAs) && heardAs.split('-')[0] === pack.l2Code.split('-')[0])) {
     problems.push(`meta.ts: speechRecognitionLang "${heardAs}" is not a region of ${pack.l2Code}`)

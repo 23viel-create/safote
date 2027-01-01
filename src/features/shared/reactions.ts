@@ -24,11 +24,22 @@ export const REACTION_LINES: Record<
   ],
 }
 
+/** After a good exercise that raised no level. */
+const REVIEW_LINES: (typeof REACTION_LINES)['happy'] = [
+  'כל שליפה כזאת מחזקת את הזיכרון.',
+  'ככה חומר נשאר לאורך זמן.',
+  'חזרה טובה. זה מתיישב עמוק יותר.',
+  'הזיכרון אוהב חזרות כאלה.',
+  'עבודה שקטה, והיא נשארת.',
+]
+
 /** One for the whole visit, so that also two exercises in a row do not begin alike. */
 const picker = createReactionPicker(Math.random)
 
 /** A line and a variation of the pose, fixed for as long as the reaction is on the screen. */
-export function useReaction(mood: MascotState): { line: string; variant: number } {
+export function useReaction(mood: MascotState, isReview = false): { line: string; variant: number } {
   const [variant] = useState(() => picker.next(mood))
-  return { line: mood === 'idle_guide' ? '' : REACTION_LINES[mood][variant]!, variant }
+  if (mood === 'idle_guide') return { line: '', variant }
+  const lines = isReview && mood === 'happy' ? REVIEW_LINES : REACTION_LINES[mood]
+  return { line: lines[variant]!, variant }
 }

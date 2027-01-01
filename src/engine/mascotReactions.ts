@@ -69,12 +69,16 @@ export const isPassed = ({ answered, correct }: Pick<DrillOutcome, 'answered' | 
   answered > 0 && correct / answered >= PASS_RATIO
 
 /**
- * How an exercise ends. Any progress at all is a reason to be glad; only none anywhere is a
- * reason to console. Fireworks also need the exercise to be passed or verified.
+ * How an exercise ends. It consoles only when nothing rose and the answers did not pass. A passed
+ * review that moved no level is a good review, and so is an exercise that asked nothing.
+ * Fireworks need progress, and an exercise that was passed or verified.
  */
 export function endingOf(outcome: DrillOutcome): DrillEnding {
   if (!outcome.isEarned) return { mood: 'idle_guide', hasFireworks: false }
-  if (!outcome.hasProgress) return { mood: 'sad_encourage', hasFireworks: false }
+  if (!outcome.hasProgress) {
+    const isMissed = outcome.answered > 0 && !isPassed(outcome)
+    return { mood: isMissed ? 'sad_encourage' : 'happy', hasFireworks: false }
+  }
   const hasFireworks = isPassed(outcome) || outcome.isVerified
   return { mood: hasFireworks ? 'celebrate' : 'happy', hasFireworks }
 }
