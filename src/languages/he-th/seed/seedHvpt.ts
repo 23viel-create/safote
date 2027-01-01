@@ -11,7 +11,7 @@ interface PairSource extends Omit<HvptPair, 'words' | 'id'> {
 
 /**
  * Tones, length, breath and the women's particle. A word alone sinks at its end, as every sentence
- * does, and then a level tone sounds low and a high one sounds rising. So these two pairs stand
+ * does, and then a level tone sounds low and a high one sounds rising. So these three pairs stand
  * before `นี้`, where the recordings keep them apart (`NOTES.md`): not before `ครับ`, which a woman
  * does not say.
  */
@@ -20,7 +20,7 @@ const sources: Readonly<Record<string, PairSource>> = {
   'tone-low-falling': { sources: ['ข่า', 'ค่า'], meaningsL1: ['גלנגל (שורש)', 'ערך'], noteL1: 'נמוך נשאר למטה. יורד מתחיל גבוה מאוד ונופל.' },
   'tone-falling-high': { sources: ['ค่า', 'ค้า'], meaningsL1: ['ערך', 'לסחור'], noteL1: 'יורד מתחיל למעלה. גבוה מתחיל באמצע ועולה רק בסוף.' },
   'tone-high-rising': { sources: ['ค้า นี้', 'ขา นี้'], meaningsL1: ['לסחור', 'רגל'], noteL1: 'לבדן שתיהן עולות בסוף. לפני מילה נוספת, כמו {นี้}, העולה נשארת נמוכה.' },
-  'tone-mid-high': { sources: ['มา', 'ม้า'], meaningsL1: ['לבוא', 'סוס'], noteL1: 'לבדה, {มา} הישרה יורדת קצת. {ม้า} מסיימת למעלה.' },
+  'tone-mid-high': { sources: ['มา นี้', 'ม้า นี้'], meaningsL1: ['בוא הנה', 'הסוס הזה'], noteL1: 'לפני מילה נוספת {มา} יורדת קצת, ו-{ม้า} מטפסת.' },
   'tone-mid-rising': { sources: ['มา', 'หมา'], meaningsL1: ['לבוא', 'כלב'], noteL1: '{หมา} צוללת ואז עולה.' },
   'near-far': { sources: ['ใกล้', 'ไกล'], meaningsL1: ['קרוב', 'רחוק'], noteL1: 'הקרובה נופלת מלמעלה. הרחוקה ישרה.' },
   'length-khao': { sources: ['เขา', 'ขาว'], meaningsL1: ['הוא, היא', 'לבן'], noteL1: 'אותו טון. רק האורך מבדיל.' },
