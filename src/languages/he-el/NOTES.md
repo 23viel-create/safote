@@ -30,7 +30,7 @@ On the drill clips, by energy in bands (voice: 80-350 Hz) and pitch.
 - `αύριο`/`αυτός`: the voice goes on through the consonant (-10 to -16 dB) against none (-31 to -38 dB). `ευρώ`/`ευχαριστώ` are the same.
 - `δ`/`ντ` and `β`/`μπ`: all voiced from the start. The stops have no noise at all above 4 kHz.
 - Joining two words is not regular. Written apart, Athina keeps `τον πατέρα` voiceless and Nestoras voices it; both voice `την ταβέρνα`; neither voices `τον καφέ` or `την τσάντα`. So the voices get one word where it is taught (`τομπατέρα`), and there the stop is voiced in both (-5 to -8 dB).
-- `Τι κάν'ς;` is misread by both voices. They get `κανς`, which comes out with one vowel, as it should.
+- `Τι κάν'ς;` is misread by both voices. They get `κανς`. Both clips of it are by Nestoras, and there it has one vowel, as it should.
 
 ## Open questions
 

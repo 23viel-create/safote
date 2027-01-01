@@ -6,7 +6,7 @@ export const meta: LanguageInfo = {
   displayNameL1: 'יוונית',
   targetDir: 'ltr',
   tierCounts: [133, 90, 68],
-  audioBytes: 1,
+  audioBytes: 15400656,
   flagId: 'gr',
   scriptGlyph: 'Ω',
   accentColor: { light: '#0b5f91', dark: '#86c8ee' },
