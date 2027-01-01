@@ -51,6 +51,10 @@ that the learner pastes, so a speed on those comes out lower. Worth making a hoo
   Premwadee's `ไข่` has 109; no clear burst was found in her `ไก่`. In `บ้า` and `ดำ` the voice starts 50-130 ms before the
   burst in all four voices, as in Hebrew.
 - **Word table**: compared with the TLTK reader, 29 of about 450 words differ, all on purpose (length or spoken form).
+- **Two stories by speech recognition.** The default model (`small`) fails both (75% and 79% of the letters), because it
+  falls into other languages on Thai. With `--model large-v3-turbo` `my-day` has 91%. `street-food` has 80%, still a
+  failure: the model skips from `ใกล้ตลาด` to `ขอน้ำเย็น`. Given that stretch alone, it writes all of it, so nothing is
+  missing from the recording. The other eight stories were not checked this way.
 
 ## Open questions
 
