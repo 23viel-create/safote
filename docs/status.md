@@ -360,7 +360,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - All clips are `synthetic_voice`. Each pack also has 8 probe passages. The measurements are in the `NOTES.md` of each language.
 - **Ukrainian voices:** two people. `доро́га`/`дорога́` came out the same, so the stressed vowel is written twice for the voices; the pair differs in length more than in loudness. `ґ` at the start of a word needed a respelling and now has a clear closure.
 - **Italian voices:** two people under five names. A double consonant is 1.59 times as long as a single one (median), which is clear but at the low end of natural speech. `cane`/`canne` is the weakest pair (1.29).
-- **German voices:** two people from Germany under five names, two from Austria and two from Switzerland. `Miete`/`Mitte` and `Hüte`/`Hütte` differ little in length. The Swiss voices speak the standard with an accent, not the dialect.
+- **German voices:** two people from Germany under six names, two from Austria and two from Switzerland. `Miete`/`Mitte` and `Hüte`/`Hütte` differ little in length. The Swiss voices speak the standard with an accent, not the dialect.
 - **Browser check:** the search for words on two lines now skips every pack without word spaces, by `isUnspaced` and `spacingAid`, and `he-zh`, `he-ja` and `he-th` by name. `he-zh` passes without the search, and `he-ko` and `he-de` with it. One test in `he-zh` listed the packs that may have such support; it now names `he-th` too, or the Thai branch would have had to edit it.
 - No `NOTES.md` left a change to the shared styles or signs. No language branch had touched a shared file.
 - The clips of the earlier languages except `he-he` have the checksums they had before. No id, level rule or database schema changed.
