@@ -84,7 +84,7 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
   }, [isCorrect, isCheck])
 
   const pack = useActivePack()
-  const { rubyAid = 'none' } = pack
+  const { rubyAid = 'none', scriptSystem } = pack
   const labels = packLabels(pack)
   const example = drill.kind === 'case_form_match' ? null : exampleOf(drill, symbol)
   const isWordKnown = isAnswered && !isCheck
@@ -95,14 +95,19 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
       : index === answer
         ? 'correct'
         : 'incorrect'
+  const isWhole = scriptSystem.answersWithWholeWords === true && drill.kind === 'sound_to_letter'
+  const wholeText = (glyph: string) =>
+    drill.kind === 'sound_to_letter' && isWhole ? `${drill.word.before}${glyph}${drill.word.after}` : glyph
   const optionText = (index: number) =>
     drill.kind === 'letter_role_spot' ? (
       <MixedText isPlain>{symbol.roles[drill.roleOptions[index]!]!.soundLabelL1}</MixedText>
     ) : (
       <TargetText className={drill.options[index]!.isItalic ? 'italic' : ''}>
-        {drill.options[index]!.glyph}
+        {wholeText(drill.options[index]!.glyph)}
       </TargetText>
     )
+  /** Whole phrases need a line each. */
+  const isLong = isWhole && drill.options.some(({ glyph }) => wholeText(glyph).length > 14)
   // Without a recording there is nothing to judge, so the item may be skipped.
   const canGoOn = hasFailed || (isAnswered && !isCheck)
   const isDisabled = !hasHeard || isAnswered
@@ -134,6 +139,7 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
               size="medium"
             />
             <Word
+              isInvisible={isWhole && (isCheck || !isAnswered)}
               word={drill.word}
               isNumber={group.isNumerals}
               isHidden={drill.kind === 'sound_to_letter' && (isCheck || !isAnswered)}
@@ -181,16 +187,16 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
           ))}
         </div>
       ) : (
-        <TargetText as="div" className="grid grid-cols-2 gap-3">
+        <TargetText as="div" className={`grid gap-3 ${isLong ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {drill.options.map(({ glyph, isItalic }, i) => (
             <ChoiceButton
               key={glyph}
               disabled={isDisabled}
               onChoose={() => choose(i)}
               state={stateOf(i)}
-              className={`min-h-20! font-reading text-3xl! ${isItalic ? 'italic' : ''}`}
+              className={`font-reading ${isLong ? 'min-h-12! py-1! text-lg!' : isWhole ? 'min-h-16! text-xl!' : 'min-h-20! text-3xl!'} ${isItalic ? 'italic' : ''}`}
             >
-              {glyph}
+              {wholeText(glyph)}
             </ChoiceButton>
           ))}
         </TargetText>
@@ -209,11 +215,14 @@ export function LetterTask({ drill, symbol, group, isCheck, onAnswer, onDone }: 
 /** The word around the symbol. The gap keeps its width when the symbol appears in it. */
 function Word({
   word: { before, symbol, after },
+  isInvisible = false,
   isNumber,
   isHidden,
   isRight,
 }: {
   word: MarkedWord
+  /** Keeps its room, and shows nothing of what is asked. */
+  isInvisible?: boolean
   isNumber?: boolean
   isHidden: boolean
   isRight: boolean | null
@@ -232,7 +241,7 @@ function Word({
   return (
     <TargetText
       // The digits of a number go from left to right in every script.
-      className={`flex items-center font-reading text-4xl font-semibold ${isNumber && targetDir === 'rtl' ? 'flex-row-reverse' : ''}`}
+      className={`flex items-center font-reading text-4xl font-semibold ${isInvisible ? 'invisible' : ''} ${isNumber && targetDir === 'rtl' ? 'flex-row-reverse' : ''}`}
     >
       {shapes[0]}
       <span className={`mx-0.5 grid h-12 min-w-11 place-items-center rounded-lg border-2 px-1 ${look}`}>

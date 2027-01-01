@@ -1,9 +1,9 @@
 // Goes through the built app in a real browser as a learner of one language, in one to two minutes:
 //
 //   npm run build
-//   node scripts/smoke-browser.mjs --pack he-xx [--also he-es] [--out folder] [--only small|story|phone|offline|desktop]
+//   node scripts/smoke-browser.mjs --pack he-xx [--also he-es] [--out folder] [--only small|story|phone|precision|offline|desktop]
 //
-// Five windows at the same time (320 px dark, 390 px light, 1280 px light) check the language
+// Six windows at the same time (320 px dark, 390 px light, 1280 px light) check the language
 // window and flag, the top bar, all tabs, the personal screen, the script screen, drills, the
 // passes of a reading, a whole story with its checks, speaking with a made-up microphone and
 // recognizer, and the app without a network with every clip decoded. `--also` looks
@@ -416,12 +416,82 @@ const other = async ({ look, choose, home }) => {
   await look(`home of ${also.pairId}`, { code: alsoPack.l2Code, dir: also.targetDir })
 }
 
+/** Whole words instead of letters, in the exercise and in the level check, for packs that have them. */
+const precision = async (app) => {
+  const { page, look, say, home, press, workThrough } = app
+  const { precisionChecks, semanticProbeItems } = language.seed
+  if (!precisionChecks) return
+  // A word that an earlier version of the pack had: its record stays, and nothing may ask for it.
+  await page.evaluate((pairId) => new Promise((done, fail) => {
+    const request = indexedDB.open('safote-db')
+    request.onerror = () => fail(request.error)
+    request.onsuccess = () => {
+      const change = request.result.transaction('lexicalUnits', 'readwrite')
+      const all = change.objectStore('lexicalUnits').getAll()
+      all.onsuccess = () => {
+        const unit = all.result.find((row) => row.pairId === pairId)
+        change.objectStore('lexicalUnits').put({ ...unit, id: 'removed-word', text: 'מילה שהוסרה' })
+      }
+      change.oncomplete = () => { request.result.close(); done() }
+      change.onerror = () => fail(change.error)
+    }
+  }), target.pairId)
+  await page.reload()
+  await page.locator('[data-tab-header]').waitFor()
+  await home()
+  const chip = (index) => page.locator('section[aria-labelledby="shelf-heading"] ul[aria-label] button').nth(index).click()
+  await chip(0)
+  await workThrough('first meeting')
+  await home()
+  await chip(1)
+  await page.locator('[data-whole-word]').waitFor()
+  await workThrough('whole words')
+  await home()
+  await press('הגדרות')
+  await page.getByRole('button', { name: /^אבחון/ }).click()
+  await look('level check')
+  await press('להתחיל את הבדיקה')
+  await press('להציג את הסיפור')
+  await look('level check reading')
+  await press('סיימתי לקרוא')
+  await page.locator('[data-nuance-check]').waitFor()
+  await look('level check nuance')
+  while (await page.locator('[data-nuance-check]').count()) {
+    await page.locator('[data-nuance-check] button').first().click()
+    await page.waitForTimeout(150)
+  }
+  await press('להתחיל')
+  const axes = new Set()
+  const rights = new Map(semanticProbeItems.map(({ text, categories, answer }) => [text, categories[answer]]))
+  for (let i = 0; i < 30; i++) {
+    const buttons = page.locator('main .grid button')
+    if (!(await buttons.count())) break
+    axes.add((await buttons.allInnerTexts()).join(' / '))
+    await buttons.and(page.locator(':not([disabled])')).first().waitFor()
+    if (!i) await look('level check decision')
+    await buttons.nth(i % 2).click()
+    await page.waitForTimeout(80)
+  }
+  say(axes.size === 1 && [...axes][0] === [...new Set(rights.values())].sort().join(' / '), `quick decisions ask: ${[...axes].join(' | ')}`)
+  await press('להתחיל')
+  const asked = []
+  while (await page.locator('[data-precision-check]').count()) {
+    asked.push(...(await page.locator('[data-precision-check] [data-option]').allInnerTexts()))
+    if (asked.length < 5) await look('level check words')
+    await page.locator('[data-precision-check] [data-option]').first().click()
+    await page.waitForTimeout(150)
+  }
+  say(asked.length >= 24 && asked.every((text) => text.trim().length > 1), `level check: ${asked.length} options, all whole words`)
+  await look('level check result')
+}
+
 const last = also ? [other] : []
 await Promise.all(
   [
     { name: 'small', width: 320, height: 640, theme: 'dark', steps: [tabs, scriptLab, ({ workThrough }) => workThrough('script drill')] },
     { name: 'story', width: 320, height: 640, theme: 'dark', steps: [story] },
     { name: 'phone', width: 390, height: 800, theme: 'light', steps: [tabs, ({ tab }) => tab(0).click(), flight, patterns] },
+    { name: 'precision', width: 320, height: 640, theme: 'dark', steps: [precision] },
     { name: 'offline', width: 390, height: 800, theme: 'light', steps: [flight, speaking(true)] },
     { name: 'desktop', width: 1280, height: 800, theme: 'light', steps: [tabs, ({ tab }) => tab(0).click(), reading, ({ home }) => home(), foundation, ({ workThrough }) => workThrough('foundation drill'), speaking(false), ...last] },
   ].filter(({ name }) => !options.only || name === options.only).map(visit),

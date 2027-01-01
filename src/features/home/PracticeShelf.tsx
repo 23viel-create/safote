@@ -39,6 +39,8 @@ export function PracticeShelf({ onLaunch, onMeasure, onOpenCustomPassages }: Pra
   const { kind } = getProbeStatus(probes, new Date())
   const isTalkFirst = openPassages(passages, snapshot.currentStage, 'reading').every(isDialogue)
   const canSpell = units.some((unit) => isReadyToSpell({ pack, letters }, unit))
+  const { answersWithWholeWords, copyL1 } = pack.scriptSystem
+  const spellingTitle = answersWithWholeWords ? labels.precisionTitle : copyL1?.spellingTitleL1
   const launch = (focus: Focus) =>
     onLaunch({ mode: focus === 'reading' ? 'receptive_only' : 'micro', focus })
 
@@ -75,7 +77,7 @@ export function PracticeShelf({ onLaunch, onMeasure, onOpenCustomPassages }: Pra
               title={
                 focus === 'intro'
                   ? labels.introShelf
-                  : (focus === 'orthographic' && pack.scriptSystem.copyL1?.spellingTitleL1) || title
+                  : (focus === 'orthographic' && spellingTitle) || title
               }
               onOpen={() => launch(focus)}
             />

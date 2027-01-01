@@ -9,10 +9,14 @@ import { useLearner } from '../learner/LearnerContext'
 import { SemanticTrials } from '../probe/SemanticTrials'
 import { UnseenReading } from '../probe/UnseenReading'
 import { useScrollToTop } from '../shared/useScrollToTop'
+import { packLabels } from '../../components/packLabels'
+import { PrecisionChecks } from './PrecisionChecks'
 import { SpellingChecks } from './SpellingChecks'
 import { StartingProfile } from './StartingProfile'
 
 const PLANNED_TRIALS = 20
+/** For speakers of the language: rare words first, then where usage slips. */
+const PRECISION_ITEMS = { vocabulary: 4, norm: 3, myth: 2, spelling: 2, punctuation: 1 } as const
 
 interface DiagnosticProps {
   /** Label of the way out, which is offered at every step. */
@@ -28,7 +32,9 @@ interface DiagnosticProps {
  */
 export function Diagnostic({ exitLabel, onExit, onDone }: DiagnosticProps) {
   const { probes, seed, isOnboarded } = useLearner()
-  const { newScriptNoteL1, knowsScriptLabelL1 } = useActivePack().uiCopy
+  const pack = useActivePack()
+  const { newScriptNoteL1, knowsScriptLabelL1 } = pack.uiCopy
+  const labels = packLabels(pack)
   const isNew = !isOnboarded
   const apply = useApplyDiagnostic()
   /** Fixed when it opens, since finishing adds a probe. */
@@ -56,9 +62,9 @@ export function Diagnostic({ exitLabel, onExit, onDone }: DiagnosticProps) {
           </p>
         )}
         <ol className="divide-y divide-line">
-          <li className="py-3">קריאה שקטה של סיפור קצר, ושתי שאלות</li>
-          <li className="py-3">החלטות מהירות על 20 מילים</li>
-          <li className="py-3">השלמת אותיות בשמונה מילים, עם שמע</li>
+          <li className="py-3">{labels.checkReading}</li>
+          <li className="py-3">{labels.checkWords} 20 מילים</li>
+          <li className="py-3">{labels.checkSpelling}</li>
         </ol>
         {newScriptNoteL1 !== undefined ? (
           <>
@@ -113,6 +119,12 @@ export function Diagnostic({ exitLabel, onExit, onDone }: DiagnosticProps) {
           <UnseenReading onDone={setReading} />
         ) : step === 2 || !reading || !trials ? (
           <SemanticTrials plannedCount={PLANNED_TRIALS} onDone={setTrials} />
+        ) : seed.precisionChecks ? (
+          <PrecisionChecks
+            pool={seed.precisionChecks}
+            counts={PRECISION_ITEMS}
+            onDone={(checks) => setOutcome(apply(reading, trials, checks))}
+          />
         ) : (
           <SpellingChecks
             unitIds={seed.diagnosticUnitIds}

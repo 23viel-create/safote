@@ -32,6 +32,8 @@ import { seedLearner } from './seedLearner'
 
 interface LearnerData {
   units: readonly LexicalUnit[]
+  /** Learned from an older pack that taught them. Never practiced again, and still counted. */
+  retired: { units: readonly LexicalUnit[]; patterns: readonly SentencePatternProgress[] }
   /** Sentence patterns, in teaching order. */
   patterns: readonly SentencePatternProgress[]
   /** Foundation cards that were opened, practiced or marked as known. */
@@ -143,8 +145,13 @@ async function loadLearner(
     settings.get<boolean>(onboardedSetting(pairId)),
     settings.get<string>(AI_KEY_SETTING),
   ])
+  const isInSeed = ({ id }: LexicalUnit) => seed.catalog[id] !== undefined
   return {
-    units,
+    units: units.filter(isInSeed),
+    retired: {
+      units: units.filter((unit) => !isInSeed(unit)),
+      patterns: storedPatterns.filter(({ id }) => !seed.patterns.some((item) => item.id === id)),
+    },
     // Storage sorts by id. A pattern that is no longer in the seed has no content to show.
     patterns: seed.patterns.flatMap(({ id }) => storedPatterns.find((p) => p.id === id) ?? []),
     foundations,

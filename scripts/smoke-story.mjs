@@ -74,7 +74,8 @@ export function fakeDevices() {
   }
 }
 
-const sentenceButton = (page, name) => page.getByRole('button', { name, exact: true })
+// A word of a story can carry the same text as a button, and is a span with the role of one.
+const sentenceButton = (page, name) => page.locator('button').and(page.getByRole('button', { name, exact: true }))
 
 /** Whether the end of an exercise tells what happened, and its monkey and fireworks fit. */
 export async function checkEnding({ page, say }, title) {

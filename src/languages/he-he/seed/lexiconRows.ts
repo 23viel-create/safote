@@ -10,7 +10,10 @@ const TIERS: Readonly<Record<string, EnforcementTier>> = {
 
 /**
  * One line for each word:
- * `id | r, y or g | pointed text | meaning | instead of | tip | example | answer (0 or 1)`.
+ * `id | r, y or g | pointed text | meaning | instead of | tip | example | answer (0 or 1) | rivals`.
+ * The last part is what a question offers next to the right form: two words for a high word, and
+ * nothing where the common slip itself is the rival. After `=` it holds all the options, the right
+ * one first, for forms that only vowel points tell apart.
  */
 export const rows = (
   tier: ContentTier,
@@ -22,9 +25,9 @@ export const rows = (
     .trim()
     .split('\n')
     .map((line) => {
-      const [id, mark, spoken, meaningL1, avoid, tipL1, example, answer] = line
+      const [id, mark, spoken, meaningL1, avoid, tipL1, example, answer, rivals = ''] = line
         .split('|')
-        .map((part) => part.trim()) as [string, string, string, string, string, string, string, string]
+        .map((part) => part.trim()) as [string, string, string, string, string, string, string, string, string?]
       return {
         id,
         tier,
@@ -37,5 +40,6 @@ export const rows = (
         example,
         categories,
         answer: Number(answer) as 0 | 1,
+        ...(rivals && (rivals.startsWith('=') ? { options: rivals.slice(1).split(';') } : { rivals: rivals.split(';') })),
       }
     })

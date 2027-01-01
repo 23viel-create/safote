@@ -102,8 +102,13 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 
 - `packLabels(pack)` (`components/packLabels.ts`) gives every shared screen its wording: `הסבר ושימוש` instead of a translation, `רפלקס חדש` instead of a new pattern. Screens never test `isNativeUpgrade` themselves.
 - `enforcementTier` on a unit, pattern, card or passage chunk says how much a form matters: `red_flag`, `register_upgrade` or `myth_ok` (the Academy allows it, leave it alone). Only `<TierBadge>` draws it, never before the answer.
+- **Whole words instead of letters.** A unit with `wholeWord` in its catalog is drilled by `WholeWordDrill`: a definition and a sentence with three high words, a pair of forms, or a verdict on a form (`תקינה` or `טעות`). It records the same review as the spelling drill (`useSpellingReview`). `ScriptSystem.answersWithWholeWords` does the same in the script lab.
+- **Checks.** `SeedPack.precisionChecks` replaces the spelling step of the diagnostic (4 high words, 3 norms, 2 verdicts, 2 spellings, 1 comma) and of the stage jump (4 spellings, 2 commas). `engine/precision.ts` draws and mixes them and knows nothing of Hebrew. A probe passage with `nuanceChecks` asks these instead of typed answers; the gate stays 80%, so with two questions both must be right.
+- **Quick decisions.** The axis comes from the data: each probe item and unit names its two `categories`. Here they are `מטען חיובי` and `מטען שלילי`; the other packs keep theirs.
+- **Stories** hunt only for units in `SeedPack.huntedInStories`.
+- **Retired units.** A record whose id is no longer in the catalog stays in the database and counts towards levels, but is never practiced (`retired` in `LearnerContext`).
 - `showResponseLatency` adds `<ResponseLatency>` under a right answer. `retrievalPace` in `engine/drills.ts` compares with `AUTOMATIC_RETRIEVAL_MS` (1,500). The time is not stored and moves no level. After a wrong answer nothing is shown.
-- Sources are written once, in full spelling with vowel points. `plain()` removes the points for the screen; `pointed()` keeps them for the voices and for the layer `הגייה ומשלב` (`SpokenForm`, with `avoid` for the common error). `°` after a letter marks the one that the spelling drill hides. Passages are pointed only where a reader could go wrong.
+- Sources are written once, in full spelling with vowel points. `plain()` removes the points for the screen; `pointed()` keeps them for the voices and for the layer `הגייה ומשלב` (`SpokenForm`, with `avoid` for the common error). Passages are pointed only where a reader could go wrong.
 - The verifier knows ordinary Hebrew from `seed/familiarWords.ts`, and the lemmatizer strips `והבלכמש` only when a known word remains. `tiles.ts` spreads the right answer over the positions.
 - `speakingRoundSeconds` sets the three speaking rounds (120, 90 and 60 here; 90, 60 and 45 by default).
 

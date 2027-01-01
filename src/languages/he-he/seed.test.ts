@@ -8,14 +8,17 @@ import {
 import { createLetterProgress, parseMarkedWord } from '../../engine/letters'
 import { computeProgressionSnapshot } from '../../engine/levels'
 import { countFrameSlots, createPatternProgress, evaluateChunkSlot } from '../../engine/patterns'
+import { drawPrecisionChecks } from '../../engine/precision'
 import { splitSentences } from '../../engine/prosody'
+import { selectWordHunt } from '../../engine/storyChecks'
 import { verifyLexicalCoverage } from '../../engine/verifier'
 import { getLanguagePack, getSeedPack } from '../allPacks'
+import { huntMeaning } from '../storyChecks'
 import { hasPoints, plain, pointed } from './niqqud'
 import { audioJobs } from './seed/audioJobs'
 import { audioManifest, textSlug } from './seed/audioPaths'
 import { knownLemmas } from './seed/familiarWords'
-import { lexiconSources } from './seed/lexiconSources'
+import { elevatedUnitIds, lexiconSources } from './seed/lexiconSources'
 import { hvptClips } from './seed/seedHvpt'
 
 const PAIR = 'he-he'
@@ -199,32 +202,87 @@ describe('the lab', () => {
 describe('lexicon', () => {
   const texts = units.map(({ text }) => text)
 
-  it('has 230 different entries in three tiers, each with its level of urgency', () => {
-    expect(units).toHaveLength(230)
-    expect(new Set(units.map(({ id }) => id)).size).toBe(230)
-    expect([1, 2, 3].map((tier) => units.filter((unit) => unit.tier === tier).length)).toEqual([81, 78, 71])
+  const trapOf = new Map(units.map(({ id, transferTrapTag }) => [id, transferTrapTag]))
+
+  it('has 252 different entries in three tiers, half of them high words', () => {
+    expect(units).toHaveLength(252)
+    expect(new Set(units.map(({ id }) => id)).size).toBe(252)
+    expect([1, 2, 3].map((tier) => units.filter((unit) => unit.tier === tier).length)).toEqual([91, 84, 77])
     expect(units.every(({ introducedAtIso, pairId }) => introducedAtIso === null && pairId === PAIR)).toBe(true)
+    expect(elevatedUnitIds.length).toBeGreaterThanOrEqual(110)
     const count = (tier: string) => units.filter(({ id }) => seed.catalog[id]!.enforcementTier === tier).length
     for (const tier of TIERS) expect(count(tier), tier).toBeGreaterThan(8)
   })
 
+  it('has the high words that a native speaker comes for', () => {
+    const words = [
+      'אמתלה', 'גושפנקה', 'משטמה', 'כלימה', 'תרעומת', 'אין עוררין', 'מזור', 'איוולת', 'נלוז', 'קלוקל', 'ערטילאי',
+      'ארעי', 'פולמוס', 'ערגה', 'הפרכה', 'אישוש', 'משוא פנים', 'אוזלת יד', 'עזות מצח', 'אבן נגף', 'מראית עין',
+      'אחיזת עיניים', 'סלע מחלוקת', 'שאט נפש', 'קשי עורף', 'הסתייגות', 'הכמנה', 'שגב', 'רפיון', 'הדרה', 'להדיר',
+      'להאדיר', 'להפריך', 'לאשש', 'לסייג', 'להוקיע', 'להשתמע', 'לשווע', 'לגרוס', 'למצות', 'להשתהות', 'להתמהמה',
+      'להכמין', 'להתנות', 'נפסד', 'שרירותי', 'לקוני', 'מופרך', 'מובהק', 'תמוה', 'מפוקפק', 'בדיעבד', 'לכתחילה',
+      'לעניות דעתי', 'לאלתר', 'על בוריו',
+    ]
+    for (const word of words) expect(texts, word).toContain(word)
+  })
+
+  it('asks the meaning of high words only, and never for a letter', () => {
+    for (const { id, text } of units) {
+      const { vowelSlots, wholeWord } = seed.catalog[id]!
+      expect(vowelSlots, id).toBe(text)
+      const { sentence, options, answer, promptL1 } = wholeWord!
+      expectL1(promptL1)
+      expect(new Set(options).size, id).toBe(options.length)
+      expect(options[answer], id).toBeDefined()
+      expect(sentence, id).toMatch(/[א-ת]/)
+      for (const option of options) expect(option.length, `${id} ${option}`).toBeGreaterThan(1)
+      // Three high words, and the definition of one.
+      if (options.length === 3) expect(['elevated', 'connectors']).toContain(trapOf.get(id))
+      else expect(trapOf.get(id)).not.toBe('elevated')
+    }
+  })
+
+  it('has no blank inside a word anywhere in practice', () => {
+    const frames = [
+      ...seed.patterns.flatMap(({ drills }) => drills),
+      ...seed.foundations.flatMap(({ drills }) => drills.filter((drill) => drill.type !== 'sound_pick')),
+    ]
+    for (const { tiles } of frames) for (const tile of tiles) expect(tile.length, tile).toBeGreaterThan(1)
+    expect(pack.scriptSystem.answersWithWholeWords).toBe(true)
+  })
+
+  it('draws checks from high words, norms, myths, spelling and punctuation', () => {
+    const pool = seed.precisionChecks!
+    expect(new Set(pool.map(({ id }) => id)).size).toBe(pool.length)
+    for (const { id, kind, unitId, options, answer, promptL1 } of pool) {
+      expectL1(promptL1)
+      expect(options[answer], id).toBeDefined()
+      // Not a single letter, and not a word with a hole.
+      for (const option of options) expect(option, id).toMatch(/^[^_]{2,}$/)
+      if (kind === 'vocabulary') expect(elevatedUnitIds, id).toContain(unitId)
+      else if (unitId) expect(elevatedUnitIds, id).not.toContain(unitId)
+    }
+    const drawn = drawPrecisionChecks(pool, { vocabulary: 4, norm: 3, myth: 2, spelling: 2, punctuation: 1 }, Math.random)
+    expect(drawn).toHaveLength(12)
+    // A verdict can go either way, so nobody gets it right by always saying the same.
+    const verdicts = pool.filter(({ kind }) => kind === 'myth').map(({ answer }) => answer)
+    expect(verdicts.filter((answer) => answer === 0).length).toBeGreaterThan(8)
+    expect(verdicts.filter((answer) => answer === 1).length).toBeGreaterThan(8)
+  })
+
   it('has the numbers in ready-made chunks', () => {
     const chunks = [
-      'שלושה שקלים', 'חמש דקות', 'ארבע שעות', 'שבע שנים', 'חמישה חודשים', 'שלושה ימים', 'ארבעה אנשים',
-      'שלושה ילדים', 'שבעה שולחנות', 'שלושה כיסאות', 'ארבעה חלונות', 'חמישה מקומות', 'שלושה שמות',
-      'שלוש מילים', 'שלוש פעמים', 'שני צמתים', 'שלושה עטים', 'שני משקפיים', 'שני אופניים', 'שני מכנסיים',
-      'שני מספריים', 'שלוש כיכרות', 'שתי מחבתות', 'שבעה באוקטובר', 'אחד באפריל', 'קו חמש', 'בית שתיים',
-      'שני מטר', 'עשרים שקל',
+      'שלושה שקלים', 'שבע שנים', 'חמישה חודשים', 'שבעה שולחנות', 'שני צמתים', 'שלושה עטים', 'שני משקפיים',
+      'שני אופניים', 'שני מכנסיים', 'שני מספריים', 'שלוש כיכרות', 'שתי מחבתות', 'אחד באפריל', 'קו חמש',
+      'בית שתיים', 'עשרים שקל',
     ]
     for (const text of chunks) expect(texts, text).toContain(text)
   })
 
   it('has the core of the 2017 spelling, and brakes where nothing is added', () => {
     const words = [
-      'תוכנית', 'צוהריים', 'אומנות', 'חוכמה', 'עוצמה', 'הכול', 'אימא', 'אישה', 'אמיתי', 'לעיתים', 'ליבי',
-      'איתך', 'מצידי', 'מיסים', 'כיתה', 'שמחה', 'מנהל', 'מספר', 'דמיון', 'תשמור', 'אזור', 'ממד', 'מרב',
-      'מרוץ', 'תיאבון', 'היריון', 'ריאיון', 'שירות', 'ליהנות', 'מייד', 'בריכה', 'ברירה', 'סיוון', 'שמיים',
-      'גילוי', 'עליי',
+      'תוכנית', 'צוהריים', 'אומנות', 'חוכמה', 'עוצמה', 'הכול', 'אמיתי', 'לעיתים', 'איתך', 'מצידי', 'מיסים', 'שמחה',
+      'מנהל', 'מספר', 'אזור', 'ממד', 'מרב', 'מרוץ', 'ריאיון', 'שירות', 'ליהנות', 'מייד', 'ברירה', 'גילוי', 'עליי',
     ]
     for (const word of words) expect(texts.some((text) => text.split(' ').includes(word)), word).toBe(true)
   })
@@ -251,8 +309,6 @@ describe('lexicon', () => {
     expect(item.semanticCategories).toHaveLength(2)
     expect(item.semanticCategories[0]).not.toBe(item.semanticCategories[1])
     expect(pack.trapTags).toContain(entry.trap)
-    expect(item.vowelSlots).toContain('_')
-    expect(item.vowelSlots).toHaveLength(unit.text.length)
   })
 })
 
@@ -377,17 +433,47 @@ describe('passages', () => {
     for (const index of passage.shadowingSentenceIndices) expect(sentences[index]).toBeDefined()
   })
 
+  it('hunts only for high words, whatever was learned already', () => {
+    const meaningOf = huntMeaning(seed)
+    for (const { id, phrases } of seed.passages) {
+      const linked = new Set(phrases.flatMap(({ unitIds }) => unitIds).filter((unitId) => elevatedUnitIds.includes(unitId)))
+      expect(linked.size, id).toBeGreaterThanOrEqual(5)
+      let known = units
+      for (let round = 0; round < 4; round++) {
+        const { unitId } = selectWordHunt(phrases, known, pack, meaningOf)!
+        expect(elevatedUnitIds, `${id}: ${unitId}`).toContain(unitId)
+        known = known.map((unit) => (unit.id === unitId ? { ...unit, stage: 'automated', firstAutomatedIso: 'x' } : unit))
+      }
+    }
+  })
+
+  it('judges the charge of a word in quick decisions, and never the size of a thing', () => {
+    for (const { categories, contrastId } of seed.semanticProbeItems) {
+      expect(categories).toEqual(['מטען חיובי', 'מטען שלילי'])
+      expect(contrastId).toBe('polarity')
+    }
+    expect(seed.semanticProbeItems.filter(({ answer }) => answer === 0)).toHaveLength(15)
+    const axes = units.map(({ id }) => seed.catalog[id]!.semanticCategories.join('/'))
+    expect(axes.filter((axis) => axis === 'מטען חיובי/מטען שלילי').length).toBeGreaterThan(40)
+    expect(axes.join()).not.toMatch(/גדול מאדם|אדם\/דבר|חי\//)
+  })
+
   it('keeps eight probe passages without points, and 30 probe words, out of practice', () => {
     expect(seed.probePassages).toHaveLength(8)
     expect(seed.semanticProbeItems).toHaveLength(30)
     const practiced = new Set(seed.passages.map(({ title }) => title))
-    for (const { title, paragraphs, comprehensionQuestions } of seed.probePassages) {
+    for (const { title, paragraphs, comprehensionQuestions, nuanceChecks } of seed.probePassages) {
       const text = paragraphs.join(' ')
       expect(practiced.has(title)).toBe(false)
       expectPrint(text)
       const report = verifyLexicalCoverage(text, knownLemmas, pack, 'fluency')
       expect(report.coverageRatio, report.unknownLemmas.join(', ')).toBeGreaterThanOrEqual(0.98)
-      expect(comprehensionQuestions).toHaveLength(2)
+      expect(comprehensionQuestions).toEqual([])
+      expect(nuanceChecks).toHaveLength(2)
+      for (const { prompt, options, explanationL1 } of nuanceChecks!) {
+        for (const line of [prompt, explanationL1, ...options]) expectL1(line)
+        expect(options).toHaveLength(3)
+      }
     }
     const { probe: _, passages, ...rest } = audioJobs
     const practicedText = [

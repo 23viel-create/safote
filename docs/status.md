@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Wave 1 is merged and polished: Tagalog (`he-tl`), Portuguese (`he-pt`) and Korean (`he-ko`). **13 of 21 planned languages** reach stage 12 of 12 offline, with 9,303 clips and 172.0 MB in all. The app starts with 217.6 KB of compressed script, and 4,753 tests pass. **Next:** Wave 2, from the 8 that remain: `he-uk`, `he-it`, `he-de`, `he-ro`, `he-el`, `he-th`, `he-hi`, `he-ti`. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
+**Current:** `he-he` is rebuilt for educated native speakers (5.10d), after Wave 1 (`he-tl`, `he-pt`, `he-ko`). **13 of 21 planned languages** reach stage 12 of 12 offline, with 9,328 clips and 172.1 MB in all. The app starts with 219.5 KB of compressed script, and 4,796 tests pass. **Next:** Wave 2, from the 8 that remain: `he-uk`, `he-it`, `he-de`, `he-ro`, `he-el`, `he-th`, `he-hi`, `he-ti`. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
 
 ## Milestones
 
@@ -35,6 +35,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.10** — Full `he-he` pack to stage 12, for native speakers: response time after right answers, three tiers from error to myth, labels without "translation"
 - [x] **Milestone 5.10b** — Language factory: languages, voices and tests found by folder, all 21 flags, and three tools (`check-pack`, `qa-audio.py`, `smoke-browser.mjs`)
 - [x] **Milestone 5.10c** — Living monkey and clear verdicts, speaking check from 50% likeness with a local fallback, guided stories with three checks
+- [x] **Milestone 5.10d** — `he-he` rebuilt for educated native speakers: high words only, whole-word questions, a level check of precision and norms, quick decisions by charge
 - [x] **Milestone 5.11** — Full `he-tl` pack (Tagalog) to stage 12: root splits, stress marks in the listening layer, the thing in focus first
 - [x] **Wave 1 integration** — three merged packs, a fairer end of an exercise, Korean line breaks, two-letter tab marks
 - [ ] **Milestone 5.12** — `he-uk` (אוקראינית), `order: 12`, flag `ua`
@@ -314,6 +315,20 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - The files loaded on start grew by 11 KB (217 KB compressed).
 - Checked in Chromium with a simulated microphone and recognizer, in the ten languages. Not checked on a phone, above all whether the microphone and the recognizer work at the same time there.
 
+## Milestone 5.10d notes
+
+- **Why:** the level check of `he-he` asked what `ציפור` means, hid one letter of `שלושה`, and asked whether a thing is larger than a person. That is for beginners in a foreign language.
+- **Words:** 252 units instead of 230. Of these, 125 are high words and idioms (`אמתלה`, `גושפנקה`, `משוא פנים`, `לאשש`, `נלוז`). 127 ask only for a form: number, gender, word relation, pronunciation, spelling, or what the Academy allows. No everyday word is asked for its meaning.
+- **No blanks inside words.** Every unit and every rule of the script lab is answered with whole words. Choices always have two or three full forms in a sentence.
+- **Level check:** a formal text with two questions about fine points, 20 quick decisions, then 12 questions: 4 high words, 3 norms, 2 verdicts, 2 spellings and 1 comma. The stage jump takes 4 spellings and 2 commas. Nothing typed.
+- **Quick decisions:** `מטען חיובי` or `מטען שלילי`, 15 high words each, none of them in practice. The other 12 packs keep their own axes.
+- **Patterns:** still 39. Five were replaced (high verbs, nouns, idioms, adjectives, and verbs with their prepositions), and riddles such as "ההפך מעצב" became sentences from documents.
+- **Stories and probes:** all ten stories and eight probe passages are new. A story hunts only for high words, and its other two checks ask about a nuance, a norm or a word with two readings.
+- **Ids:** stories and most form units keep their ids. New texts have new ids. Records of units and patterns that were removed stay in the database and count towards levels, but are not practiced.
+- **Shared code:** `engine/precision.ts`, `WholeWordTask`, `PrecisionChecks`, `NuanceQuestions` and a few optional fields. `packContract.test.ts` holds that only packs with `isNativeUpgrade` use them.
+- **Audio:** 194 clips of `he-he` were recorded, 157 went with their items; it has 768 now (16.2 MB). The 8,560 clips of the other 12 packs have the checksums they had before. Speech recognition read 91–96% of the letters in all ten stories, which says nothing about single vowels.
+- **Checked in Chromium** with a new window of `smoke-browser.mjs`, `precision`: first meeting, whole-word drill and the whole level check, with the record of a removed word in the database. Also `he-he` in all other windows, including without a network, and `he-en` in the story and the drills. Not checked on a phone.
+
 ## Wave 1 notes (`he-tl`, `he-pt`, `he-ko`)
 
 | Pack | Words | Patterns | Sound pairs | Cards | Stories | Clips | MB |
@@ -341,7 +356,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - **The 260 written story checks need review** by speakers of each language, together with the stories.
 - **Speaking on real phones:** try a silent, a wrong and a right attempt, on Android and iOS, online and offline.
 
-- **`he-he` needs a Hebrew language editor's review.** Nobody has checked the rulings (above all what is marked red and what is marked as a myth), the vowel points or the clips by ear. Listen first to the pairs `אני יעשה`, `אני מֵכִיר` and `ותיק`.
+- **`he-he` needs a Hebrew language editor's review,** now also for the 125 high words, their definitions and wrong answers, which of 30 words count as positive, and the ten new stories. Nobody has checked the rulings (above all what is marked red and what is marked as a myth), the vowel points or the clips by ear. Listen first to the pairs `אני יעשה`, `אני מֵכִיר` and `ותיק`.
 
 - **`he-yi` needs Yiddish speakers before learners rely on it,** one of YIVO and one of Hasidic Yiddish. Nobody has checked the wording, the generated sounds or the clips by ear. Listen first to the six region pairs, then to words of Hebrew origin and the story with two voices.
 - **Human recordings for `he-yi`,** in this order: the region pairs, the words of Hebrew origin, then the stories. Replace a clip as described for `he-ar` below.

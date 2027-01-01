@@ -8,6 +8,7 @@ import { ItemScope } from '../session/SessionResults'
 import { HvptDrill } from './HvptDrill'
 import { OrthographicDrill } from './OrthographicDrill'
 import { SemanticFlash } from './SemanticFlash'
+import { WholeWordDrill } from './WholeWordTask'
 import type { DrillStep } from './buildDrillSteps'
 
 interface DrillRunnerProps {
@@ -17,7 +18,7 @@ interface DrillRunnerProps {
 }
 
 export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
-  const { units } = useLearner()
+  const { units, seed } = useLearner()
   const { clear } = useRefresher()
   const [steps] = useState(createSteps)
   const [index, setIndex] = useState(0)
@@ -49,7 +50,13 @@ export function DrillRunner({ createSteps, onFinish }: DrillRunnerProps) {
       <ItemNote reasonL1={step.reasonL1} />
       {step.kind === 'hvpt' && <HvptDrill trial={step.trial} onDone={next} />}
       {step.kind === 'intro' && unit && <IntroCard unit={unit} onDone={next} />}
-      {step.kind === 'orthographic' && unit && <OrthographicDrill unit={unit} onDone={next} />}
+      {step.kind === 'orthographic' &&
+        unit &&
+        (seed.catalog[unit.id]?.wholeWord ? (
+          <WholeWordDrill unit={unit} onDone={next} />
+        ) : (
+          <OrthographicDrill unit={unit} onDone={next} />
+        ))}
       {step.kind === 'semantic' && unit && <SemanticFlash unit={unit} onDone={next} />}
     </div>
     </ItemScope>

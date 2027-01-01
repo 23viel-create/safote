@@ -15,7 +15,7 @@ export const exchangeSources: readonly ExchangeSource[] = [
   { id: 'call-owner', tier: 2, enforcementTier: 'red_flag', call: 'אתם הַשּׂוֹכְרִים של הדירה?', callL1: 'הדירה שלכם, ואחרים גרים בה', reply: 'לא, אנחנו הַמַּשְׂכִּירִים.', replyL1: 'אתם בעלי הדירה', noteL1: '{שוכר} משלם, {משכיר} מקבל.' },
   { id: 'call-myth', tier: 2, enforcementTier: 'myth_ok', call: '״אֶת אוֹתוֹ הסרט״, זו לא טעות?', callL1: 'מתקנים אתכם, ואין צורך', reply: 'לא, זה תקין לגמרי.', replyL1: 'עומדים על שלכם, בנימוס', noteL1: '{את אותו} תקין. מותר גם לא לתקן.' },
   { id: 'call-rain', tier: 2, enforcementTier: 'red_flag', call: 'ומה אם יֵירֵד גשם?', callL1: 'שואלים על תוכנית חלופית', reply: 'אִם יֵירֵד גשם, ניפגש אצלי.', replyL1: 'גשם? אצלכם', noteL1: '{אם} מספיק. אין צורך ב{במידה ו}.' },
-  { id: 'call-meeting', tier: 3, enforcementTier: 'register_upgrade', call: 'מה היה בישיבה?', callL1: 'שואלים מה יצא מהישיבה', reply: 'קִיבַּלְנוּ הַחְלָטָה.', replyL1: 'בחרתם, וזה סגור', noteL1: 'החלטה {מקבלים}, לא {עושים}.' },
+  { id: 'call-meeting', tier: 3, enforcementTier: 'register_upgrade', call: 'ההצעה מקובלת עליכם?', callL1: 'מבקשים הסכמה, ויש לכם תנאי', reply: 'כן, בהִסְתַּיְּיגוּת אחת.', replyL1: 'מסכימים, חוץ מדבר אחד', noteL1: '{הסתייגות} אינה התנגדות: מסכימים, ומציבים גבול.' },
   { id: 'call-pause', tier: 3, enforcementTier: 'register_upgrade', call: 'אז מה דעתך?', callL1: 'שואלים, ואתם צריכים רגע', reply: 'תן לי רגע לַחְשׁוֹב.', replyL1: 'מרוויחים זמן, בלי מילות פקק', noteL1: 'משפט נקי אחד במקום {אממ, כאילו, בעצם}. ואחריו שקט.' },
   { id: 'call-sum-up', tier: 3, enforcementTier: 'register_upgrade', call: 'אז מה השורה התחתונה?', callL1: 'מבקשים מכם לסכם', reply: 'לְסִיכּוּם, אנחנו מוכנים.', replyL1: 'הכול מוכן', noteL1: '{לסיכום} מכריז על הסוף. הקהל מקשיב שוב.' },
 ]
@@ -41,22 +41,22 @@ const basicPatterns: readonly PatternSource[] = [
     ],
   },
   {
-    id: 'first-person-verbs',
+    id: 'upgrade-verbs',
     tier: 1,
-    enforcementTier: 'red_flag',
-    frame: 'אני [א + פועל] + [מה]',
-    contrastTipL1: 'לא {אני יכתוב}, ולא {אני הקווה}. האות {א} חוזרת בשתי המילים: {אני אכתוב}, {אני אקווה}.',
-    intro: { chunks: ['אני', 'אֶבְדּוֹק', 'ואֶחֱזוֹר אליך'], slotIndices: [1, 2], meaningL1: 'אברר, ואתקשר שוב', avoid: 'אני יבדוק ויחזור אליך' },
+    enforcementTier: 'register_upgrade',
+    frame: '[לאשש / להפריך / לסייג] + [טענה]',
+    contrastTipL1: 'פועל אחד במקום משפט שלם: {לאשש} הוא לחזק בראיות, {להפריך} הוא להוכיח שאינו נכון, {לסייג} הוא להוסיף גבול.',
+    intro: { chunks: ['הממצא עשוי', 'לְאַשֵּׁשׁ', 'את הטענה, או', 'לְהַפְרִיךְ', 'אותה'], slotIndices: [1, 3], meaningL1: 'ראיה אחת, ושתי תוצאות אפשריות' },
     drills: [
-      drill('מבטיחים לשלוח מייל', 'אני ___ לך מייל.', ['יכתוב', 'אכתוב', 'כותב'], 'אכתוב'),
-      drill('מבטיחים לברר', 'אני ___ ואגיד לך.', ['אבדוק', 'יבדוק', 'תבדוק'], 'אבדוק'),
-      drill('מאחלים לטוב', 'אני ___ שזה יצליח.', ['הקווה', 'יקווה', 'אקווה'], 'אקווה'),
-      drill('היא מדברת על אבא שלה', 'הוא ___ בשמונה.', ['אחזור', 'יחזור', 'תחזור'], 'יחזור'),
-      drill('מציעים להביא אוכל', 'אני ___ סלט, והוא ___ לחם.', ['אביא', 'יביא', 'נביא'], 'אביא', 'יביא'),
+      drill('להוכיח שהיא לא נכונה', 'המסמך עשוי ___ את הטענה.', ['לאשש', 'להפריך', 'להאדיר'], 'להפריך'),
+      drill('לחזק אותה בראיות', 'הנתונים עשויים ___ את ההשערה.', ['לאשש', 'לסייג', 'לקעקע'], 'לאשש'),
+      drill('להגיד את זה, אבל עם גבול', 'היא ביקשה ___ את דבריה.', ['להוקיע', 'לאשרר', 'לסייג'], 'לסייג'),
+      drill('לגנות בפומבי ובחריפות', 'על הנשיא ___ את המעשה.', ['להוקיע', 'להאדיר', 'לתקף'], 'להוקיע'),
+      drill('להרחיק נשים, ולפאר גברים', 'הם בחרו ___ נשים ו___ גברים.', ['להאדיר', 'להדיר', 'לאשש'], 'להדיר', 'להאדיר'),
     ],
     imitations: [
-      imitate('אני אֶכְתּוֹב לך כשאני אֶהְיֶה בבית.', 'מתי תגיע ההודעה?', ['כשאהיה בבית', 'בדרך הביתה']),
-      imitate('אני אֲקַוֶּוה שהוא יִזְכּוֹר.', 'מי צריך לזכור?', ['אני', 'הוא'], 1),
+      imitate('הנתון הזה עלול לְהַפְרִיךְ את כל התיאוריה.', 'מי שמחזיק בתיאוריה ישמח?', ['לא', 'כן']),
+      imitate('היא ביקשה לְסַיֵּיג את ההסכמה שלה.', 'היא מסכימה לכול?', ['כן', 'לא, יש לה תנאי'], 1),
     ],
   },
   {
@@ -84,7 +84,7 @@ const basicPatterns: readonly PatternSource[] = [
     enforcementTier: 'red_flag',
     frame: '[מספר] + [שם עצם]',
     contrastTipL1: 'הסיומת מטעה. שואלים את היחיד: {שולחן גדול}, ולכן {שבעה שולחנות}. {מילה יפה}, ולכן {שלוש מילים}.',
-    intro: { chunks: ['יש כאן', 'שִׁבְעָה שולחנות', 'ושָׁלוֹשׁ ביצים'], slotIndices: [1, 2], meaningL1: '7 שאוכלים עליהם, ו-3 מהתרנגולת', avoid: 'שבע שולחנות ושלושה ביצים' },
+    intro: { chunks: ['יש כאן', 'שִׁבְעָה שולחנות', 'ושָׁלוֹשׁ ביצים'], slotIndices: [1, 2], meaningL1: '7 שולחנות, 3 ביצים', avoid: 'שבע שולחנות ושלושה ביצים' },
     drills: [
       drill('3 כיסאות', 'חסרים לנו ___ כיסאות.', ['שלוש', 'שלושה', 'שלושת'], 'שלושה'),
       drill('4 שעות', 'חיכינו ___ שעות.', ['ארבעה', 'ארבעת', 'ארבע'], 'ארבע'),
@@ -103,7 +103,7 @@ const basicPatterns: readonly PatternSource[] = [
     enforcementTier: 'red_flag',
     frame: '[שני / שתי] + [שם עצם]',
     contrastTipL1: 'לא {שתי צמתים}, ולא {שתי משקפיים}: צומת, משקפיים, אופניים ומכנסיים הם זכר. כיכר ומחבת הן נקבה.',
-    intro: { chunks: ['אחרי', 'שְׁנֵי צמתים', 'יש', 'שְׁתֵּי כיכרות'], slotIndices: [1, 3], meaningL1: '2 עם רמזור, ואז 2 שנוסעים בהן מסביב', avoid: 'שתי צמתים, שני כיכרות' },
+    intro: { chunks: ['אחרי', 'שְׁנֵי צמתים', 'יש', 'שְׁתֵּי כיכרות'], slotIndices: [1, 3], meaningL1: '2 צמתים, 2 כיכרות', avoid: 'שתי צמתים, שני כיכרות' },
     drills: [
       drill('2 צמתים', 'עוברים ___ צמתים.', ['שתי', 'שני', 'שניים'], 'שני'),
       drill('2 כיכרות', 'עוברים ___ כיכרות.', ['שני', 'שתיים', 'שתי'], 'שתי'),
@@ -179,10 +179,10 @@ export const patternSources: readonly PatternSource[] = [...basicPatterns, ...ad
 
 /** What a day needs first; each reflex comes next to the exchange that uses it. */
 export const teachingOrder: readonly string[] = [
-  'first-person-mix', 'call-file', 'first-person-verbs', 'money', 'call-price', 'nouns-reflex',
+  'first-person-mix', 'call-file', 'upgrade-verbs', 'money', 'call-price', 'nouns-reflex',
   'pairs-reflex', 'dates-and-codes', 'call-date', 'call-bus', 'smikhut-numbers', 'imperatives',
-  'loud-verbs', 'give-and-write', 'valency', 'clauses', 'call-rain', 'time-frames', 'myth-filter',
-  'call-myth', 'myth-filter-mixed', 'rent', 'call-owner', 'borrow', 'loan', 'precise-words',
+  'loud-verbs', 'upgrade-nouns', 'high-valency', 'clauses', 'call-rain', 'upgrade-idioms', 'myth-filter',
+  'call-myth', 'myth-filter-mixed', 'rent', 'call-owner', 'upgrade-adjectives', 'loan', 'precise-words',
   'spelling-vowels', 'spelling-brake', 'spelling-tsere', 'commas', 'marks', 'register-clean',
   'register-work', 'instead-of-do', 'call-meeting', 'pause-and-bridge', 'call-pause', 'call-sum-up',
   'homographs-context',

@@ -50,6 +50,18 @@ describe.each(languages.map((info) => [info.pairId, info] as const))('%s', (pair
     expect(short({ units: [] })).toEqual(['vocabulary'])
   })
 
+  it('keeps checks with whole words for speakers of the language', () => {
+    const { catalog, precisionChecks, huntedInStories, probePassages, semanticProbeItems } = seed
+    const hasWholeWords = Object.values(catalog).some(({ wholeWord }) => wholeWord)
+    const isNative = pack.isNativeUpgrade === true
+    expect(hasWholeWords).toBe(isNative)
+    expect(precisionChecks !== undefined).toBe(isNative)
+    expect(huntedInStories !== undefined).toBe(isNative)
+    expect(pack.scriptSystem.answersWithWholeWords === true).toBe(isNative)
+    expect(probePassages.some(({ nuanceChecks }) => nuanceChecks)).toBe(isNative)
+    expect(semanticProbeItems.some(({ categories }) => categories.includes('גדול מאדם'))).toBe(!isNative)
+  })
+
   it('asks for more automated words at every stage, and never for more than the pack has', () => {
     const goals = pack.stages.map((_, i) => automatedWordsGoal(pack, { nextStageDef: pack.stages[i + 1] ?? null }))
     expect(goals).toEqual([...goals].sort((a, b) => a - b))

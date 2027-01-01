@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useActivePack } from '../../components/ActivePackContext'
 import { MixedText } from '../../components/MixedText'
 import { ScreenHeader } from '../../components/ScreenHeader'
+import { type PackLabels, packLabels } from '../../components/packLabels'
 import { PrimaryButton, SecondaryButton } from '../../components/buttons'
 import {
   type StageJumpOutcome,
@@ -26,13 +27,22 @@ import { jumpHint, testedList } from './jumpText'
 const PLANNED_TRIALS = 24
 
 /** What each part takes, so that nobody is surprised halfway. */
-const PARTS: Record<TrackId, { minutes: number; textL1: string }> = {
-  letters_sounds: { minutes: 2, textL1: 'שמונה אותיות לפי שמיעה, ואז שש מילים להשלמה' },
-  vocabulary: { minutes: 1.5, textL1: 'החלטות מהירות על 24 מילים' },
-  patterns: { minutes: 2, textL1: 'שמונה משפטים קצרים מתוך צירופים' },
-  reading: { minutes: 2.5, textL1: 'סיפור חדש בקריאה שקטה, ושתי שאלות' },
-  speaking: { minutes: 1, textL1: 'עד דקה של דיבור חופשי, במיקרופון' },
+const MINUTES: Record<TrackId, number> = {
+  letters_sounds: 2,
+  vocabulary: 1.5,
+  patterns: 2,
+  reading: 2.5,
+  speaking: 1,
 }
+
+const partText = (trackId: TrackId, labels: PackLabels): string =>
+  ({
+    letters_sounds: labels.jumpLetters,
+    vocabulary: `${labels.checkWords} 24 מילים`,
+    patterns: labels.jumpPatterns,
+    reading: labels.jumpReading,
+    speaking: 'עד דקה של דיבור חופשי, במיקרופון',
+  })[trackId]
 
 interface StageJumpScreenProps {
   onPractice: (trackId: TrackId) => void
@@ -157,9 +167,10 @@ function Preview({
   onPractice: (trackId: TrackId) => void
 }) {
   const pack = useActivePack()
+  const labels = packLabels(pack)
   const { nextStage, tracks, availability } = plan
   const { titleL1, summaryL1 } = pack.stages.find(({ stage }) => stage === nextStage)!
-  const minutes = Math.ceil(tracks.reduce((sum, { trackId }) => sum + PARTS[trackId].minutes, 0))
+  const minutes = Math.ceil(tracks.reduce((sum, { trackId }) => sum + MINUTES[trackId], 0))
   const isPartial = tracks.length < pack.tracks.length
 
   return (
@@ -184,7 +195,7 @@ function Preview({
                   {requiredLevel}
                 </span>
               </p>
-              <p className="text-sm text-muted">{PARTS[trackId].textL1}</p>
+              <p className="text-sm text-muted">{partText(trackId, labels)}</p>
             </li>
           ))}
         </ul>

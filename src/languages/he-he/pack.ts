@@ -51,6 +51,7 @@ export const heHePack: LanguagePack = {
     'spelling',
     'register',
     'filler',
+    'elevated',
   ],
   spokenTrapTags: ['first_person', 'numbers', 'smikhut', 'verbs'],
   pacerSpeed: { min: 120, max: 320, step: 10, initial: 170 },

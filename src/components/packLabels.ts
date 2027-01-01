@@ -19,6 +19,20 @@ type Phrase =
   | 'patternsShelf'
   | 'letterMissing'
   | 'letterRole'
+  | 'wholeWord'
+  | 'huntWord'
+  | 'precisionTitle'
+  | 'precisionIntro'
+  | 'unseenReading'
+  | 'quickDecisions'
+  | 'checkReading'
+  | 'checkWords'
+  | 'checkSpelling'
+  | 'lettersCheck'
+  | 'patternsCheck'
+  | 'jumpLetters'
+  | 'jumpPatterns'
+  | 'jumpReading'
 
 export interface PackLabels extends Readonly<Record<Phrase, string>> {
   /** One, and the noun after a larger number. */
@@ -46,6 +60,20 @@ const LEARNER: PackLabels = {
   patternsShelf: 'תבניות שלמות, מילה למילה',
   letterMissing: 'הקשיבו למילה. מה חסר בה?',
   letterRole: 'הקשיבו למילה. מה החלק המסומן עושה בה?',
+  wholeWord: 'בחרו את המילה המתאימה',
+  huntWord: 'איזו מילה בסיפור משמעותה',
+  precisionTitle: 'מילים שלמות',
+  precisionIntro: 'בחרו את המילה שמתאימה למשפט.',
+  unseenReading: 'קראו סיפור קצר פעם אחת, בקצב שנוח לכם. אחר כך יבואו שתי שאלות, בלי הטקסט.',
+  quickDecisions: 'בחרו את המתאימה, מהר ככל שנוח לכם ובלי לתרגם.',
+  checkReading: 'קריאה שקטה של סיפור קצר, ושתי שאלות',
+  checkWords: 'החלטות מהירות על',
+  checkSpelling: 'השלמת אותיות בשמונה מילים, עם שמע',
+  lettersCheck: 'תשמעו מילה, ותבחרו מה חסר בה.',
+  patternsCheck: 'תקבלו משמעות, ותשלימו את המשפט מתוך צירופים.',
+  jumpLetters: 'שמונה אותיות לפי שמיעה, ואז שש מילים להשלמה',
+  jumpPatterns: 'שמונה משפטים קצרים מתוך צירופים',
+  jumpReading: 'סיפור חדש בקריאה שקטה, ושתי שאלות',
   strengthened: ['מילה אחת התחזקה', 'מילים התחזקו'],
   introduced: ['מילה חדשה אחת', 'מילים חדשות'],
 }
@@ -66,10 +94,24 @@ const NATIVE: PackLabels = {
   slotMissed: 'זו הצורה התקנית',
   heardWord: 'איזו צורה שמעתם?',
   imitate: 'הקשיבו למשפט, וענו מייד. אחר כך אומרים אותו מהזיכרון.',
-  introShelf: 'צירופים חדשים',
+  introShelf: 'מילים וצירופים',
   patternsShelf: 'הצורה התקנית, מהר ובתוך משפט',
   letterMissing: 'הקשיבו. מה תקין כאן?',
   letterRole: 'הקשיבו. מה החלק המסומן עושה כאן?',
+  wholeWord: 'בחרו את הצורה המדויקת',
+  huntWord: 'איזו מילה גבוהה בטקסט מתאימה להגדרה',
+  precisionTitle: 'דיוק, תקן ומשלב',
+  precisionIntro: 'מילים גבוהות, צורות תקניות, כתיב ופיסוק. יש גם צורות שנחשבות לטעות ואינן כאלה.',
+  unseenReading: 'קראו טקסט קצר פעם אחת, בקצב שנוח לכם. אחר כך יבואו שתי שאלות על דיוק וכוונה, בלי הטקסט.',
+  quickDecisions: 'החליטו מייד מה המטען של המילה.',
+  checkReading: 'קריאה שקטה של טקסט עיוני קצר, ושתי שאלות על דקויות',
+  checkWords: 'החלטות מהירות על המטען של',
+  checkSpelling: '12 שאלות על מילים גבוהות, תקן, כתיב ופיסוק',
+  lettersCheck: 'הקשיבו, ובחרו את הצורה השלמה שנאמרה ונכתבת כתקנה.',
+  patternsCheck: 'תקבלו הקשר, ותבחרו את הניסוח המדויק.',
+  jumpLetters: 'שמונה כללי כתיב והגייה, ואז שש שאלות על כתיב ופיסוק',
+  jumpPatterns: 'שמונה משפטים לבחירת הניסוח המדויק',
+  jumpReading: 'טקסט עיוני חדש בקריאה שקטה, ושתי שאלות על דקויות',
   strengthened: ['צירוף אחד התחזק', 'צירופים התחזקו'],
   introduced: ['צירוף חדש אחד', 'צירופים חדשים'],
 }

@@ -1,4 +1,4 @@
-import { containsLemmaRun } from '../../../engine/lemmas'
+import { containsLemmaRun, toLemmas } from '../../../engine/lemmas'
 import type { LanguagePack, ReadingPassage } from '../../../engine/types'
 import { verifyLexicalCoverage } from '../../../engine/verifier'
 import { storyChecksOf } from '../../storyChecks'
@@ -16,7 +16,12 @@ export const passagePath = (id: string) => `passages/${id}`
 export function buildSeedPassages(pack: LanguagePack): ReadingPassage[] {
   const surface = (text: string) => pack.tokenize(text).map(normalizeHebrew)
   // A chunk is met only in exactly its form: `שלושה ימים`, and not three of something else.
-  const units = lexiconSources.map(({ id, spoken }) => ({ id, words: surface(plain(spoken)) }))
+  const units = lexiconSources.map(({ id, spoken, trap }) => ({
+    id,
+    // A high word is the same word after a small one: `באמתלה`.
+    isLemma: trap === 'elevated',
+    words: trap === 'elevated' ? toLemmas(plain(spoken), pack) : surface(plain(spoken)),
+  }))
 
   return passageSources.map((source) => {
     const phrases = phrasesOf(source.id)
@@ -37,13 +42,14 @@ export function buildSeedPassages(pack: LanguagePack): ReadingPassage[] {
       audioUrl: audioUrl(passagePath(source.id)),
       phrases: phrases.map((phrase, i) => {
         const words = surface(phrase.text)
+        const lemmas = toLemmas(phrase.text, pack)
         return {
           ...phrase,
           // A native speaker needs no marks for the stress.
           prosodyMarkup: phrase.text,
           startMs: timings[i]![0]!,
           endMs: timings[i]![1]!,
-          unitIds: units.filter((unit) => containsLemmaRun(words, unit.words)).map(({ id }) => id),
+          unitIds: units.filter((unit) => containsLemmaRun(unit.isLemma ? lemmas : words, unit.words)).map(({ id }) => id),
         }
       }),
       shadowingSentenceIndices: source.shadowingSentenceIndices,

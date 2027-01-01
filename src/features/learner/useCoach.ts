@@ -34,6 +34,7 @@ export function useCoach(): Coach {
     seed: { foundations: foundationCards, patterns: patternItems, probePassages },
     units,
     patterns,
+    retired,
     foundations,
     letters,
     assessment,
@@ -58,7 +59,14 @@ export function useCoach(): Coach {
       sessions,
       now: new Date(),
     }
-    const snapshot = computeProgressionSnapshot(data)
+    // What a newer pack no longer teaches was still learned, so it goes on counting.
+    const snapshotOf = (input: ProgressionInput) =>
+      computeProgressionSnapshot({
+        ...input,
+        units: [...input.units, ...retired.units],
+        patterns: [...input.patterns, ...retired.patterns],
+      })
+    const snapshot = snapshotOf(data)
     const input = { ...data, patternCosts: patternCostsOf(patternItems), progression: snapshot }
     return {
       snapshot,
@@ -66,7 +74,7 @@ export function useCoach(): Coach {
       planTrack: (trackId: TrackId) => buildTrackSession(input, trackId),
       stageJump: buildStageJumpPlan({ ...input, probePassages, probeExposures }),
       snapshotWith: (overrides: Partial<ProgressionInput>) =>
-        computeProgressionSnapshot({ ...data, ...overrides }),
+        snapshotOf({ ...data, ...overrides }),
     }
   }, [
     pack,
@@ -78,6 +86,7 @@ export function useCoach(): Coach {
     assessment,
     units,
     patterns,
+    retired,
     probes,
     probeExposures,
     passages,

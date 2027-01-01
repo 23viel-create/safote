@@ -264,9 +264,14 @@ function textProblems({ pack, seed, jobs }: CheckedPack): string[] {
     const count = splitSentences(phrases).length
     if (shadowingSentenceIndices.some((i) => i < 0 || i >= count)) problems.push(`passage "${id}" repeats a sentence beyond its ${count}`)
   }
-  for (const { id, paragraphs, verifiedCoverage, comprehensionQuestions } of seed.probePassages) {
+  for (const { id, paragraphs, verifiedCoverage, comprehensionQuestions, nuanceChecks = [] } of seed.probePassages) {
     cover('probe', id, paragraphs.join(pack.isUnspaced ? '' : ' '), verifiedCoverage)
-    if (!comprehensionQuestions.length) problems.push(`probe "${id}" has no questions`)
+    if (!comprehensionQuestions.length && !nuanceChecks.length) problems.push(`probe "${id}" has no questions`)
+    for (const { options, correctIndex } of nuanceChecks) {
+      if (repeated(options).length || !options[correctIndex] || options.some(({ length }) => length > MAX_OPTION_LENGTH)) {
+        problems.push(`probe "${id}" has a question with bad answers: ${options.join(' / ')}`)
+      }
+    }
   }
   if (!seed.passages.some(({ fromStage = 1 }) => fromStage === 1)) problems.push('no passage is open at stage 1')
   if (seed.probePassages.length < 4) problems.push(`only ${seed.probePassages.length} probe passages`)

@@ -4,6 +4,7 @@ import { RubyWord } from '../../components/AnnotatedText'
 import { MascotMonkey } from '../../components/MascotMonkey'
 import { MixedText } from '../../components/MixedText'
 import { useScaffold } from '../../components/ScaffoldContext'
+import { packLabels } from '../../components/packLabels'
 import { TargetText } from '../../components/TargetText'
 import { ChoiceButton, PrimaryButton } from '../../components/buttons'
 import { isBeforeWord, wordGapEm, wordSeparator } from '../../engine/cjkReading'
@@ -132,10 +133,7 @@ export function StoryChecks({ passage, silentReadingMs, repeated, onDone }: Stor
         <h2 className="mt-1 text-lg leading-snug font-bold">
           {step.kind === 'find_word' ? (
             <>
-              {pack.isNativeUpgrade
-                ? 'איזו מילה בסיפור מתאימה להגדרה '
-                : 'איזו מילה בסיפור משמעותה '}
-              ״{step.meaningL1}״? לחץ עליה בתוך הטקסט.
+              {packLabels(pack).huntWord} ״{step.meaningL1}״? לחץ עליה בתוך הטקסט.
             </>
           ) : (
             <MixedText isPlain>{step.check.prompt}</MixedText>

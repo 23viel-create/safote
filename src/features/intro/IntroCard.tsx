@@ -32,7 +32,7 @@ export function IntroCard({ unit, onDone }: { unit: LexicalUnit; onDone: () => v
   // The letters to notice are the ones the spelling drill will ask for.
   const words = buildTiles(metadata.vowelSlots, hiddenLetters(metadata.vowelSlots, text))
   const { showsScript } = useUnitScript(unit, 'intro')
-  const isScaffolded = scriptPolicy !== 'native_only' || rubyAid !== 'none'
+  const isScaffolded = scriptPolicy !== 'native_only' || rubyAid !== 'none' || metadata.wholeWord !== undefined
 
   useEffect(() => {
     void play([metadata.audioUrl])

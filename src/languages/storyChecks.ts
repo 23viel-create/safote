@@ -35,6 +35,6 @@ export function storyChecksOf(sources: StoryCheckSources, passageId: string): St
 
 /** What the question about a word shows; `undefined` for a word that a story must not ask for. */
 export const huntMeaning =
-  ({ catalog, unclearInStories }: Pick<SeedPack, 'catalog' | 'unclearInStories'>) =>
+  ({ catalog, unclearInStories, huntedInStories }: Pick<SeedPack, 'catalog' | 'unclearInStories' | 'huntedInStories'>) =>
   (unitId: string): string | undefined =>
-    unclearInStories?.includes(unitId) ? undefined : catalog[unitId]?.meaningL1
+    unclearInStories?.includes(unitId) || huntedInStories?.includes(unitId) === false ? undefined : catalog[unitId]?.meaningL1

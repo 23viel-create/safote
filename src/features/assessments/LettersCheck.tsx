@@ -4,10 +4,14 @@ import { PrimaryButton } from '../../components/buttons'
 import { type LetterDrill, buildLetterCheck } from '../../engine/letters'
 import { useLearner } from '../learner/LearnerContext'
 import { type LetterChoiceDrill, LetterTask } from '../letters/LetterTask'
+import { packLabels } from '../../components/packLabels'
+import type { UnitCheck } from '../../engine/diagnostic'
+import { PrecisionChecks } from '../onboarding/PrecisionChecks'
 import { SpellingChecks } from '../onboarding/SpellingChecks'
 
 const LETTER_ITEMS = 8
 const SPELLING_ITEMS = 6
+const PRECISION_ITEMS = { spelling: 4, punctuation: 2 } as const
 
 const isChoice = (drill: LetterDrill): drill is LetterChoiceDrill => drill.kind !== 'letter_intro'
 
@@ -18,7 +22,8 @@ export interface CheckScore {
 
 /** Letters by ear, then a few words with letters to complete. */
 export function LettersCheck({ onDone }: { onDone: (score: CheckScore) => void }) {
-  const { scriptSystem } = useActivePack()
+  const pack = useActivePack()
+  const { scriptSystem } = pack
   const { seed } = useLearner()
   const [hasStarted, setHasStarted] = useState(false)
   const [drills] = useState(() =>
@@ -39,7 +44,7 @@ export function LettersCheck({ onDone }: { onDone: (score: CheckScore) => void }
     return (
       <section className="flex flex-1 flex-col gap-4">
         <h2 className="text-xl font-bold">{scriptSystem.copyL1?.titleL1 ?? 'אותיות'} לפי שמיעה</h2>
-        <p>תשמעו מילה, ותבחרו מה חסר בה. {drills.length} מילים קצרות.</p>
+        <p>{packLabels(pack).lettersCheck} {drills.length} מילים קצרות.</p>
         <PrimaryButton className="mt-auto" onClick={() => setHasStarted(true)}>
           להתחיל
         </PrimaryButton>
@@ -48,16 +53,15 @@ export function LettersCheck({ onDone }: { onDone: (score: CheckScore) => void }
   }
 
   if (!drill) {
-    return (
-      <SpellingChecks
-        unitIds={unitIds}
-        onDone={(checks) =>
-          onDone({
-            correct: score.correct + checks.filter(({ isCorrect }) => isCorrect).length,
-            total: score.total + checks.length,
-          })
-        }
-      />
+    const finish = (checks: readonly UnitCheck[]) =>
+      onDone({
+        correct: score.correct + checks.filter(({ isCorrect }) => isCorrect).length,
+        total: score.total + checks.length,
+      })
+    return seed.precisionChecks ? (
+      <PrecisionChecks pool={seed.precisionChecks} counts={PRECISION_ITEMS} onDone={finish} />
+    ) : (
+      <SpellingChecks unitIds={unitIds} onDone={finish} />
     )
   }
 

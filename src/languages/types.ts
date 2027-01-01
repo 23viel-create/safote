@@ -1,3 +1,4 @@
+import type { PrecisionCheck, WholeWordChoice } from '../engine/precision'
 import type {
   EnforcementTier,
   FoundationCardRef,
@@ -37,6 +38,8 @@ export interface UnitLearningMetadata {
   enforcementTier?: EnforcementTier
   /** Characters that a blank may be mixed up with, for the spelling drill. */
   slotRivals?: readonly string[]
+  /** Asked in place of letters to fill in, for speakers of the language: whole forms to choose from. */
+  wholeWord?: WholeWordChoice
 }
 
 /**
@@ -248,6 +251,8 @@ export interface SeedPack {
    * else in some of them (`le monde` inside `tout le monde`).
    */
   unclearInStories?: readonly string[]
+  /** If given, a story asks only for these words. */
+  huntedInStories?: readonly string[]
   hvpt: HvptPack
   /** Reserved for probes; practice must never show them. */
   probePassages: readonly ProbePassage[]
@@ -256,6 +261,8 @@ export interface SeedPack {
   diagnosticUnitIds: readonly string[]
   /** Units to spell in a stage jump; a few of them are drawn each time. */
   spellingCheckUnitIds: readonly string[]
+  /** For speakers of the language. Checks draw from these, and never ask for single letters. */
+  precisionChecks?: readonly PrecisionCheck[]
   /** Speaking tasks of a stage jump, in L1. */
   speakingChecksL1: readonly string[]
   /** Lemmas a starting learner is presumed to know. */

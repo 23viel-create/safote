@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
+import { packLabels } from '../../components/packLabels'
 import { ChoiceButton, PrimaryButton, SecondaryButton } from '../../components/buttons'
 import { heardRtMs } from '../../engine/drills'
 import { type SemanticTrial, needsMoreTrials } from '../../engine/probe'
@@ -24,6 +26,7 @@ interface SemanticTrialsProps {
 /** Quick judgements without feedback, timed from the moment the word appears or was said. */
 export function SemanticTrials({ plannedCount, isHeard = false, onDone }: SemanticTrialsProps) {
   const { seed } = useLearner()
+  const labels = packLabels(useActivePack())
   const [items] = useState(() => orderProbeItems(seed.semanticProbeItems))
   const [trials, setTrials] = useState<SemanticTrial[]>([])
   const [hasStarted, setHasStarted] = useState(false)
@@ -35,10 +38,12 @@ export function SemanticTrials({ plannedCount, isHeard = false, onDone }: Semant
       <section className="flex flex-1 flex-col gap-4">
         <h2 className="text-xl font-bold">החלטות מהירות</h2>
         <p>
-          {isHeard ? 'תשמעו מילה, ומתחתיה' : 'מילה תופיע לרגע, ומתחתיה'} שתי אפשרויות. בחרו את
-          המתאימה, מהר ככל שנוח לכם ובלי לתרגם.
+          {isHeard ? 'תשמעו מילה, ומתחתיה' : 'מילה תופיע לרגע, ומתחתיה'} שתי אפשרויות.{' '}
+          {labels.quickDecisions}
         </p>
-        <p className="text-muted">האפשרויות מתחלפות כל כמה מילים.</p>
+        {new Set(items.map(({ contrastId }) => contrastId)).size > 1 && (
+          <p className="text-muted">האפשרויות מתחלפות כל כמה מילים.</p>
+        )}
         <PrimaryButton className="mt-auto" onClick={() => setHasStarted(true)}>
           להתחיל
         </PrimaryButton>

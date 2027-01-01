@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useActivePack } from '../../components/ActivePackContext'
+import { packLabels } from '../../components/packLabels'
 import { PrimaryButton } from '../../components/buttons'
 import { selectJumpDrills } from '../../engine/assessments'
 import { useLearner } from '../learner/LearnerContext'
@@ -16,6 +18,7 @@ export function PatternsCheck({
   onDone: (score: CheckScore) => void
 }) {
   const { seed } = useLearner()
+  const labels = packLabels(useActivePack())
   const [drills] = useState(() => selectJumpDrills(seed.patterns, nextStage, ITEMS, Math.random))
   const [hasStarted, setHasStarted] = useState(false)
   const [index, setIndex] = useState(0)
@@ -26,7 +29,7 @@ export function PatternsCheck({
     return (
       <section className="flex flex-1 flex-col gap-4">
         <h2 className="text-xl font-bold">בניית משפטים</h2>
-        <p>תקבלו משמעות, ותשלימו את המשפט מתוך צירופים. {drills.length} משפטים קצרים.</p>
+        <p>{labels.patternsCheck} {drills.length} משפטים קצרים.</p>
         <p className="text-muted">אפשר להוציא צירוף ולשנות עד שממשיכים הלאה.</p>
         <PrimaryButton className="mt-auto" onClick={() => setHasStarted(true)}>
           להתחיל

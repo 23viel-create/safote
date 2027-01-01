@@ -4,14 +4,10 @@ import { IconButton, PrimaryButton, ReplayButton, SecondaryButton } from '../../
 import { Icon } from '../../components/icons'
 import { MixedText } from '../../components/MixedText'
 import { TargetText } from '../../components/TargetText'
-import { applyActiveReview } from '../../engine/fsrs'
 import { aidedIndices, matchLetter } from '../../engine/orthography'
-import { recordReadingRecall } from '../../engine/cjkReading'
 import type { LexicalUnit } from '../../engine/types'
 import { feedbackService } from '../../platform'
-import { useRefresher } from '../foundations/RefresherContext'
 import { useLearner } from '../learner/LearnerContext'
-import { useSessionResults } from '../session/SessionResults'
 import { ItemVerdict, VerdictSlot } from '../shared/ItemVerdict'
 import { useClipPlayer } from '../shared/useClipPlayer'
 import { useSilentFade } from '../shared/useSilentFade'
@@ -19,6 +15,7 @@ import { useTaughtText } from '../shared/useTaughtText'
 import { LetterTiles } from './LetterTiles'
 import { buildLetterBank } from './letterBank'
 import { baseLetter, buildTiles, hiddenLetters, splitLetters } from './tileModel'
+import { type OrthographicAnswer, useSpellingReview } from './useSpellingReview'
 
 /** Allowance for hearing the word and typing it on a phone keyboard. */
 const SLOW_BASE_MS = 5000
@@ -26,34 +23,8 @@ const SLOW_PER_LETTER_MS = 1000
 
 /** One review: the answer updates the unit's schedule. */
 export function OrthographicDrill({ unit, onDone }: { unit: LexicalUnit; onDone: () => void }) {
-  const pack = useActivePack()
-  const { updateUnit } = useLearner()
-  const { noteMiss } = useRefresher()
-  const { record } = useSessionResults()
-
-  const review = ({ isCorrect, isSlow }: OrthographicAnswer) => {
-    record(isCorrect)
-    // No RT is passed on purpose: typing time would distort the unit's semantic RT.
-    updateUnit(unit.id, (current) =>
-      recordReadingRecall(
-        pack,
-        applyActiveReview(current, !isCorrect ? 'again' : isSlow ? 'hard' : 'good', {
-          now: new Date(),
-          isCorrect,
-          thresholds: pack.thresholds,
-        }),
-        { isCorrect, mode: 'script' },
-      ),
-    )
-    if (!isCorrect) noteMiss({ kind: 'unit', unit })
-  }
-
+  const review = useSpellingReview(unit)
   return <OrthographicTask unit={unit} onAnswer={review} onDone={onDone} />
-}
-
-export interface OrthographicAnswer {
-  isCorrect: boolean
-  isSlow: boolean
 }
 
 interface OrthographicTaskProps {

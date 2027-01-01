@@ -248,6 +248,8 @@ export interface ScriptSystem {
    * the usual spelling first. In answers they count as one letter.
    */
   readonly equivalentLetters?: readonly string[]
+  /** Drills offer the whole word in each spelling, and never ask for a few letters of it. */
+  readonly answersWithWholeWords?: boolean
   /** For `abugida_matrix`: what heads each column, in the order of the `forms` of a symbol. */
   readonly rowHeadsL1?: readonly string[]
   /** For `abugida_matrix`: symbols built alike, whose forms change in the same way. */
@@ -745,6 +747,8 @@ export interface ProbePassage {
   unitCount: number
   verifiedCoverage: number
   comprehensionQuestions: ComprehensionQuestion[]
+  /** Asked instead of the open questions: fine points of meaning, for speakers of the language. */
+  nuanceChecks?: readonly MeaningChoiceCheck[]
 }
 
 /** A metric is `null` when it could not be measured; it is never estimated or zeroed. */

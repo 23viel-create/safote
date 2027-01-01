@@ -9,7 +9,7 @@ export const nativeCoachCopy: CoachCopy = {
     ...focus,
     words: (context) => ({
       ...focus.words(context),
-      headlineL1: 'לחזק צירופים תקניים',
+      headlineL1: 'מילים גבוהות וצורות תקניות',
     }),
     patterns: (context) => ({
       ...focus.patterns(context),
@@ -23,14 +23,14 @@ export const nativeCoachCopy: CoachCopy = {
   stepLabels: {
     ...stepLabels,
     foundation: 'כרטיס קצר',
-    words: 'צירופים והגייה',
+    words: 'מילים גבוהות ותקן',
     patterns: 'רפלקסים במשפט',
     reading: 'קריאה לא מנוקדת',
   },
   reasons: {
     ...reasons,
     unitTrap: 'שיבוש שחוזר',
-    unitNew: 'צירוף חדש, בלי מבחן',
+    unitNew: 'מילה או צורה חדשה, בלי מבחן',
     patternDue: 'רפלקס שהגיע זמנו לחזרה',
     patternBridge: (nextStage) =>
       nextStage === null ? 'הצורה התקנית בתוך משפט' : `הצורה התקנית בתוך משפט, בדרך לשלב ${nextStage}`,
@@ -40,7 +40,7 @@ export const nativeCoachCopy: CoachCopy = {
   assessment: {
     testedTracks: {
       letters_sounds: 'כתיב והגייה',
-      vocabulary: 'שליפת צירופים',
+      vocabulary: 'מילים גבוהות',
       patterns: 'רפלקסים במשפט',
       reading: 'קריאה לא מנוקדת',
       speaking: 'דיבור',

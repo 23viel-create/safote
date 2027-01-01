@@ -7,9 +7,11 @@ import { selectProbePassage } from '../../engine/probeSchedule'
 import { scoreComprehension } from '../../engine/reading'
 import { visibilityService } from '../../platform'
 import { useLearner } from '../learner/LearnerContext'
+import { packLabels } from '../../components/packLabels'
 import { QuestionForm } from '../reading/QuestionForm'
 import { StudioControls } from '../reading/StudioControls'
 import { useScrollToTop } from '../shared/useScrollToTop'
+import { NuanceQuestions } from './NuanceQuestions'
 
 /**
  * One silent reading of a new text, then questions from memory. There is no pacer, audio or
@@ -51,21 +53,27 @@ export function UnseenReading({ onDone }: { onDone: (reading: ReadingMeasurement
     setStage('questions')
   }
 
-  const finish = (answers: readonly string[]) =>
+  const finish = (comprehensionRatio: number) =>
     onDone({
       passageId: passage.id,
       isPassageUnseen: isUnseen,
       unitCount: passage.unitCount,
       elapsedMs: elapsedMsRef.current,
-      comprehensionRatio: scoreComprehension(passage.comprehensionQuestions, answers, pack).ratio,
+      comprehensionRatio,
     })
+  const grade = (answers: readonly string[]) =>
+    finish(scoreComprehension(passage.comprehensionQuestions, answers, pack).ratio)
+
+  if (stage === 'questions' && passage.nuanceChecks) {
+    return <NuanceQuestions questions={passage.nuanceChecks} onDone={finish} />
+  }
 
   if (stage === 'questions') {
     return (
       <QuestionForm
         questions={passage.comprehensionQuestions}
-        onSubmit={finish}
-        onSkip={() => finish([])}
+        onSubmit={grade}
+        onSkip={() => grade([])}
       />
     )
   }
@@ -93,7 +101,7 @@ export function UnseenReading({ onDone }: { onDone: (reading: ReadingMeasurement
     return (
       <section className="flex flex-1 flex-col gap-4">
         <h2 className="text-xl font-bold">קריאה שקטה</h2>
-        <p>קראו סיפור קצר פעם אחת, בקצב שנוח לכם. אחר כך יבואו שתי שאלות, בלי הטקסט.</p>
+        <p>{packLabels(pack).unseenReading}</p>
         <p className="text-muted">המדידה מתחילה כשהסיפור מופיע.</p>
         {!isUnseen && (
           <p className="text-muted">

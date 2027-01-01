@@ -379,6 +379,7 @@ export const letterAudioWords: readonly string[] = [
 ]
 
 export const seedScriptSystem: ScriptSystem = {
+  answersWithWholeWords: true,
   groups,
   symbols,
   basicCardIds: ['spelling-2017'],
