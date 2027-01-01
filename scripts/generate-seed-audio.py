@@ -431,14 +431,16 @@ async def generate_neural(jobs: dict, concurrency: int) -> tuple[Files, Timings,
 def parts_of(job: dict) -> list[tuple[str, list[str]]]:
     """Runs of phrases by one voice. A long run is divided after a sentence."""
     parts: list[tuple[str, list[str]]] = []
-    for speaker, phrase in zip(job["speakerIds"], job["phrases"]):
+    # Thai has no sign at the end of a sentence, so its jobs say where one is.
+    marks = job.get("endsSentence")
+    for i, (speaker, phrase) in enumerate(zip(job["speakerIds"], job["phrases"])):
         voice = job["voices"][speaker]
         if parts and parts[-1][0] == voice:
             phrases = parts[-1][1]
             unspaced = is_unspaced(phrase)
             end = phrases[-1].rstrip("”」』" if unspaced else "»\"”’")[-1]
-            ends = getattr(PACK, "SENTENCE_ENDS", "。？！…" if unspaced else ".?!።")
-            is_sentence_over = end in ends
+            ends = getattr(PACK, "SENTENCE_ENDS", "。？！…" if unspaced else ".?!።፧।॥")
+            is_sentence_over = marks[i - 1] if marks else end in ends
             limit = getattr(PACK, "MAX_PART_CHARS", MAX_PART_HAN if unspaced else MAX_PART_CHARS)
             if not is_sentence_over or len(join([*phrases, phrase])) <= limit:
                 phrases.append(phrase)

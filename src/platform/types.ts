@@ -8,6 +8,7 @@ import type {
   LexicalUnit,
   ReadingPassage,
   SentencePatternProgress,
+  SentenceRules,
   WeeklyTransferProbe,
 } from '../engine/types'
 
@@ -241,7 +242,11 @@ export interface AIService {
    * Returns raw, unverified text in `l2Code`. Only `generateVerifiedPassage` may call this;
    * nothing it returns may be displayed directly.
    */
-  generatePassageDraft(request: PassageRequest, l2Code: string): Promise<string>
+  generatePassageDraft(
+    request: PassageRequest,
+    l2Code: string,
+    sentenceRules?: SentenceRules,
+  ): Promise<string>
 }
 
 /** In-app screen history, so that the system Back action moves within the app. */

@@ -1,4 +1,5 @@
 import type { PassageRequest } from '../engine/passagePipeline'
+import type { SentenceRules } from '../engine/types'
 import { type AIFailureReason, AIServiceError, logFailure } from './errors'
 import { encodeWav } from './pcm'
 import {
@@ -40,9 +41,11 @@ const PASSAGE_SCHEMA = {
   required: ['text'],
 }
 
-function buildPassagePrompt(request: PassageRequest, l2Code: string): string {
+function buildPassagePrompt(request: PassageRequest, l2Code: string, sentenceRules?: SentenceRules): string {
   const rules =
-    'Return only the running text: no title, no headings, no lists, no names of people or places.'
+    'Return only the running text: no title, no headings, no lists, no names of people or places.' +
+    // Nothing else would tell where a sentence ends.
+    (sentenceRules?.boundaries === 'marked' ? ' Write every sentence on a line of its own.' : '')
   switch (request.kind) {
     case 'draft':
       return [
@@ -238,9 +241,9 @@ export function createGeminiService(apiKey: string): AIService {
         )
       }),
 
-    generatePassageDraft: (passageRequest, l2Code) =>
+    generatePassageDraft: (passageRequest, l2Code, sentenceRules) =>
       attempt('passage', async () => {
-        const input = [{ type: 'text', text: buildPassagePrompt(passageRequest, l2Code) }]
+        const input = [{ type: 'text', text: buildPassagePrompt(passageRequest, l2Code, sentenceRules) }]
         return parsePassage(await request({ input, ...jsonFormat(PASSAGE_SCHEMA) }))
       }),
   }

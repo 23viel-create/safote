@@ -11,7 +11,7 @@ be registered.
 | `CONCURRENCY` | no (4) | Requests at a time |
 | `normalize(text)` | no | Respelling for the voices only. The text on screen stays as it is |
 | `UNSPACED` | no | `True` for a script without spaces between words, such as Thai |
-| `SENTENCE_ENDS` | no | Marks after which a long reading may be divided, such as `.;!` in Greek |
+| `SENTENCE_ENDS` | no (`.?!።፧।॥`, without spaces `。？！…`) | Marks after which a long reading may be divided: `.;!` in Greek. Thai needs none, because its passage jobs carry `endsSentence` |
 | `MAX_PART_CHARS` | no | Longest part of a reading that is recorded in one request |
 | `ASR_LANGUAGE` | no | Language for the spot check by speech recognition, if it is not the code of the pair. `None` where recognition proves nothing |
 | `voice_of(group, job, lock)` | `he-en` only | Its jobs name no speaker |

@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** Wave 2 (`he-uk`, `he-it`, `he-de`) is merged and checked. **16 of 21 planned languages** reach stage 12 of 12 offline, with 11,760 clips and 219.2 MB in all. The app starts with 219.77 KB of compressed script, and 4,955 tests pass. **Next:** Wave 3 (`he-ro`, `he-el`, `he-th`), then `he-hi` and `he-ti`. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
+**Current:** Wave 2 (`he-uk`, `he-it`, `he-de`) is merged and checked. **16 of 21 planned languages** reach stage 12 of 12 offline, with 11,760 clips and 219.2 MB in all. The app starts with 220.18 KB of compressed script, and 4,964 tests pass. **Next:** Wave 3 (`he-ro`, `he-el`, `he-th`), then `he-hi` and `he-ti`. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
 
 ## Milestones
 
@@ -366,9 +366,15 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - The clips of the earlier languages except `he-he` have the checksums they had before. No id, level rule or database schema changed.
 - Checked in Chromium: `he-de` in full with `he-uk` beside it, and the language window with 16 drawn flags. Not checked on a phone.
 
+## Sentence ends, before Waves 3 and 4
+
+- A pack can now say what ends its sentences (`sentenceRules`): `;` and `»` in Greek, marks on the phrases in Thai. Hindi `।` `॥` and U+037E are known to all; `።` and `፧` already were. The conventions are in `docs/architecture.md`.
+- `»` after a full stop does not end a sentence in the earlier packs. 113 phrases in `he-fr`, `he-uk` and `he-ru` end that way, so changing it for everyone would have moved their sentences.
+- Compared before and after: all sentences, their times, and the indices of shadowing and `locate_sentence` are the same in all 174 passages of the 16 packs. No clip changed.
+- Thai and Greek were tested with short made-up texts only. The first real stories come with Wave 3.
+
 ## Open items
 
-- **Before Wave 3, the end of a sentence:** `splitSentences` in `engine/prosody.ts` knows a sentence only by its final sign. Thai has none, so a whole story would count as one sentence, and `locate_sentence` and shadowing would not work. The Greek question mark `;` is not known either, so a question joins the sentence after it. Both need a small change in the engine, which is not made yet.
 - **`he-uk`, `he-it` and `he-de` need speakers' reviews.** Nobody has checked the wording, the Hebrew sounds or the clips by ear. Listen first to the stress pairs in `he-uk`, to `cane`/`canne` and the consonants doubled between words in `he-it`, and to `Miete`/`Mitte`, `zwanzig` from Austria and the Swiss clips in `he-de`.
 - **`he-tl`, `he-pt` and `he-ko` need speakers' reviews.** Nobody has checked the wording, the Hebrew sounds or the clips by ear. Listen first to the stress pairs and polite refusals in `he-tl`, to `pequeno telefone` and the region pairs in `he-pt`, and to 살/쌀 in the men's voices and the notes on register in `he-ko`.
 - **Human recordings for `he-tl`** would help most for the final stop and the pairs that are not drilled.

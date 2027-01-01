@@ -1,5 +1,5 @@
 import { countReadingUnits, wordSeparator } from '../../engine/cjkReading'
-import { chunkPhrases, chunkUnspacedPhrases } from '../../engine/reading'
+import { chunkMarkedSentences, chunkPhrases, chunkUnspacedPhrases } from '../../engine/reading'
 import type { CustomPassage, LanguagePack, ReadingPassage } from '../../engine/types'
 
 /** Only the proportions matter: the pacer rescales them to the chosen speed. */
@@ -11,14 +11,17 @@ export function toReadingPassage(
   pack: LanguagePack,
 ): ReadingPassage {
   let endMs = 0
-  const texts =
-    wordSeparator(pack) === ''
-      ? chunkUnspacedPhrases(text, (part) => pack.tokenize(part))
-      : chunkPhrases(text)
-  const phrases = texts.map((phrase) => {
+  const tokenize = (part: string) => pack.tokenize(part)
+  const chunks =
+    pack.sentenceRules?.boundaries === 'marked'
+      ? chunkMarkedSentences(text, tokenize)
+      : (wordSeparator(pack) === '' ? chunkUnspacedPhrases(text, tokenize) : chunkPhrases(text)).map(
+          (phrase) => ({ text: phrase }),
+        )
+  const phrases = chunks.map((chunk) => {
     const startMs = endMs
-    endMs += Math.max(1, countReadingUnits(phrase, pack)) * MS_PER_UNIT
-    return { text: phrase, glossL1: '', prosodyMarkup: phrase, startMs, endMs, unitIds: [] }
+    endMs += Math.max(1, countReadingUnits(chunk.text, pack)) * MS_PER_UNIT
+    return { ...chunk, glossL1: '', prosodyMarkup: chunk.text, startMs, endMs, unitIds: [] }
   })
   return {
     id,

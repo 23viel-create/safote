@@ -1,4 +1,5 @@
-import type { PhraseChunk } from './types'
+import { sentenceEndPattern } from './sentenceEnds'
+import type { PhraseChunk, SentenceRules } from './types'
 
 export interface ProsodySegment {
   text: string
@@ -38,17 +39,25 @@ export interface Sentence {
   endMs: number
 }
 
-const SENTENCE_END = /[.!?…。！？؟\u1362\u1367]["'”’」』)\]]*$/u
 const FADE_MS = 200
 
-/** Groups phrases into sentences by the punctuation that closes them. */
-export function splitSentences(phrases: readonly PhraseChunk[]): Sentence[] {
+/**
+ * Groups phrases into sentences by the punctuation that closes them, or by their own marks where
+ * the language has no such punctuation. Pass the rules of the pack (`pack.sentenceRules`).
+ */
+export function splitSentences(
+  phrases: readonly PhraseChunk[],
+  rules: SentenceRules = {},
+): Sentence[] {
+  const pattern = sentenceEndPattern(rules)
+  const isEnd = ({ text, endsSentence = false }: PhraseChunk) =>
+    rules.boundaries === 'marked' ? endsSentence : pattern.test(text)
   const sentences: Sentence[] = []
   let current: PhraseChunk[] = []
   phrases.forEach((phrase, i) => {
     current.push(phrase)
     const next = phrases[i + 1]
-    if (next && !SENTENCE_END.test(phrase.text)) return
+    if (next && !isEnd(phrase)) return
     sentences.push({
       phrases: current,
       startMs: current[0]!.startMs,

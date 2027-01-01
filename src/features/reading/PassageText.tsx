@@ -91,8 +91,8 @@ export function PassageText({
   const isPopoverOpen = selected !== null
   /** For each phrase, the sentence it belongs to. */
   const sentenceOf = useMemo(
-    () => splitSentences(passage.phrases).flatMap(({ phrases }, i) => phrases.map(() => i)),
-    [passage],
+    () => splitSentences(passage.phrases, pack.sentenceRules).flatMap(({ phrases }, i) => phrases.map(() => i)),
+    [passage, pack],
   )
   const activeSentence = marksSentence ? sentenceOf[activeIndex] : undefined
 

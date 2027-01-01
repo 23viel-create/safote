@@ -249,8 +249,8 @@ function CheckedText({
   const separator = wordSeparator(pack)
   const story = useMemo(() => splitStoryWords(passage.phrases, pack), [passage, pack])
   const sentenceOf = useMemo(
-    () => splitSentences(passage.phrases).flatMap(({ phrases }, i) => phrases.map(() => i)),
-    [passage],
+    () => splitSentences(passage.phrases, pack.sentenceRules).flatMap(({ phrases }, i) => phrases.map(() => i)),
+    [passage, pack],
   )
   const textRef = useRef<HTMLDivElement>(null)
   const isAnswered = answer !== null

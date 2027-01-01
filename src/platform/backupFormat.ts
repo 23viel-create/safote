@@ -188,6 +188,7 @@ const RECORDS: Record<keyof StorageSnapshot, Check> = {
         silentIndices: optional(list(count)),
         geminateIndices: optional(list(count)),
         heard: optional(spokenForm),
+        endsSentence: optional(flag),
         tokens: optional(
           list(
             shape({

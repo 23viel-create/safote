@@ -50,7 +50,7 @@ export function isPlausibleReading(
   return unitCount / (elapsedMs / 60_000) <= pacerSpeed.max * MAX_PLAUSIBLE_FACTOR
 }
 
-const CLAUSE_END = /(?<=[.!?…。！？؟\u1362\u1367,;:،؛\u1363-\u1366]["'”’)\]]*)\s+/u
+const CLAUSE_END = /(?<=[.!?…。！？؟\u1362\u1367\u0964\u0965\u037e,;:،؛\u1363-\u1366]["'”’)\]]*)\s+/u
 
 const UNSPACED_CLAUSE_END = /(?<=[。！？，；：…][”’」』）]*)(?![。！？，；：…”’」』）])/u
 
@@ -64,20 +64,40 @@ export function chunkUnspacedPhrases(
     .replace(/\s+/g, '')
     .split(UNSPACED_CLAUSE_END)
     .filter(Boolean)
-    .flatMap((clause) => {
-      const words = tokenize(clause)
-      const count = Math.max(1, Math.ceil(words.length / maxWords))
-      let end = 0
-      return Array.from({ length: count }, (_, i) => {
-        const start = end
-        // The last part also takes the punctuation; one in between ends with its last word.
-        if (i === count - 1) return clause.slice(start)
-        const from = Math.round((i * words.length) / count)
-        const to = Math.round(((i + 1) * words.length) / count)
-        for (const word of words.slice(from, to)) end = clause.indexOf(word, end) + word.length
-        return clause.slice(start, end)
-      })
-    })
+    .flatMap((clause) => divideUnspaced(clause, tokenize(clause), maxWords))
+}
+
+function divideUnspaced(clause: string, words: readonly string[], maxWords: number): string[] {
+  const count = Math.max(1, Math.ceil(words.length / maxWords))
+  let end = 0
+  return Array.from({ length: count }, (_, i) => {
+    const start = end
+    // The last part also takes the punctuation; one in between ends with its last word.
+    if (i === count - 1) return clause.slice(start)
+    const from = Math.round((i * words.length) / count)
+    const to = Math.round(((i + 1) * words.length) / count)
+    for (const word of words.slice(from, to)) end = clause.indexOf(word, end) + word.length
+    return clause.slice(start, end)
+  })
+}
+
+/**
+ * The same where sentences have no closing sign, as in Thai: every line of the text is one
+ * sentence. A space divides clauses and is part of the text, so it stays at the end of its phrase.
+ */
+export function chunkMarkedSentences(
+  text: string,
+  tokenize: (text: string) => string[],
+  maxWords = 5,
+): Required<Pick<PhraseChunk, 'text' | 'endsSentence'>>[] {
+  const lines = text.split(/\n+/).map((line) => line.trim().replace(/\s+/g, ' ')).filter(Boolean)
+  return lines.flatMap((line, at) => {
+    const sentence = at < lines.length - 1 ? `${line} ` : line
+    const phrases = sentence
+      .split(/(?<= )/)
+      .flatMap((clause) => divideUnspaced(clause, tokenize(clause), maxWords))
+    return phrases.map((phrase, i) => ({ text: phrase, endsSentence: i === phrases.length - 1 }))
+  })
 }
 
 /** Splits running text into phrases of a few words, never across punctuation. */

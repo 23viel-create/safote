@@ -425,6 +425,19 @@ export type OrthographyAid = 'none' | 'silent_letter_fade' | 'gemination_fade'
  */
 export type ScriptLayout = 'cards' | 'abugida_matrix'
 
+/** How `splitSentences` finds the end of a sentence in this language. */
+export interface SentenceRules {
+  /**
+   * `marked`: nothing in print ends a sentence, as in Thai, so the phrases say it themselves
+   * (`PhraseChunk.endsSentence`) and punctuation is ignored. Absent means `punctuation`.
+   */
+  boundaries?: 'punctuation' | 'marked'
+  /** Signs that end a sentence here but not elsewhere, such as the Greek question mark `;`. */
+  terminators?: string
+  /** Signs that may follow the end of a sentence here but not elsewhere, such as `»`. */
+  closers?: string
+}
+
 /**
  * `fading_word_spaces`: the script is printed without spaces, and the words of a text stand
  * apart at first, less so in the second reading pass, and not at all in the third.
@@ -523,6 +536,8 @@ export interface LanguagePack {
   readonly spacingAid?: SpacingAid
   /** Printed without spaces, also if the pack adds none for beginners. */
   readonly isUnspaced?: boolean
+  /** What ends a sentence, where the signs that all languages share are not enough. */
+  readonly sentenceRules?: SentenceRules
   /** From this stage on, listening help tells the varieties of the language apart. */
   readonly variantsFromStage?: number
   /** Pronunciation above words that are new. Absent means `none`. */
@@ -653,6 +668,8 @@ export interface PhraseChunk {
   /** Only where speech and spelling part ways. */
   heard?: SpokenForm
   enforcementTier?: EnforcementTier
+  /** The last phrase of a sentence. Only where `SentenceRules.boundaries` is `marked`. */
+  endsSentence?: boolean
   /** The same text word by word, for a script without spaces. */
   tokens?: readonly TextToken[]
 }

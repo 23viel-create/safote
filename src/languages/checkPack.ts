@@ -19,7 +19,9 @@ import {
 } from '../engine/storyChecks'
 import type {
   LocateSentenceCheck,
+  LanguagePack,
   MeaningChoiceCheck,
+  PhraseChunk,
   ReadingPassage,
   WeeklyTransferProbe,
 } from '../engine/types'
@@ -37,9 +39,13 @@ import { huntMeaning } from './storyChecks'
  */
 
 export interface AudioJob {
+  /** Of a passage. */
+  id?: string
   path: string
   text?: string
   phrases?: readonly string[]
+  /** For each phrase, where the pack marks its sentences: a long reading may be divided there. */
+  endsSentence?: readonly boolean[]
 }
 /** `audioJobs` of a pack, by group. */
 export type AudioJobs = Readonly<Record<string, readonly AudioJob[]>>
@@ -260,8 +266,9 @@ function textProblems({ pack, seed, jobs }: CheckedPack): string[] {
     }
   }
   for (const { id, phrases, verifiedCoverage, shadowingSentenceIndices } of seed.passages) {
+    problems.push(...sentenceProblems(phrases, pack, jobs.passages?.find((job) => job.id === id)).map((problem) => `passage "${id}" ${problem}`))
     cover('passage', id, phrases.map(({ text }) => text).join(pack.isUnspaced ? '' : ' '), verifiedCoverage)
-    const count = splitSentences(phrases).length
+    const count = splitSentences(phrases, pack.sentenceRules).length
     if (shadowingSentenceIndices.some((i) => i < 0 || i >= count)) problems.push(`passage "${id}" repeats a sentence beyond its ${count}`)
   }
   for (const { id, paragraphs, verifiedCoverage, comprehensionQuestions, nuanceChecks = [] } of seed.probePassages) {
@@ -285,6 +292,26 @@ function textProblems({ pack, seed, jobs }: CheckedPack): string[] {
   const titles = new Set(seed.passages.map(({ title }) => title))
   for (const { id, text } of seed.semanticProbeItems) if (practised.has(text)) problems.push(`probe word "${id}" is heard in practice`)
   for (const { id, title } of seed.probePassages) if (titles.has(title)) problems.push(`probe "${id}" has the title of a passage`)
+  return problems
+}
+
+/** Whether the ends of sentences can be found at all, and are marked only where nothing else shows them. */
+export function sentenceProblems(
+  phrases: readonly PhraseChunk[],
+  { sentenceRules }: Pick<LanguagePack, 'sentenceRules'>,
+  job?: AudioJob,
+): string[] {
+  const problems: string[] = []
+  const marks = phrases.map(({ endsSentence = false }) => endsSentence)
+  if (splitSentences(phrases, sentenceRules).length < 2) problems.push('is one single sentence: see sentenceRules')
+  if (sentenceRules?.boundaries !== 'marked') {
+    if (marks.includes(true)) problems.push("has endsSentence, which counts only with sentenceRules.boundaries 'marked'")
+    return problems
+  }
+  if (!marks.at(-1)) problems.push('has no endsSentence on its last phrase')
+  const unspaced = phrases.find(({ text }, i) => marks[i] && i < phrases.length - 1 && !text.endsWith(' '))
+  if (unspaced) problems.push(`needs a space at the end of the sentence "${unspaced.text}"`)
+  if (job && JSON.stringify(job.endsSentence) !== JSON.stringify(marks)) problems.push('has other values of endsSentence in audioJobs.ts')
   return problems
 }
 
@@ -313,7 +340,7 @@ function storyProblems({ pack, seed }: CheckedPack): string[] {
       return [...wrong, 'needs one locate_sentence and one meaning_choice']
     }
     const [{ prompt, correctSentenceIndex }] = locate as [LocateSentenceCheck]
-    const count = splitSentences(phrases).length
+    const count = splitSentences(phrases, pack.sentenceRules).length
     if (!prompt.trim()) wrong.push('asks nothing in locate_sentence')
     if (!Number.isInteger(correctSentenceIndex) || correctSentenceIndex < 0 || correctSentenceIndex >= count) {
       wrong.push(`looks for sentence ${correctSentenceIndex}, and has ${count}`)

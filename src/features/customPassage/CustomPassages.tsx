@@ -41,7 +41,7 @@ export function CustomPassages({ onClose }: { onClose: () => void }) {
     const introduced = units.filter((unit) => unit.introducedAtIso !== null)
     const result = await generateVerifiedPassage({
       topic: topic.trim(),
-      generate: (request) => ai.generatePassageDraft(request, pack.l2Code),
+      generate: (request) => ai.generatePassageDraft(request, pack.l2Code, pack.sentenceRules),
       knownLemmaSet: new Set([
         ...seed.baselineLemmas,
         ...introduced.flatMap((unit) => toLemmas(unit.text, pack)),

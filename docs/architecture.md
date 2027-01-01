@@ -136,6 +136,14 @@ The order of work, with the tool for each step:
 
 **Fonts for them.** Literata covers Latin and Cyrillic, and now also Greek and the Romanian `ă ș ț` (small files with a `unicode-range`, fetched when such text appears). Set `targetFontClass` to `target-thai`, `target-hangul`, `target-devanagari` or, for Tigrinya, `target-ethiopic`; those use the fonts of the device. The Latin and Cyrillic languages and Greek need no class.
 
+**Where a sentence ends.** `splitSentences(phrases, pack.sentenceRules)` serves `locate_sentence`, the highlight of the spoken sentence and shadowing. `engine/sentenceEnds.ts` holds the signs of every language: `. ! ? …`, Chinese, Japanese and Arabic ones, `።` `፧` (Amharic, Tigrinya), `।` `॥` (Hindi) and U+037E. A phrase with such a sign at its end closes the sentence, so a sentence must end where a phrase does. The rest is set in `pack.ts`:
+
+- **Greek:** `sentenceRules: { terminators: ';', closers: '»' }`. Type the ordinary `;`, because Unicode normalization turns U+037E into it. `closers` lets `«Πού πας;»` end a sentence. In every other pack `;` stays inside a sentence, and `»` after a full stop does not end one: French, Russian and Ukrainian stories are counted that way.
+- **Thai:** `sentenceRules: { boundaries: 'marked' }`. Punctuation is then ignored, and only `endsSentence: true` on a phrase ends a sentence. In the sources one line is one phrase, and an empty line closes the sentence; `passageText.ts` of the pack turns that into `endsSentence`. Phrases are joined without a space, so the space that Thai prints between clauses and sentences belongs to the end of the phrase before it, and is a token of its own (`{ surface: ' ' }`). The passage jobs in `audioJobs.ts` carry `endsSentence`, one value for each phrase, so that a long reading is divided only between sentences. `scripts/packs/he-th.py` sets `UNSPACED = True` and its own `MAX_PART_CHARS`, since the 40 by default are meant for Chinese.
+- **Hindi and Tigrinya** need nothing, unless they close quotations with `»` (`closers: '»'`).
+
+`npm run check-pack` reports a passage that is one single sentence, a missing mark or space, jobs that disagree with the passages, and marks in a pack that would ignore them. A text from the optional AI is asked for one sentence on a line in a `marked` language, and `chunkMarkedSentences` reads it that way.
+
 ## 3. Capacitor migration path
 
 `src/platform/index.ts` checks `Capacitor.isNativePlatform()` on the global object that the native shell injects, so `@capacitor/core` is not a dependency today. Until native adapters exist, both runtimes use the web adapters, which also work inside a Capacitor WebView.

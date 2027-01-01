@@ -26,9 +26,9 @@ export function MicroShadowing({ passage, onFinish, onSkip }: MicroShadowingProp
   const { uiCopy } = pack
   const viewOf = usePhraseView()
   const sentences = useMemo(() => {
-    const all = splitSentences(passage.phrases)
+    const all = splitSentences(passage.phrases, pack.sentenceRules)
     return passage.shadowingSentenceIndices.flatMap((index) => all[index] ?? [])
-  }, [passage])
+  }, [passage, pack])
   const [index, setIndex] = useState(0)
   const { record, verify } = useSessionResults()
 
