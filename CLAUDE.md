@@ -1,6 +1,6 @@
 # Safote — Engineering & Cognitive Rules
 
-Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`), Hebrew → Tagalog (`he-tl`), Hebrew → Brazilian Portuguese (`he-pt`), Hebrew → Korean (`he-ko`), and Hebrew for native speakers (`he-he`, precision and fluency). The roadmap is 21 languages, of which these 13 are complete. The other 8, with their milestones: `he-uk` (אוקראינית, 5.12), `he-it` (איטלקית, 5.14), `he-de` (גרמנית, 5.15), `he-ro` (רומנית, 5.16), `he-el` (יוונית, 5.17), `he-th` (תאית, 5.18), `he-hi` (הינדית, 5.20), `he-ti` (טיגרינית, 5.21). Milestone 6.0 (Capacitor Android packaging) comes after them.
+Mobile-first, offline-first PWA for language acquisition. Pairs: Hebrew → English (`he-en`), Hebrew → spoken Arabic (`he-ar`), Hebrew → Russian (`he-ru`), Hebrew → French (`he-fr`), Hebrew → Spanish (`he-es`), Hebrew → Mandarin (`he-zh`), Hebrew → Japanese (`he-ja`), Hebrew → Amharic (`he-am`), Hebrew → Yiddish (`he-yi`), Hebrew → Tagalog (`he-tl`), Hebrew → Brazilian Portuguese (`he-pt`), Hebrew → Korean (`he-ko`), Hebrew → Ukrainian (`he-uk`), Hebrew → Italian (`he-it`), Hebrew → German (`he-de`), and Hebrew for native speakers (`he-he`, precision and fluency). The roadmap is 21 languages, of which these 16 are complete. The other 5, with their milestones: `he-ro` (רומנית, 5.16), `he-el` (יוונית, 5.17), `he-th` (תאית, 5.18), `he-hi` (הינדית, 5.20), `he-ti` (טיגרינית, 5.21). Milestone 6.0 (Capacitor Android packaging) comes after them.
 Details: `docs/architecture.md`. Current progress: `docs/status.md`.
 
 **Workflow rule: ALWAYS update `docs/status.md` at the end of every completed task.** The one exception is a language branch of a parallel wave (see below).
@@ -19,7 +19,7 @@ Languages are found by their folders. A language branch adds ONLY:
 
 It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.md`, a registry, a shared test, `LanguageFlag.tsx` or `index.css`. When the wave has merged, one commit moves what matters from each `NOTES.md` to the docs. If a language needs something new in the engine, the screens or the scripts, that is a separate change, merged before the wave.
 
-- `order` in `meta.ts` is the second part of the milestone number: 12 for `he-uk` to 21 for `he-ti`, as listed above. All 21 flags are drawn, and fonts are ready for each script (`docs/architecture.md`).
+- `order` in `meta.ts` is the second part of the milestone number: 16 for `he-ro` to 21 for `he-ti`, as listed above. All 21 flags are drawn, and fonts are ready for each script (`docs/architecture.md`).
 - `packContract.test.ts` and `webDb.test.ts` hold every language to the shared rules by themselves. The test file of a pack covers only what is special about its language; do not repeat the shared rules in it.
 
 ## 4-layer architecture boundaries
@@ -103,6 +103,9 @@ It edits NO shared file: not `docs/status.md`, `CLAUDE.md`, `docs/architecture.m
 - `he-tl` sources are plain Filipino. `seed/wordTable.ts` holds every form with its stress marks, and the Hebrew sound, beats and root split (`k[in][a]kain`) come from it. Marks appear only in the folded layer and where they are the subject. No `ay` sentences. The voices drop vowels with marks, so they get their text through `voice.ts` only.
 - `he-ko` has no Latin letters anywhere. Its sources mark sound with `‿`, `'`, `+` and `|`, which `print()` removes, and `sounds.ts` writes what is heard. ㅐ and ㅔ are never a listening pair, and a number always has its counter. Korean wraps between words only (`[lang='ko']` in `index.css`).
 - In `he-pt` learners speak Brazilian; Portugal is for the ear and carries `dialect: 'pt_pt'`. `sounds.ts` writes the Hebrew sound for both, and `Você=Cê` in a source means written the first way and said the second. Joined words are found by rule: never type `‿` there.
+- `he-uk` follows the orthography of 2019, writes the apostrophe as `ʼ` (U+02BC), and never shows a mix with Russian, not even as a wrong answer. `sounds.ts` writes the Hebrew sound, and the voices get their text through `voiceText.ts` only. `у`/`в`, `і`/`й` and `з`/`із`/`зі` follow the sounds around them in every text.
+- In `he-it` a stress mark inside a word appears only in the folded layer and where stress is the subject; a new long word needs a row in `stress.ts`. `a+casa` in a source is a consonant doubled between words: for the ear, never asked for in speech.
+- In `he-de` every noun comes with its article. Austria and Switzerland are for the ear (`de_at`, `de_ch`). Words that the rules cannot know have a row in `MARKED` in `spelling.ts`, `habe=hab` in a source means written the first way and said the second, and quotation marks are straight.
 - Reading speed is shown with `speedUnitText`; never write "words per minute" in a shared screen.
 - A clip in a dialect the learner does not speak gets a label through `<DialectNote>`, except where the region is the question. Production tasks stay in the pack's own variety.
 - French punctuation takes a no-break space for display (`keepSigns`); voices get plain spaces.

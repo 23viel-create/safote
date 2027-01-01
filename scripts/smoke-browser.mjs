@@ -65,6 +65,9 @@ const also = options.also && infoOf(options.also)
 
 const packOf = async (info) => Object.values(await load(`/src/languages/${info.pairId}/pack.ts`)).find((value) => value?.pairId === info.pairId)
 const pack = await packOf(target)
+/** Printed without spaces, so that a line may end inside what looks like one word. */
+const isUnspaced = ({ pairId, spacingAid = 'none', isUnspaced: isPrintedSo = false }) =>
+  isPrintedSo || spacingAid !== 'none' || ['he-zh', 'he-ja', 'he-th'].includes(pairId)
 const alsoPack = also && (await packOf(also))
 const { language } = await load(`/src/languages/${target.pairId}/index.ts`)
 const engine = { pack, seed: language.seed, ...(await load('/src/engine/storyChecks.ts')) }
@@ -94,7 +97,7 @@ const stop = (server) =>
   })
 
 /** Runs in the page. Returns what is wrong with what is on the screen. */
-function auditPage({ lang, dir }) {
+function auditPage({ lang, dir, isUnspaced }) {
   const found = new Set()
   const { documentElement: root } = document
   if (root.scrollWidth > innerWidth) found.add(`wider than the window: ${root.scrollWidth} px`)
@@ -129,8 +132,8 @@ function auditPage({ lang, dir }) {
     if (holder?.lang === lang && lang !== root.lang) {
       const isolated = element.closest(`[lang="${lang}"]`)
       const style = getComputedStyle(isolated)
-      // Chinese and Japanese may break anywhere; other words stay on one line.
-      for (const { 0: word, index } of /^(zh|ja)/.test(lang) ? [] : node.textContent.matchAll(/[\p{L}\p{M}]+/gu)) {
+      // In a script without spaces a line may end anywhere; other words stay on one line.
+      for (const { 0: word, index } of isUnspaced ? [] : node.textContent.matchAll(/[\p{L}\p{M}]+/gu)) {
         range.setStart(node, index)
         range.setEnd(node, index + word.length)
         const tops = [...range.getClientRects()].filter(({ width }) => width > 1).map(({ top }) => top)
@@ -185,9 +188,9 @@ async function visit({ name, width, height, theme, steps }) {
 
   const app = {
     page, say, tab, press, flagIn, width,
-    async look(title, { code = pack.l2Code, dir = target.targetDir } = {}) {
+    async look(title, { of = pack } = {}) {
       await page.waitForTimeout(250)
-      const problems = await page.evaluate(auditPage, { lang: code, dir })
+      const problems = await page.evaluate(auditPage, { lang: of.l2Code, dir: of.targetDir, isUnspaced: isUnspaced(of) })
       say(!problems.length, `${title}${problems.map((problem) => `\n      ${problem}`).join('')}`)
       await page.screenshot({ path: join(options.out, `${options.pack}-${name}-${title.replace(/[^\w]+/g, '-')}.png`) })
     },
@@ -413,7 +416,7 @@ const speaking = (isOffline) => async (app) => {
 const other = async ({ look, choose, home }) => {
   await home()
   await choose(also)
-  await look(`home of ${also.pairId}`, { code: alsoPack.l2Code, dir: also.targetDir })
+  await look(`home of ${also.pairId}`, { of: alsoPack })
 }
 
 /** Whole words instead of letters, in the exercise and in the level check, for packs that have them. */

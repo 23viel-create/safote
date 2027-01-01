@@ -2,7 +2,7 @@
 
 Update this file at the end of every completed task (see `CLAUDE.md`).
 
-**Current:** `he-he` is rebuilt for educated native speakers (5.10d), after Wave 1 (`he-tl`, `he-pt`, `he-ko`). **13 of 21 planned languages** reach stage 12 of 12 offline, with 9,328 clips and 172.1 MB in all. The app starts with 219.5 KB of compressed script, and 4,796 tests pass. **Next:** Wave 2, from the 8 that remain: `he-uk`, `he-it`, `he-de`, `he-ro`, `he-el`, `he-th`, `he-hi`, `he-ti`. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
+**Current:** Wave 2 (`he-uk`, `he-it`, `he-de`) is merged and checked. **16 of 21 planned languages** reach stage 12 of 12 offline, with 11,760 clips and 219.2 MB in all. The app starts with 219.77 KB of compressed script, and 4,955 tests pass. **Next:** Wave 3 (`he-ro`, `he-el`, `he-th`), then `he-hi` and `he-ti`. Milestone 6.0 (Capacitor Android packaging) follows them. Capacitor is not installed yet.
 
 ## Milestones
 
@@ -38,10 +38,11 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - [x] **Milestone 5.10d** — `he-he` rebuilt for educated native speakers: high words only, whole-word questions, a level check of precision and norms, quick decisions by charge
 - [x] **Milestone 5.11** — Full `he-tl` pack (Tagalog) to stage 12: root splits, stress marks in the listening layer, the thing in focus first
 - [x] **Wave 1 integration** — three merged packs, a fairer end of an exercise, Korean line breaks, two-letter tab marks
-- [ ] **Milestone 5.12** — `he-uk` (אוקראינית), `order: 12`, flag `ua`
+- [x] **Milestone 5.12** — Full `he-uk` pack (Ukrainian) to stage 12: spelling of 2019, calling people by name, words that change with the sounds around them, stress marks that fade
 - [x] **Milestone 5.13** — Full `he-pt` pack (Brazilian Portuguese) to stage 12: nasal vowels, open and closed vowels, Portugal for the ear
-- [ ] **Milestone 5.14** — `he-it` (איטלקית), `order: 14`, flag `it`
-- [ ] **Milestone 5.15** — `he-de` (גרמנית), `order: 15`, flag `de`
+- [x] **Milestone 5.14** — Full `he-it` pack (Italian) to stage 12: double consonants, stress in the listening layer, consonants doubled between words for the ear
+- [x] **Milestone 5.15** — Full `he-de` pack (German) to stage 12: nouns with their article, compounds that come apart, the verb bracket, Austria and Switzerland for the ear
+- [x] **Wave 2 integration** — three merged packs, and a browser check that is ready for Thai
 - [ ] **Milestone 5.16** — `he-ro` (רומנית), `order: 16`, flag `ro`
 - [ ] **Milestone 5.17** — `he-el` (יוונית), `order: 17`, flag `gr`
 - [ ] **Milestone 5.18** — `he-th` (תאית), `order: 18`, flag `th`
@@ -348,12 +349,31 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 - The 6,994 clips of the first ten languages have the checksums they had before. No id, level rule or database schema changed.
 - Checked in Chromium: `he-ko` and `he-pt` in full, `he-tl` in full before the merge and at 320 px after it. Not checked on a phone.
 
+## Wave 2 notes (`he-uk`, `he-it`, `he-de`)
+
+| Pack | Words | Patterns | Sound pairs | Cards | Stories | Clips | MB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `he-uk` | 229 | 40 | 21 | 13 | 10 | 787 | 15.3 |
+| `he-it` | 228 | 44 | 18 | 13 | 10 | 802 | 16.0 |
+| `he-de` | 236 | 47 | 21 | 13 | 10 | 843 | 15.9 |
+
+- All clips are `synthetic_voice`. Each pack also has 8 probe passages. The measurements are in the `NOTES.md` of each language.
+- **Ukrainian voices:** two people. `доро́га`/`дорога́` came out the same, so the stressed vowel is written twice for the voices; the pair differs in length more than in loudness. `ґ` at the start of a word needed a respelling and now has a clear closure.
+- **Italian voices:** two people under five names. A double consonant is 1.59 times as long as a single one (median), which is clear but at the low end of natural speech. `cane`/`canne` is the weakest pair (1.29).
+- **German voices:** two people from Germany under five names, two from Austria and two from Switzerland. `Miete`/`Mitte` and `Hüte`/`Hütte` differ little in length. The Swiss voices speak the standard with an accent, not the dialect.
+- **Browser check:** the search for words on two lines now skips every pack without word spaces, by `isUnspaced` and `spacingAid`, and `he-zh`, `he-ja` and `he-th` by name. `he-zh` passes without the search, and `he-ko` and `he-de` with it. One test in `he-zh` listed the packs that may have such support; it now names `he-th` too, or the Thai branch would have had to edit it.
+- No `NOTES.md` left a change to the shared styles or signs. No language branch had touched a shared file.
+- The clips of the earlier languages except `he-he` have the checksums they had before. No id, level rule or database schema changed.
+- Checked in Chromium: `he-de` in full with `he-uk` beside it, and the language window with 16 drawn flags. Not checked on a phone.
+
 ## Open items
 
+- **Before Wave 3, the end of a sentence:** `splitSentences` in `engine/prosody.ts` knows a sentence only by its final sign. Thai has none, so a whole story would count as one sentence, and `locate_sentence` and shadowing would not work. The Greek question mark `;` is not known either, so a question joins the sentence after it. Both need a small change in the engine, which is not made yet.
+- **`he-uk`, `he-it` and `he-de` need speakers' reviews.** Nobody has checked the wording, the Hebrew sounds or the clips by ear. Listen first to the stress pairs in `he-uk`, to `cane`/`canne` and the consonants doubled between words in `he-it`, and to `Miete`/`Mitte`, `zwanzig` from Austria and the Swiss clips in `he-de`.
 - **`he-tl`, `he-pt` and `he-ko` need speakers' reviews.** Nobody has checked the wording, the Hebrew sounds or the clips by ear. Listen first to the stress pairs and polite refusals in `he-tl`, to `pequeno telefone` and the region pairs in `he-pt`, and to 살/쌀 in the men's voices and the notes on register in `he-ko`.
 - **Human recordings for `he-tl`** would help most for the final stop and the pairs that are not drilled.
 
-- **The 260 written story checks need review** by speakers of each language, together with the stories.
+- **The written story checks need review** by speakers of each language, together with the stories.
 - **Speaking on real phones:** try a silent, a wrong and a right attempt, on Android and iOS, online and offline.
 
 - **`he-he` needs a Hebrew language editor's review,** now also for the 125 high words, their definitions and wrong answers, which of 30 words count as positive, and the ten new stories. Nobody has checked the rulings (above all what is marked red and what is marked as a myth), the vowel points or the clips by ear. Listen first to the pairs `אני יעשה`, `אני מֵכִיר` and `ותיק`.
@@ -381,7 +401,7 @@ Update this file at the end of every completed task (see `CLAUDE.md`).
 
 - The track requirements, level sources and stage jump gates are reasoned estimates. Review them once there is data from real learners.
 - On very small screens (320 x 640) the Start button on Home needs a short scroll.
-- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh`, `he-ja`, `he-am`, `he-yi`, `he-he`, `he-tl`, `he-pt` and `he-ko`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
+- **Probe passages:** ten in `he-en`, eight in `he-ru`, `he-fr`, `he-es`, `he-zh`, `he-ja`, `he-am`, `he-yi`, `he-he`, `he-tl`, `he-pt`, `he-ko`, `he-uk`, `he-it` and `he-de`, six in `he-ar`, shared by weekly probes, diagnostics and stage jumps. A text counts as unseen again after 21 days, but fresh texts would be better evidence. When all were seen lately, the jump waits.
 - The 30 probe words repeat every week, so part of an RT gain may come from familiarity with the task.
 - **Needs a human ear:** the audio was checked only by speech recognition. Listen to the HVPT clips, above all `live`/`leave` and `west`/`vest`, the pattern sentences, and the foundation and letter clips.
 - **Needs a real phone:** audio, keyboard, flash timing, Back and recording were verified in desktop Chromium only, not on iOS or Android. The pause thresholds have only met synthetic speech, not a learner in a noisy room.

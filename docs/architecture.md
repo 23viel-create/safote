@@ -112,7 +112,9 @@ Both lighter inks keep a contrast of 4.5:1. A tap on a word still marks its sile
 - The verifier knows ordinary Hebrew from `seed/familiarWords.ts`, and the lemmatizer strips `והבלכמש` only when a known word remains. `tiles.ts` spreads the right answer over the positions.
 - `speakingRoundSeconds` sets the three speaking rounds (120, 90 and 60 here; 90, 60 and 45 by default).
 
-**Tagalog, Portuguese, Korean (Wave 1).** All three use only what existed: the folded layer "מה נשמע בפועל", `explainWord` and the ordinary letters lab. Each works out its sounds in its own `sounds.ts` from marked sources, and its rules are in its `NOTES.md`. Tagalog also splits a form into root and affixes (`morphology.ts`), Korean takes particles off nouns (`words.ts`), and Portuguese has a layer for two countries. Korean lines break between words only, by a rule for `[lang='ko']` in `index.css`; `smoke-browser.mjs` reports any word that stands on two lines, except in Chinese and Japanese.
+**Tagalog, Portuguese, Korean (Wave 1).** All three use only what existed: the folded layer "מה נשמע בפועל", `explainWord` and the ordinary letters lab. Each works out its sounds in its own `sounds.ts` from marked sources, and its rules are in its `NOTES.md`. Tagalog also splits a form into root and affixes (`morphology.ts`), Korean takes particles off nouns (`words.ts`), and Portuguese has a layer for two countries. Korean lines break between words only, by a rule for `[lang='ko']` in `index.css`; `smoke-browser.mjs` reports any word that stands on two lines, except in packs without word spaces (`isUnspaced`, `spacingAid`, or `he-zh`, `he-ja`, `he-th`).
+
+**Ukrainian, Italian, German (Wave 2).** These too use only what existed. Ukrainian takes the fading stress marks and word notes of `he-ru`, and shows root changes as `partsL1`. Italian marks stress only in the folded layer, where `a ccasa` also shows a consonant doubled between words (`+` in the sources). German shows compounds apart (`Haupt·bahnhof`) in the folded layer, and has Austria and Switzerland as `dialect`. The rules are in the `NOTES.md` of each.
 
 **Lazy packs.** Vite finds the languages by their folders (`import.meta.glob`): `he-*/meta.ts` is loaded on start, sorted by `order`, and `he-*/index.ts` becomes one chunk each. The metas are all the app knows on start: per language its name, direction, content per tier and audio size. `loadPack(pairId)` imports rules and content as one chunk when the workspace opens, and keeps the promise. The service worker precaches every chunk with the app shell, so switching languages works offline from the first visit. `allPacks.ts` loads all of them at once and is for tests and scripts only; `manifest.test.ts` fails if the app imports it, or if a number in a `meta.ts` is wrong.
 
@@ -130,7 +132,7 @@ The order of work, with the tool for each step:
 
 **Parallel waves.** Two or three languages are built at the same time, each on its own branch that adds only `src/languages/he-xx/`, `scripts/packs/he-xx.py` and `public/audio/he-xx/`. The branches share no file, so they merge in any order. `docs/status.md` and the other documents are written once the wave has merged, from the `NOTES.md` of each pack. A new ability of the engine or the screens is merged before the wave that needs it.
 
-**The remaining languages,** with their `order`: `he-uk` (אוקראינית, 12), `he-it` (איטלקית, 14), `he-de` (גרמנית, 15), `he-ro` (רומנית, 16), `he-el` (יוונית, 17), `he-th` (תאית, 18), `he-hi` (הינדית, 20), `he-ti` (טיגרינית, 21).
+**The remaining languages,** with their `order`: `he-ro` (רומנית, 16), `he-el` (יוונית, 17), `he-th` (תאית, 18), `he-hi` (הינדית, 20), `he-ti` (טיגרינית, 21).
 
 **Fonts for them.** Literata covers Latin and Cyrillic, and now also Greek and the Romanian `ă ș ț` (small files with a `unicode-range`, fetched when such text appears). Set `targetFontClass` to `target-thai`, `target-hangul`, `target-devanagari` or, for Tigrinya, `target-ethiopic`; those use the fonts of the device. The Latin and Cyrillic languages and Greek need no class.
 
@@ -138,7 +140,7 @@ The order of work, with the tool for each step:
 
 `src/platform/index.ts` checks `Capacitor.isNativePlatform()` on the global object that the native shell injects, so `@capacitor/core` is not a dependency today. Until native adapters exist, both runtimes use the web adapters, which also work inside a Capacitor WebView.
 
-In Milestone 6.0, which follows the full set of 21 languages (13 exist; 8 more are planned):
+In Milestone 6.0, which follows the full set of 21 languages (16 exist; 5 more are planned):
 
 1. Add `src/platform/native.ts` implementing the same interfaces (SQLite storage, native audio, mic, STT).
 2. Select it in `src/platform/index.ts` when the runtime is native.
@@ -206,6 +208,12 @@ The script is incremental: `audioLock.json` beside each seed records the voice a
 `-- --pack he-ko` has one woman and two men. Tense, plain and aspirated consonants are judged by the time from release to voice and by pitch, never by speech recognition.
 
 `-- --pack he-pt` has two people from Brazil and two from Portugal. `ThalitaNeural` returns the recordings of Francisca. Pairs of regions use only the unvaried voices, and open against closed vowels are judged by their first formant. `pt-PT-RaquelNeural` often does not answer: run the same command again.
+
+`-- --pack he-uk` has two people, Polina and Ostap, in four voicings. They get no stress marks, because before a soft sign they read its name aloud. `voiceText.ts` writes the stressed vowel twice where they would say two words alike (`дорога́а`), and `ґ'` for a `ґ` at the start of a word, which they otherwise say like `г`.
+
+`-- --pack he-it` has two people in four voicings: `ElsaNeural` is Isabella, and both Giuseppe voices are Diego. They follow a stress mark inside a word. Double consonants are judged by their length, and a consonant doubled between words is recorded as one word (`accasa`).
+
+`-- --pack he-de` has six people, two for each country. Amala and Seraphina are Katja, and Killian and Florian are Conrad. `audioJobs.ts` respells `zwanzig` for Austria (`-ick`) and `Chuzpe` for all. Pairs of countries use only the unvaried voices.
 
 A clip whose name Windows reserves (`con`, `aux`, `nul` and the like) gets the prefix `word-` in its file name only.
 

@@ -75,9 +75,9 @@ describe('pack', () => {
     })
   })
 
-  it('leaves the packs in alphabets without either support, but for the gloss of Yiddish', () => {
+  it('leaves the packs with word spaces without either support, but for the gloss of Yiddish', () => {
     for (const { pairId, spacingAid = 'none', rubyAid = 'none' } of listLanguagePacks()) {
-      if (!['he-zh', 'he-ja', 'he-yi'].includes(pairId)) expect([spacingAid, rubyAid], pairId).toEqual(['none', 'none'])
+      if (!['he-zh', 'he-ja', 'he-yi', 'he-th'].includes(pairId)) expect([spacingAid, rubyAid], pairId).toEqual(['none', 'none'])
     }
   })
 
