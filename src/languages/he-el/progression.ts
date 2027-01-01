@@ -5,7 +5,7 @@ const steps = (from: number, to: number, by: number) =>
   Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by)
 
 /**
- * With today's seed (48 entries of letters, 5 + 8 cards, 18 sound pairs, 231 units, 45 patterns,
+ * With today's seed (48 entries of letters, 5 + 8 cards, 18 sound pairs, 231 units, 50 patterns,
  * 10 passages) practice alone can reach level 30, and so stage 12. More content never lowers anyone.
  */
 export const heElTracks: readonly TrackDefinition[] = [

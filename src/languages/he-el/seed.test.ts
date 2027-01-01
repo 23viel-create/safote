@@ -37,7 +37,7 @@ describe('words of a text', () => {
 
   it('lead to their dictionary form, without guesses for short ones', () => {
     const lemmas = (text: string) => pack.tokenize(text).map((token) => pack.lemmatize(token))
-    expect(lemmas('Θέλουμε ντομάτες')).toEqual(['θέλω', 'ντομάτα'])
+    expect(lemmas('Θέλεις ντομάτες')).toEqual(['θέλω', 'ντομάτα'])
     expect(lemmas("Μου 'πε")).toEqual(['μου', 'λέω'])
     expect(lemmas('το αυτοκίνητό μου')).toEqual(['ο', 'αυτοκίνητο', 'μου'])
     expect(lemmas('πότε ποτέ')).toEqual(['πότε', 'ποτέ'])
@@ -145,7 +145,7 @@ describe('content', () => {
   })
 
   it('asks politely, and warns about what is only for friends', () => {
-    const tip = (id: string) => Object.values(seed.catalog).find(({ text }) => text === id)!.tipL1
+    const tip = (wanted: string) => lexiconSources.find(({ text }) => text === wanted)!.tipL1
     expect(tip('Όχι ρε!')).toContain('עלבון')
     expect(tip('δώσε μου')).toContain('{θα ήθελα}')
     expect(tip('το χαρτί')).toContain('{το εισιτήριο}')
